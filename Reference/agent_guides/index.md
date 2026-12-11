@@ -15,3 +15,5 @@
 - [其他实现检查](check-other.md)
 
 推理、证据与推断方法见 [reasoning.md](reasoning.md)；知识库维护见 [maintenance.md](maintenance.md)。
+
+可信度标志、评级依据与复核条件见 [可信度与复核](confidence.md)。

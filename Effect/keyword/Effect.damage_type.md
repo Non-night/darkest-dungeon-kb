@@ -51,6 +51,8 @@
 - 引号不是参数内容的一部分；带引号和不带引号均可。
 - 当前只把 schema 中收录的候选值视为合法值；非法值会发生什么尚未确认，创作时不要使用。
 - 伤害类型与伤害来源类型是两个独立字段；不要用其中一个代替另一个。
+- captor/death/heartattack 类型真伤可绕过怪物 can_be_damaged_directly=false；captor 同时穿护体格挡，death/heartattack 不穿。切换 attack/bleed/poisoned/burn 不能修复晚真伤致死的容器Bug。适用版本：Win64 Build 28385／旧 Win32 V0，待针对性实机验证；详见 Mechanics/83-Captor容器捕获崩溃边界.md。
+- 知识库编写者在本次收录时进一步确认：captor、death、heartattack 三种类型真伤均不能越过 death_class.can_die_from_damage=false（零血不死）。所以声明零血不死仍是相对安全的保护，不能由穿 can_be_damaged_directly=false 推出能穿零血不死。零血不死与上述伤害免疫例外分属不同开关；不把结论扩展为免疫 kill、外部处决／回收链或所有崩溃。Agent 本轮未新增实机测试，当前用户未另提供该条历史测试的精确构建号。
 # 常见错误
 - 使用未收录的自定义伤害类型。
 - 将 `.damage_type` 与 `.damage_source_type` 混写，或误认为它们分别代表 Buff 源和治疗源。

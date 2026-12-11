@@ -17,6 +17,12 @@
 
 来源：`Sources/reorganization_corrections_20261111.json` / `REORG-SIZE0-MOVEMENT`；早期记录为 `Sources/movement_size0_uncertainty_20261105.json`。完整历史方案见[推拉专题](90-怪物推拉与size0站位边界.md)。
 
+## queue／AWR 相对分层的适用范围
+
+queue／AWR 的相对分层仅针对技能自身及技能类 Trigger、技能类附魔，即攻击类与友方技能类；其他 Trigger 和附魔均不在这套相对分层的适用范围内，须按各自调用节点和专项结论判断。不能因 Effect 定义写有 queue／AWR 就套用通用表，也不能反过来把所有其他调用一概说成完全没有时序。友方技能类可区分两个 queue，但没有独立 AWR。
+
+知识库编写者于 2026-12-12 澄清原有结论的适用范围；本次是范围纠正，未新增游戏测试或数值 Build 核验，既有测试的版本边界不变。
+
 ## queue 的两个主要层
 - `.queue false` 是靠前层；省略 `.queue` 时默认值也是 `false`。可近似理解为与技能动画同时发生。
 - `.queue true` 是靠后层；可近似理解为等待技能动画结束后发生。
@@ -65,16 +71,16 @@ AWR 只在普通攻击技能中形成独立时序：
 - `act_out` 可引用的 Effect 自身仍按实际调用方和字段语义结算；仅“存在动画和 Effect 引用”不赋予它技能／攻击技能身份。
 
 ## 普通攻击技能的完整 Effect 次序
-一次普通攻击技能依次进入：
+下列为普通攻击技能的技能类 Effect 主干顺序，不是覆盖所有 Trigger／附魔的完整事件总表。其中“饰品 Trigger”仅指参与本次攻击的攻击类技能 Trigger，不包括受击、击杀、阵亡、回合开始／结束等其他 Trigger：
 
 1. 技能 AWR。
-2. 饰品 Trigger AWR。
+2. 攻击类饰品 Trigger AWR。
 3. 暴击特效 AWR；仅在发生暴击时存在。
 4. 技能 `queue false`。
-5. 饰品 Trigger `queue false`。
+5. 攻击类饰品 Trigger `queue false`。
 6. 暴击特效 `queue false`；仅在发生暴击时存在。
 7. 技能 `queue true`。
-8. 饰品 Trigger `queue true`。
+8. 攻击类饰品 Trigger `queue true`。
 9. 暴击特效 `queue true`；仅在发生暴击时存在。
 10. 对应类型的 ActorDot 内容；仅在行动者身上存在对应 AD 时进入。
 
@@ -89,7 +95,7 @@ combat_skill: .id "aaa" .effect "xxx" "yyy" "zzz"
 ## 技能 Effect 依赖链必须同时检查两级时序
 书写技能 Effect 时，必须同时检查以下两级时序，不能只检查引用列表中的先后顺序：
 
-1. **大时序／时序层**：AWR → 普通 `queue false` → `queue true`，并结合技能、饰品 Trigger、暴击特效等来源层级判断实际先后。
+1. **大时序／时序层**：先核对调用方是否属于上述适用范围，再按 AWR → 普通 `queue false` → `queue true`，并结合技能、饰品 Trigger、暴击特效等来源层级判断实际先后。
 2. **严格时序／书写顺序**：只有处于同一个大时序、同一来源的多个常规 Effect，才通常按照引用处从左到右的书写顺序依次生效；推拉与定身另有已确认的特殊规则。
 
 大时序优先于书写顺序。即使某个 Effect 在 `.effect` 列表中写得更靠前，只要它属于 `queue true`，它仍会晚于列表中属于普通 `queue false` 的 Effect。不得用跨大时序的文本排列构造“先施加状态，再让后续 Effect 读取该状态”的依赖链。
@@ -112,7 +118,7 @@ AOE 不会先完成一个目标的全部时序再处理下一个目标，而是�
 2. 再按相同目标顺序，依次结算每个目标的全部 `queue false`。
 3. 再按相同目标顺序，依次结算每个目标的全部 `queue true`。
 
-每个目标内部仍按“技能 → 饰品 Trigger → 暴击特效”的来源顺序处理当前时序层。
+每个目标内部仍按“技能 → 攻击类饰品 Trigger → 暴击特效”的来源顺序处理当前时序层；该表不为其他 Trigger 或附魔规定跨来源层次。
 
 ## 迂回表“全部 Effect”的同层边界
 迂回表第83条 P1359–P1361/X1619–X1623 的“对上一个目标执行了全部 Effect 后才处理下一个目标”，其中“全部”仅指同一时序层内，不包括跨 AWR、`queue false`、`queue true` 的处理。当前用户于2026-11-04明确确认知识库现有分层结算方式准确；此前将该段列为相反模型的冲突状态已解除。本轮未新增实机测试，也不将原表的解释段改称独立测试记录。
@@ -171,8 +177,24 @@ crit: .effects "on_crit_dmg"
 - X 可以是施术者自身、友方或敌方目标；错误目标遵循 X 所在阵营和站位，与技能初始目标是友方还是敌方无关。若 Y 已无法继续向对应方向移动，Bug 不可见，表现为没有发生位移。
 - 上述定身结论同样只适用于 `.pull` / `.push`，不适用于扰乱。
 
+## 饰品受击 Trigger 的固定插入点
+
+饰品 `was_hit_additional_effects` 等受击 Trigger 不采用上述相对分层。其直接引出的 Effect 固定在**攻击者技能 queue false 之后、queue true 之前**执行；修改其 `.queue` 不改变这一插入点，AWR 也不能让它提前到本次直伤之前。不要将此结论外推为其他非技能类 Trigger／附魔也都在这个位置。
+
+完整过程见[饰品受击 Trigger 专题](48-饰品AdditionalEffects触发与顺序.md#饰品受击-trigger-的固定时序)。
+
 ## 后续机制边界
 - size-0 的 `spawn: .effects` 直接引用项在召唤实际发生的时序执行。若 size-0 在 `queue false` 被召出，其 Spawn Effect 就在 `queue false` 执行。被引用 Effect 定义上的 `.queue` 和 `.apply_with_result` 不决定这次 Spawn 调用的时序。召唤后立即执行整段 Spawn 序列，执行完毕才继续父序列中的下一条 Effect，详见 [Spawn 执行链](28-spawn、生命反馈与size0执行链.md)。
 - hp_reaction 不能仅靠自身写 AWR 跑到触发它的伤害或治疗之前。
 - 死亡、ActorDot、动画与战斗胜利仍有各自的延迟点。
 - AWR 与回合外 initiative、spawn 定向或最后一杀组合时风险较高，应按已收录的时序与目标结论逐项检查；仅对未确认组合进行针对性测试或避免使用。
+
+## 英雄反击击杀怪物后，怪物技能的 Effect
+
+怪物攻击英雄时，若该英雄的本次反击击杀了施放技能的怪物，怪物技能里的普通 `queue true` Effect 不会生效。怪物原技能的 AWR 在直伤应用前已经处理，不会被这次反击击杀阻止。普通 `queue false` Effect 在同一条件下是否也会被截断，仍待实测。
+
+原版骷髅侍臣三个难度的 `tempting_goblet` 都引用 `Stress 2`（`monsters/skeleton_courtier/` 各难度 Info 第 4 行）。`effects/base.effects.darkest` 第 88 行把 `Stress 2` 定义为 `.stress 15`、`.on_hit true`、`.on_miss false` 和 `.queue true`。知识库编写者观察到，侍臣被本次反击击杀时，酒杯的技能加压不会施加。该案例验证的是 `queue true`。精英和冠军酒杯附带的 `Courtier Goblet Debuff 3`、`Courtier Goblet Debuff 5` 也都写了 `.queue true`（同文件第 1732–1733 行）。
+
+依据为知识库编写者的时序说明、酒杯观察与本地原版定义。
+
+知识库编写者推测，英雄攻击怪物并被该怪物的本次反击击杀时，英雄原技能可能遵循同样的时序。普通 `queue true` Effect 可能被截断，已处理的 AWR 不受这次击杀影响。该方向尚未实测，普通 `queue false` 也仍待验证。

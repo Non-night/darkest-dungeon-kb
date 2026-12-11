@@ -25,21 +25,25 @@
 
 ### 饰品目标的调用边界与描述差异
 
-知识库编写者2026-11-11实测：技能中直接引用目标为 `this_trinket` 或 `other_trinket` 的Effect，其中一切效果均不会生效；饰品静态Buff附魔中也相同。饰品Trigger之外的其他调用位置使用这两个目标大概率均无意义，但这部分仍是推测，不能写成已完全验证。饰品Trigger内 `.set_trigger_limit` 等既有支持不因此撤回。
+知识库编写者于 2026-11-11 测试了技能直接引用及饰品静态 Buff 附魔。在当时的配置中，`this_trinket` 和 `other_trinket` 均未生效。
+
+2026-11-28 实测确认，已装备饰品的 `was_killed_additional_effects` 与佩戴者技能共用同一条 `.target this_trinket .is_trigger_effect true` Effect 时，技能调用可扣减饰品的剩余触发次数。 [配置与实测](48-饰品AdditionalEffects触发与顺序.md#技能调用饰品登记的-effect)。
 
 实测描述差异：`this_trinket` 不会专门渲染“目标：”“队伍：”等目标描述，而 `other_trinket` 会渲染目标描述。未确定后者具体显示的本地化文字，不补造标签名称；描述渲染不等于Effect实际生效。来源：`Sources/trinket_target_effect_scope_20261111.json`；Agent未自行游戏测试。
+
+2026-12-12入库补证（Build 28385）：上述“不专门渲染目标头”只保留在当时技能直接引用／静态 Buff 附魔的配置范围；饰品 Trigger 描述调用路径的 `this_trinket` 已确认渲染“此饰品： ”，该目标头按 UTF-8 占13字节。不同调用方不得合并为统一隐藏规则，描述头也不证明该 Effect 实际生效。详见[描述专题](100-技能描述容量拼接排版与面板战斗可见性.md)第19、25节与 `Sources/description_research_20261212.json` 的 F150；本次仅将既有证据入库，未新增实机测试。
 
 ### 新增目标的其他边界
 - 文档没有说明空位、大体型、阵营边界、首尾目标缺失、多名相邻者的处理与新目标的特殊抗性规则；不能套用旧目标特例补造这些行为。
 - AOE 仍需逐次计算最终受术者集合；新增相邻目标不自动提供整次技能去重。`performer_adjacents`／`target_adjacents` 可产生多个目标，实际独立掷骰语义仍按对应机制证据核对。
-- 来源：新版《Darkest Dungeon Modding Update | Feature List》B010–B017；Review/2026-11-05-Modding-Update/source.md；当前用户于2026-11-05要求采纳，且已明确新版文档优先。本次没有新增实机测试。
+- 来源：新版《Darkest Dungeon Modding Update | Feature List》B010–B017；Review/2026-11-05-Modding-Update/source.md；知识库编写者于2026-11-05要求采纳，且已明确新版文档优先。本次没有新增实机测试。
 
 ## 群攻调用
 群攻技能通常按每个单体目标分别调用其 Effect；`.target` 再把本次调用提供的目标映射为最终目标。
 
 ## Effect 自带对群与 `.target` 的区别
 
-当前用户补充：`kill_enemy_types` 虽然名称和参数看起来像“对一组怪物操作”，但它本身不自带对群范围；它仍然只作用于该 Effect 的最终目标，最终目标由 `.target` 决定。若 `.target target`，只处理当前目标；若明确写 `.target target_group` 或其他群体目标，才按该目标映射处理。
+知识库编写者补充：`kill_enemy_types` 虽然名称和参数看起来像“对一组怪物操作”，但它本身不自带对群范围；它仍然只作用于该 Effect 的最终目标，最终目标由 `.target` 决定。若 `.target target`，只处理当前目标；若明确写 `.target target_group` 或其他群体目标，才按该目标映射处理。
 
 目前 Effect 中确认的自带对群效果只有 `.shuffleparty`（群体乱位）。除 `.shuffleparty` 外，其他 Effect 都不能仅凭字段名称或参数看起来像复数，就推断为自动作用于目标群体；必须逐条检查 `.target` 和调用方提供的目标集合。
 
@@ -95,12 +99,8 @@ Effect.apply_once = false
 不得反向推断“AOE 中的 `.skill_instant` 一律必须写 `.apply_once true`”。`.skill_instant` 只是最典型的重复风险之一；是否去重仍取决于设计究竟要求整次技能一次，还是允许随目标数叠加。
 
 ## `individual_target_actor_rolls`
-- 仅当 Effect 自身的 `.target` 是群体目标时，该字段才有意义。
-- `true` 请求对群 Effect 逐最终目标判定。同一批目标经常一起成功或一起失败，观察结果不足以确认实际骰子独立。多个 Effect 落到同一最终目标时也不能依赖共享。
-- `false` 或省略时，对群 Effect 各目标是否共享骰子尚未确认。
-- AOE 技能对不同技能目标各自独立判定。Effect 自身使用单体目标时，本字段没有实际作用。
-- 单体技能中对 `target` 与 `performer` 的 Effect 仍是同一次目标概率的衍生产物；不能仅因最终 target 字段不同就断言概率独立。
-- 早期测试曾观察到按目标分离且同一目标仍共享的 40% 标记／自疗案例；后续的群体 target + `true` 测试已证明该现象不能泛化为保证。概率边界见 [Effect 概率骰子共享与隔离](51-Effect概率骰子共享与隔离.md)。
+- 此字段用于 Effect 自身有多个目标的情况。Win64 Build 28385 中，`true` 时第一项目标复用传入骰点，其余项分别取新骰。`false` 或省略时，本次 Effect 各项目标沿用传入骰点。
+- 同一目标在不同 Effect 中若处于后续项，不保证复用。逐目标取骰细节待专项实机对照。AOE 技能的各次调用与 Effect 自身的目标列表分开计算。详见[骰点专题](51-Effect概率骰子共享与隔离.md)。
 
 ## apply_once 的范围
 - `.apply_once true` 不只处理群攻；它会干涉同一次技能或同一调用流程中的同名 Effect 重复生效。

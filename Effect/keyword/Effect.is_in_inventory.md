@@ -10,18 +10,19 @@
 # 参数类型
 字符布尔（合法值：`true`、`false`）
 # 参数约束
-- 参数类型为字符布尔；使用 `true` 或 `false`；用于饰品 Trigger 引用的 Effect。
+- 参数类型为字符布尔；使用 `true` 或 `false`；用于饰品 Trigger 引用的 Effect。默认值为 `false`。
 # 固定值 / 参数候选
 - `false`
 - `true`
 # 语义
-- 参数为 `true` 时，即使饰品未装备而位于背包中，其 Trigger 也可以触发该 Effect。
-- 参数为 `false` 时，不启用背包内触发能力。
+- 饰品轮次结束 Trigger（`round_end_additional_effects`）：`true` 只在副本背包中触发，装备时不触发。
+- 同一入口写 `false` 或省略时，背包中和装备时均能触发；不能用 `false` 限定为仅装备触发。
 # 作用范围
 - Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
 - 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
 # 引擎行为（重要）
 - 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
+- 2026-12-11 知识库编写者实测。要限制饰品轮次结束 Effect 仅在装备时触发，可用饰品静态 Buff 的 `round_end_additional_effect_ids`。详见[测试过程](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md#饰品轮次结束-trigger-的-is_in_inventory)。
 # 常见错误
 - 把字段已收录或格式看似正确误当成“引擎行为已验证”。
 - 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
@@ -33,5 +34,5 @@ effect: .name "On Round End If in Inventory Random Monster Burn"  .target "targe
 
 # 来源与可信度
 - 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- Fire’s Edge Modding Features 无夜译注表。
+- Fire’s Edge Modding Features 无夜译注表（原写法来源；行为以轮末对照实测为准）。
 - 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。

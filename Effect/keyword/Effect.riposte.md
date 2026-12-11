@@ -27,6 +27,7 @@
 # 引擎行为（重要）
 - 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
 - `.riposte 1` 生成 `buff_type = riposte`、来源为 `bsrc_riposte` 的 Effect 简写 Buff；其默认持续机制尚不明确。
+- Win64 Build 28385 单机：迷乱不阻止反击，反击本身也不结算迷乱或触发回合开始附魔。
 - 详见：[Mechanics/14-Effect数值参数与简写Buff.md](../../Mechanics/14-Effect数值参数与简写Buff.md)
 - 获得反击 Buff（也即开启反击）无需拥有反击技能定义，但没有 `riposte_skill:` 反击技能定义的角色不会实际触发反击。开启状态与存在可执行的反击技能是两个条件，不能把缺少定义当成无法获得反击 Buff，也不能把获得状态当成已具备实际反击能力。 当前用户于2026-11-03明确；原表第52条 P1126-P1127为历史证据，非本轮新增实机测试。
 - 若同时写 `.riposte_effect "aaa"`，`aaa` 会成为反击 Buff 的副类型。

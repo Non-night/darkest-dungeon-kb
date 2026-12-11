@@ -70,7 +70,7 @@
 - 致命组合：有效 `.keyStatus`、`.monsterType`、`.skill_instant true` 三者任一与 `.target "target"` 或 `.target "target_enemy_group"` 位于同一条 Effect 时，游戏必定立即崩溃。
 - Buff 同侧/异侧看最终指向；同侧不计算减益施加率和减益抗性。指向异侧仍按同侧的已确认特例为 target_enemy_group、target_group_other、target_enemy_rank；target_enemy_random 仅当前用户2026-11-02表示“好像”的待确认线索。target、target_group 等常规目标按最终指向判断。普通 Effect 独立抗性及其他生效门另核。统一已有证据见 Mechanics/95-Buff同侧异侧与减益概率判定.md。
 - 新目标的空位、大体型、阵营边界及特殊抗性语义未由文档说明，不从旧目标特例外推。other_trinket 是饰品目标；三个及以上槽位选最左非自身槽，可为空。
-- 知识库编写者2026-11-11实测：技能直接引用或饰品静态Buff附魔中，目标this_trinket/other_trinket的Effect内一切效果均不生效。饰品Trigger之外的其他调用位置大概率同样无意义，仍是推测。this_trinket不额外渲染目标描述，other_trinket会；描述显示不证明运行时生效。不否定饰品Trigger内set_trigger_limit等已有支持。来源：Sources/trinket_target_effect_scope_20261111.json。
+- 知识库编写者于 2026-11-11 测试了技能直接引用及饰品静态 Buff 附魔。在当时的配置中，`this_trinket` 和 `other_trinket` 均未生效。 2026-11-28 实测确认，已装备饰品的 `was_killed_additional_effects` 与佩戴者技能共用同一条 `.target this_trinket .is_trigger_effect true` Effect 时，技能调用可扣减饰品的剩余触发次数。 `this_trinket` 不额外渲染目标描述，`other_trinket` 会。 [配置与实测](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md#技能调用饰品登记的-effect)。
 # 常见错误
 - 写 `target_enemy_rank` 却漏写 `.clear_rank_target`。
 - 把 `this_trinket` 理解为饰品佩戴者；它指向发起 Effect 的饰品本身。

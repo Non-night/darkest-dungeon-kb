@@ -23,13 +23,14 @@
 - AWR 也称直伤前时序，但它不等同于 `skill_instant`。
 # 作用范围
 - 只在普通攻击技能的 `queue false` Effect 上形成独立 AWR 层。
-- 技能引用、饰品 Trigger 和 `crit: .effects` 引用的 Effect 都可按各自 `.apply_with_result`/`.queue` 设置进入对应层。
+- 普通攻击技能引用、攻击类饰品 Trigger、攻击类附魔和 `crit: .effects` 引用的 Effect 可按各自 `.apply_with_result`/`.queue` 设置进入对应层。
 # 引擎行为（重要）
 - 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
 - 只有普通攻击技能中的 `.apply_with_result true .queue false` 构成 AWR；queue true、友方技能和反击技能中没有该时序意义。
 - AOE 会先对全部目标结算 AWR，再进入 queue false。
 - 详见：[Mechanics/04-queue与AWR.md](../../Mechanics/04-queue与AWR.md)
-- AWR 层内部的来源顺序为：技能 AWR → 饰品 Trigger AWR → 暴击特效 AWR。
+- 饰品 was_hit 系列受击 Trigger 的直接 Effect 固定在攻击者技能 queue false 之后、queue true 之前；其 queue 无意义，AWR 不能让它提前到本次直伤之前。其他非技能类 Trigger／附魔按各自专项结论，不由此一概认定 queue 无效。
+- AWR 层内部的来源顺序为：技能 AWR → 攻击类饰品 Trigger AWR → 暴击特效 AWR；不据此为其他 Trigger／附魔建立 AWR 层。
 - 相同时序中的多个 Effect 通常按引用书写顺序生效。
 - AOE 会先依次完成每个目标的全部 AWR，再进入所有目标的 queue false，随后才进入 queue true。
 - spawn、hp_reaction 等后续机制不能仅凭自身填写 AWR 就无条件倒流到触发它们的 Effect 之前。

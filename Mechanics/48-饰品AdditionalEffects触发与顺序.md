@@ -25,15 +25,25 @@
 
 ## 饰品目标不等于饰品静态附魔上下文
 
-知识库编写者2026-11-11实测：技能直接引用及饰品静态Buff附魔中，目标为 `this_trinket`／`other_trinket` 的Effect内一切效果均不生效。不能因为Buff来自饰品，就把其附魔当成饰品Trigger的调用上下文。其他非饰品Trigger入口大概率也无效，但仍为推测。`this_trinket` 不额外渲染目标描述，`other_trinket` 会；描述不证明生效。饰品Trigger内已有字段支持不变。来源：`Sources/trinket_target_effect_scope_20261111.json`；详见[目标专题](02-target与群攻重复.md)。
+知识库编写者于 2026-11-11 测试了技能直接引用及饰品静态 Buff 附魔。在当时的配置中，`this_trinket` 和 `other_trinket` 均未生效。 静态 Buff 的来源与饰品 Trigger 的调用上下文分别判断。`this_trinket` 不额外渲染目标描述，`other_trinket` 会。旧测试见 `Sources/trinket_target_effect_scope_20261111.json`。
 
 饰品条目可以通过多种 `*_additional_effects` 数组，在相应行为发生时额外调用 Effect。
+
+## 技能调用饰品登记的 Effect
+
+知识库编写者于 2026-11-28 实测。饰品设 `trigger_limit: 3`，在 `was_killed_additional_effects` 数组中登记 `test_trinket_use`，佩戴者的自疗技能也在 `.effect` 列表中引用 `test_trinket_use`。两处引用共用这一条 Effect 定义。
+
+```text
+effect: .name "test_trinket_use" .target "this_trinket" .chance 100% .on_hit true .on_miss true .queue true .is_trigger_effect true
+```
+
+装备饰品后在战斗中使用该技能，实测饰品的剩余触发次数下降。`other_trinket`、经 Buff 附魔调用、其他登记数组、次数耗尽后的变换以及概率与抗性规则仍待分别验证。
 
 ## 英雄 effect_chance 对 this_trinket 概率的影响
 
 **英雄身上持有的 `effect_chance` 不能修饰饰品 Trigger 引出的、目标为 `this_trinket` 的 Effect 的 `.chance`。本条为已确认结论。**
 
-本条限定英雄持有修饰 Buff、调用方为饰品 Trigger、目标为 `this_trinket` 的组合。不由此判定 `other_trinket`、常规单位目标或其他调用入口，也不表示该 Effect 自身的 `.chance` 无效。它与“在技能／饰品静态附魔中饰品目标不生效”的既有测试分别记录；本条不解释引擎内部原因。
+本条限定英雄持有修饰 Buff、调用方为饰品 Trigger、目标为 `this_trinket` 的组合。不由此判定 `other_trinket`、常规单位目标或其他调用入口，也不表示该 Effect 自身的 `.chance` 无效。它与技能／饰品静态附魔的调用边界分别验证；本条不解释引擎内部原因。
 
 来源：YuriRoseHime于2026-11-17 13:03:07提问，13:14:05反馈“看起来不能”；知识库编写者同日明确说明“这个看起来不能就是不能，记录一下吧”。据此撤销先前“初步观察，未确认”的标注，按已确认结论记录。原始聊天与确认保留于 `Sources/trinket_effect_chance_20261117.json`；具体测试代码及构建等元数据未提供，Agent未新增游戏实测。
 
@@ -47,7 +57,9 @@ YuriRoseHime于2026-11-17 13:21:52补充：“就连静态buff里的effect_chanc
 
 ## 与技能 Effect 的关系
 
-以攻击技能触发为例：
+queue／AWR 的相对分层仅针对技能自身及技能类 Trigger、技能类附魔，即攻击类与友方技能类；其他 Trigger 和附魔均不在这套相对分层的适用范围内，须按各自调用节点和专项结论判断。不能因 Effect 定义写有 queue／AWR 就套用通用表，也不能反过来把所有其他调用一概说成完全没有时序。友方技能类可区分两个 queue，但没有独立 AWR。
+
+以下仅以攻击技能 Trigger 为例：
 
 ```json
 "attack_skill_additional_effects": [
@@ -56,16 +68,16 @@ YuriRoseHime于2026-11-17 13:21:52补充：“就连静态buff里的effect_chanc
 ]
 ```
 
-可将其理解为：当相应饰品 Trigger 成立时，数组中的 Effect 被拼接到本次技能自身的 Effect 之后执行。
+可将其理解为：当上述技能类饰品 Trigger 成立时，数组中的 Effect 被拼接到本次技能自身的 Effect 之后执行。
 
 - 数组元素填写 Effect 名称。
 - 同一数组内的多个 Effect 按引用顺序参与执行，使用方式与技能 `.effect` 列表相近。
-- 在相同大时序下，由饰品 Trigger **直接发起**的 Effect **永远晚于技能自身同一时序的 Effect**。
+- 在相同大时序下，由攻击类／友方技能类饰品 Trigger **直接发起**的 Effect **永远晚于技能自身同一时序的 Effect**。
 - 这条“晚于技能 Effect”的结论只用于同时序比较；仍需先检查 AWR、普通 `queue false`、`queue true` 等大时序，不能用 Trigger 分类顺序覆盖 Effect 自身的大时序。
 
 ## 饰品 Trigger 直发 Effect 与附魔/Size-0 链的时序边界
 
-当前用户补充（2026-09-25）：上面的“饰品 Trigger 晚于同层技能时序”只适用于**严格由饰品 Trigger 直接发起的 Effect**，不能继续套用到下游调用链。以下几类都不属于饰品 Trigger 直发 Effect：
+知识库编写者补充（2026-09-25；2026-12-12限定为攻击类／友方技能类）：上面的“饰品 Trigger 晚于同层技能时序”只适用于**严格由饰品 Trigger 直接发起的 Effect**，不能继续套用到下游调用链。以下几类都不属于饰品 Trigger 直发 Effect：
 
 - 饰品 Trigger 直接带出的附魔，随后由附魔上的 `attack_additional_effect_ids` 等机制调用的 Effect；
 - 饰品 Trigger 召唤的 size-0 的 `spawn` 或生命反馈（`hp_reaction`）中带出的 Effect；
@@ -108,7 +120,7 @@ YuriRoseHime于2026-11-17 13:21:52补充：“就连静态buff里的effect_chanc
 | 13 | `was_hit_all_heroes_additional_effects` |
 | 14 | `was_hit_all_monsters_additional_effects` |
 
-该表确认的是 **Trigger 分类之间**的优先顺序。不能仅凭字段英文名继续补造每个 Trigger 的完整成立条件、击杀归属边界、尸体处理或目标集合；这些语义仍需结合原版实例与专项测试逐项整理。
+该表确认的是 **Trigger 分类之间**的优先顺序，不是把表内所有类别都分成 AWR／queue false／queue true 三层；受击、击杀、阵亡等不纳入前述技能类相对分层。不能仅凭字段英文名继续补造每个 Trigger 的完整成立条件、击杀归属边界、尸体处理或目标集合；这些语义仍需结合原版实例与专项测试逐项整理。
 
 **没有出现在上述表格中的其他 Trigger，其相对时序一律视为未知。** 不得根据字段名称、文件排列、饰品装备槽或原版常见写法将其擅自插入该顺序表。
 
@@ -132,6 +144,24 @@ YuriRoseHime于2026-11-17 13:21:52补充：“就连静态buff里的effect_chanc
 
 正常反击不会正常触发该 Trigger；但反击可能错误触发其中处于 AWR 时序的 Effect，见后文异常边界。
 
+## 饰品受击 Trigger 的固定时序
+
+`was_hit_additional_effects` 及另外两种 `was_hit_*` 受击 Trigger 的直接 Effect：
+
+**攻击者技能 queue false → 饰品受击 Trigger Effect（queue 无意义）→ 攻击者技能 queue true。**
+
+将受击 Effect 写成 queue false 或 queue true 都不能改变这个插入点；写 AWR 也不能提前干预本次已经结算的直伤。先前把所有饰品 Trigger 都按各自 queue／AWR 放入通用表的说法已纠正。此结论不规定其他非技能类 Trigger／附魔的执行位置。
+
+迂回表的饰品受击治疗测试采用“受击回复3点生命，但眩晕时不回复”的配置，使用二段式抑制而非治疗源类型抑制；骷髅兵普攻附带眩晕：
+
+| 攻击者眩晕 Effect | 饰品受击治疗 Effect | 观察 |
+|---|---|---|
+| queue true | queue true | 治疗触发，受击治疗早于攻击者 queue true 的眩晕 |
+| queue false | queue false | 治疗未触发，受击治疗晚于攻击者 queue false 的眩晕 |
+| queue false | queue true | 治疗未触发，改写受击 Effect 的 queue 不改变上述关系 |
+
+来源：《暗黑地牢迂回代码整理2026-08-04-1833》同名专节，Word XML 段落 3661 起；该文后文“怪物 info 受击反馈”备注亦明确排除受击 Trigger 的通用 queue／AWR 分层。2026-12-12 知识库编写者再次澄清技能类 Trigger／附魔的适用范围。历史测试的具体游戏 Build 未载明，本次只整理已有测试并修正范围，未新增实机测试。
+
 ## `was_hit_additional_effects`：被命中 Trigger
 
 ```json
@@ -146,11 +176,11 @@ YuriRoseHime于2026-11-17 13:21:52补充：“就连静态buff里的effect_chanc
 
 ## `on_dodge_additional_effects`：闪避时 Trigger
 
-官方 Fire's Edge 的 `rw_warm_scarf` 在 `features/runaway/trinkets/runaway.entries.trinkets.json:21-24` 使用 `on_dodge_additional_effects`，引用 `On dodge attacker shuffle single trigger effect`；同一 DLC 的 `effects/runaway.effects.darkest:113` 为该 Effect 写有 `.on_hit false .on_miss true`。这是**佩戴者成功闪避时**的独立触发字段，不必借 `was_hit_additional_effects` 修改 Effect 命中门来模拟。其相对其他 Trigger 的分类顺序不在上表，当前不据此确定。
+官方 Fire's Edge 的 `rw_warm_scarf` 在 `features/runaway/trinkets/runaway.entries.trinkets.json:21-24` 使用 `on_dodge_additional_effects`，引用 `On dodge attacker shuffle single trigger effect`；同一 DLC 的 `effects/runaway.effects.darkest:113` 为该 Effect 写有 `.on_hit false .on_miss true`。这是**佩戴者受到攻击且最终未命中时**的独立触发字段，不必借 `was_hit_additional_effects` 修改 Effect 命中门来模拟。其相对其他 Trigger 的分类顺序不在上表，当前不据此确定。
 
 迂回表第70条 P1249/X1466 以“仅闪避时反击”引出特效，并指出会占用反击机制；保留为原表的历史替代方案，不能再称“仅闪避时触发一般只能借反击”。当前用户补充：这种迂回通常把反击做成**不实际造成伤害、只引出特效的虚假反击**，也可以设计成真正造成伤害的反击；两种设计都占用反击机制。这里不补造虚假反击的具体字段配置。当前用户于2026-11-03确认补入官方闪避 Trigger 实例；该实例证明该 DLC 中存在该写法，尚未逐版实测，不能对其他程序环境作跨版本保证。
 
-受击和闪避 Trigger 已分别限定佩戴者被命中和成功闪避。两者引用的 Effect 通常直接写 `.on_hit true .on_miss true`，让 Trigger 本身决定走哪条分支。Effect 的 `.chance`、抗性等条件仍照常判断。
+受击和闪避 Trigger 已分别限定佩戴者被命中和攻击最终未命中。Win64 Build 28385 的 2026-12-05 版本核验指出，此处按最终打空派发，显示攻击失误（`MISS`）或目标闪避（`DODGE`）都可以触发。见[未命中飘字专题](51-Effect概率骰子共享与隔离.md#普通攻击保底命中missdodge-与宿命)。两者引用的 Effect 通常直接写 `.on_hit true .on_miss true`，让 Trigger 本身决定走哪条分支。Effect 的 `.chance`、抗性等条件仍照常判断。
 
 ## `attack_crit_additional_effects`：攻击暴击 Trigger
 
@@ -200,6 +230,14 @@ AOE 攻击中，每个目标分别进行暴击判定。当前判断是：如果�
 - Effect 在这一 Trigger 中的默认 `target` 究竟指向佩戴者、任务队伍还是其他对象，尚未确认，不能凭字段名猜测；需要明确目标时应在 Effect 中使用已验证的显式目标，并进行实测。
 
 饰品位于副本背包时能否触发尚未实测；当前倾向认为不能。即使 Effect 写有 `.is_in_inventory true`，也疑似仍不能使副本背包中的饰品获得任务成功 Trigger，但该组合尚未严格确认，因此只能作为警告，不能提升为完全确定的引擎规则。
+## 饰品轮次结束 Trigger 的 .is_in_inventory
+
+在饰品 `round_end_additional_effects` 中，`.is_in_inventory` 默认 `false`：`true` 只在副本背包中触发，装备时不触发；`false` 或省略在背包和装备时均能触发。它不是「允许背包额外触发」的开关，也不能靠 `false` 把轮末 Effect 限定为装备时触发。
+
+2026-12-11 知识库编写者实测：先在同一饰品的轮次结束 Trigger 下对照显式 `false` 与省略，共 15 对带独立标记的 Effect。背包组 30 条均留下新标记，覆盖自身、队友、随机敌人、不同 `.queue` 及多类效果；装备组的自身 Buff 等配对也均触发。随后只保留一条显式 `true` 的自身标记 Effect，分别只放背包和装备给同一英雄，各跨过轮末；背包组获得新标记，装备组未获得。标记只证明 Effect 已被执行，不替代某个具体效果的独立确认。
+
+如果设计要求轮末效果只在装备时触发，可将原饰品轮末 Trigger 移到装备提供的静态 Buff，用 `round_end_additional_effect_ids` 引出原 Effect；同一测试中该写法在装备时生效。
+
 ## `turn_end_additional_effects`：个人回合结束 Trigger
 
 ```json
@@ -232,6 +270,8 @@ AOE 攻击中，每个目标分别进行暴击判定。当前判断是：如果�
 Effect 型燃烧不使用普通持续回合数；Buff 型燃烧保留自身持续时间。燃烧在持有者行动结束时结算后，默认减少燃烧前层数的 50%，剩余层数向下取整；这发生在 `round` / `after_turn` 类型 Buff 持续时间扣减之前。带燃烧单位因燃烧或其他原因死亡时，会触发野火蔓延，通常由左侧或右侧相邻目标随机一个获得死亡单位一半的燃烧层数并向下取整；`hp_dot_burn_decay_percent` 是否影响这次死亡蔓延，尚未确认。Effect 型与 Buff 型燃烧的合并、持续时间与低于 1 层行为见[燃烧生命周期](17-Buff持续时间类型与实际清除.md#effect-型燃烧的持续时间与两类燃烧的结算)。`wildfire_apply_adjacent_targets` 会把传播目标机制改为两个相邻目标。
 
 ## `kill_performer_additional_effects`：施术者击杀 Trigger
+
+饰品击杀 Trigger（`kill_performer_additional_effects`）引出的 `.refreshes_skill_uses true` 若刷新击杀者，可以刷新本次造成击杀的技能。例如小丑用终曲击杀并触发该饰品效果，终曲的战斗限用次数也会刷新。Buff 击杀附魔（`kill_performer_additional_effect_ids`）是否相同尚未确认。 知识库编写者于 2026-12-06 补充。
 
 ```json
 "kill_performer_additional_effects": [

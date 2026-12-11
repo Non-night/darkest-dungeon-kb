@@ -26,6 +26,7 @@
 - 当前用户补充：在没有确认该 Effect 在当前调用环境失效或不适用时，size-0 善后默认优先使用匹配实际 enemy_type 的 `.kill_enemy_types`，不要默认改用 `.kill 1`。
 - `kill_enemy_types` 不自带对群范围；它只作用于该 Effect 的最终目标，是否为群体由 `.target` 决定。
 - 详见：[Mechanics/10-最后一杀与非直伤击杀.md](../../Mechanics/10-最后一杀与非直伤击杀.md)
+- Win64 Build 28385 与旧 Win32 V0 在强杀标志及同步死亡处理上存在差异，不能与 kill 1 处处等同。适用版本：Win64 Build 28385／旧 Win32 V0，待针对性实机验证；详见 Mechanics/83-Captor容器捕获崩溃边界.md。
 # 常见错误
 - 把字段已收录或格式看似正确误当成“引擎行为已验证”。
 - 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。

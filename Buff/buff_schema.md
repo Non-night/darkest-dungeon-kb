@@ -93,7 +93,7 @@ shared\buffs\aaa.buffs.json
 ### 条件必写或按设计填写
 - `duration` 与 `duration_type`：需要在 Buff 自身规定持续时间时配套填写；若由引用它的 Effect 统一覆盖，可不在 Buff 中重复定义。
 - `description_tooltip_id`：需要自定义提示文本时填写；应同时检查本地化 ID。它即使在 `has_description: false` 时也能强制显示自定义描述。
-- `attack_additional_effect_ids`：需要附魔 Buff 在攻击时追加调用 Effect 时填写；自附魔的 AWR/queue 时序、一次性清理和 `skill_instant` 替代路径见 [附魔、自附魔与 AWR / queue 时序边界](../../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
+- `attack_additional_effect_ids`：需要附魔 Buff 在攻击时追加调用 Effect 时填写；自附魔的 AWR/queue 时序、一次性清理和 `skill_instant` 替代路径见 [附魔、自附魔与 AWR / queue 时序边界](../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
 - `consume_on_rule_active`：仅在已确认可用的未取反 `riposte` Rule 组合中使用；不能把它当成通用 Rule 消耗字段。
 - `clear_buffs_on_rule_active`：需要 ID 定向驱散时填写 Buff ID 数组。
 ### 其他可选字段
@@ -104,7 +104,7 @@ shared\buffs\aaa.buffs.json
 - 本地化 XML 中应定义同名 ID，并使用 `buff_tooltip_` 前缀。
 - 既有固定自定义文本中的字面百分号可写单个 `%`；这不否认 `%d` 等数值占位符的支持，含占位符文本的字面百分号规则见下方未知边界。
 - 知识库编写者2026-10-28修正：新写法 `description_tooltip_id` 的本地化文本支持 `%d` 之类的数值占位符，取值使用对应 Buff 的 `amount`，且可像打折／进化写法一样堆叠显示。此前否认可引用或堆叠 Buff 数值的结论已撤回，不再作为当前规则。本条是知识库编写者明确修正，非本轮新增实机测试。
-- 副本中英雄／怪物 Buff 栏详情，在 Buff 原本能合并的前提下：本新写法不带附魔时，纯文本不合并，`%d`／`%d%%` 计数文本可合并；文本 Buff 自身携带附魔时不合并。暂按所有附魔类型处理，非逐类实测。暴击源可与技能源合并并覆盖其普通图标，事件源与技能源不合并；不要求原本图标相同，特殊源内部仍按自身规则且本次未测。其他界面不作结论。需合并纯文本可用不携带附魔的折扣型／进化型，需逐条显示可直接在附魔 Buff 上写文本。证据与全部限定见 [副本 Buff 栏详情的自定义文本合并与附魔边界](../Mechanics/16-loc与loc2本地化覆盖优先级.md)及 Sources/buff_tooltip_merge_20261117.json。
+- 副本中英雄／怪物 Buff 栏详情，在 Buff 原本能合并的前提下：本新写法不带附魔时，纯文本不合并，`%d`／`%d%%` 计数文本可合并；文本 Buff 自身携带附魔时不合并。暂按所有附魔类型处理，非逐类实测。暴击源可与技能源合并并覆盖其普通图标，事件源与技能源不合并；不要求原本图标相同，特殊源内部仍按自身规则且本次未测。其他界面不作结论。需合并纯文本可用不携带附魔的折扣型／进化型，需逐条显示可直接在附魔 Buff 上写文本。证据与全部限定见 [副本 Buff 栏详情的自定义文本合并与附魔边界](../Mechanics/16-loc与loc2本地化覆盖优先级.md)。
 - 不承诺任意printf参数或全部stat_type：具名技能combat_stat_add.attack_rating自定义 `%d` 使用roundf(100×amount)，含数值格式串的字面百分号样本用 `%%`；纯文本单%及其他消费者另论。技能.buff_ids应用描述读全局Buff定义amount，非角色当前叠层；不撤回Buff栏可合并显示的旧证据。全部参数／合并条件仍未穷尽。
 - 2026-11-17技能应用描述专项证据：现代Buff项保留255个UTF-8字节（不含NUL）；同类别instant纯文本项为 `(P[:255]+SPACE)[:255]`；旧打折／进化正文先127后加SPACE。历史256／128不再作为所有消费者的硬边界，当前饰品及Buff栏未由此次研究重测。模式名63、模式汇总255、公共／最终511是其他独立阶段。详见 [技能描述专题](../Mechanics/100-技能描述容量拼接排版与面板战斗可见性.md)。
 - Rule 不可能直接控制 `description_tooltip_id` 对应自定义文本是否显示；Rule 与文本 Entry 的消费没有已确认的条件绑定接口。`has_description` 也是静态配置，不是 Rule 显示开关。
@@ -233,7 +233,7 @@ Effect 通过 `.buff_ids` 引用 Buff 时，Effect 的 `.duration` 和 `.buff_du
 | `was_killed_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。死亡单位同时是performer和target。 |
 | `was_killed_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
 | `was_killed_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `quest_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
+| `quest_start_additional_effect_ids` | 支持条件。YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。详见 Mechanics/96-新版Modding更新Buff技能地牢饰品怪癖.md。 |
 | `combat_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
 | `turn_start_additional_effect_ids` | 个人回合开始触发。2026-11-24更正：反击不会触发本附魔，见 Sources/riposte_turn_start_enchantment_awr_20261106.json。与act_out的相对时序待测，已确认早于流血／腐蚀结算。2026-11-10更正：新引出的回合开始附魔不能在当前回合触发，旧无限式基础撤回；可跨回合递推，或同回合预写分支用effect_chance控制开启。修正写法仍可能称无限式，不代表真实无限调用。来源：Sources/kaze_infinite_enchantment_chain_20261106.json。与流血/腐蚀/愈合等其他回合开始阶段的完整顺序仍按各自记录核对。 |
 | `turn_end_additional_effect_ids` | 推测反击不会触发本附魔，待实测。个人回合结束附魔先触发，再扣减小回合型round/after_turn Buff持续时间；1回合附魔及抑制Buff此时仍有效。严格顺序及类型组合已实测，时序分离未测。2026-11-11补充：所讨论结束方式中仅撤退失败不触发，移动或跳过仍可触发；不同于饰品turn_end_additional_effects在移动、跳过及撤退失败均不触发。完整目标及与其他Trigger排序不由本条确认。来源：Sources/turn_end_additional_before_duration_20261108.json；Sources/turn_end_trigger_and_ad_last_operation_20261111.json。 |

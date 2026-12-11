@@ -3,7 +3,8 @@
   "source": "Review/2026-11-05-Modding-Update/vs_plugin_update_inventory.json",
   "info_boolean_fields": {
     "battle_modifier:": [".ignore_hp_scale"],
-    "combat_skill:": [".ai_valid", ".counts_towards_skill_limit", ".skill_visible", ".force_selection"]
+    "combat_skill:": [".ai_valid", ".counts_towards_skill_limit", ".skill_visible", ".force_selection"],
+    "combat_move_skill:": [".ai_valid"]
   },
   "effect_arguments": {
     ".gain_loot": "string",

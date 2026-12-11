@@ -25,6 +25,8 @@
 ## 图标
 源类型表的 `Icon` 行若写为 `None`，该来源下的 Buff 不具有图标；表格空白表示资料未填写，不等同于 `None`。
 
+2026-11-30 轮次结束附魔测试中，敌方已获得 `bsrc_quest_failure` 来源的固定治疗量 Buff，Buff 栏未显示它的图标，即使定义中有 `has_description: true`。测试需要在 Buff 栏观察标记时，可选用 `bsrc_skill` 等可见来源。仅凭 Buff 栏没有图标，无法判断 `bsrc_quest_failure` 来源的 Buff 是否施加成功。
+
 ## 可见 Buff 的正负图标与 force_positive 合并显示
 
 知识库编写者补充（2026-09-20）：对于大多数可见 Buff，正负数值通常分别显示在增益和减益图标里。这是带有“大多数／通常”限定的观察，不是所有 stat_type 都按 amount 正负分类的通用规则。

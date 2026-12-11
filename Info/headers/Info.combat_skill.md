@@ -43,7 +43,7 @@
 | `.rank_damage_modifiers` | 最多四个数字，支持小数；参数至多 4 个 | 英雄特有。 | 按目标所在站位追加技能伤害修正。四个参数依次对应目标的 4、3、2、1 号位，而不是 1、2、3、4 号位；命中的目标处于哪个站位，就读取对应位置的参数，并与技能 `.dmg` 伤害修正加算。例如参数为 `0 -0.1 0.1 -0.05` 时，目标位于 2 号位会额外获得 `+10%` 伤害修正。该字段的数值不会自动显示在技能描述中，需要设计者自行决定是否补充可见说明。 | 静态合法字段表、Oni 术语表 |
 | `.heal` | 两个数字；参数至多 2 个 | 英雄特有。 | 治疗 （最小值 最大值） | 静态合法字段表、Oni 术语表、游戏本体/官方 DLC 实例 |
 | `.can_crit_heal` | 布尔值：`true` 或 `false` | 英雄特有。 | 治疗可以暴击，不写默认可暴击（true）；布尔取值：`true` 启用上述行为，`false` 不启用上述行为。 | 静态合法字段表、Oni 术语表 |
-| `.generation_guaranteed` | 布尔值：`true` 或 `false` | 英雄技能特有 | 保证英雄生成时携带该技能。该字段最多只能有效作用于一个技能；若多个技能都写 `.generation_guaranteed true`，应该只有书写顺序中的第一个生效。该必带技能不计入 `generation:` 的 `.number_of_random_combat_skills` 随机技能数量。 | 静态合法字段表、Oni 术语表、游戏本体/官方 DLC 实例 |
+| `.generation_guaranteed` | 布尔值：`true` 或 `false` | 英雄技能特有 | 保证该技能在英雄生成时已解锁。知识库编写者于 2026-12-03 更正：必带技能计入 `generation:` 的 `.number_of_random_combat_skills` 初始解锁总数，不额外增加名额。若多个技能都写 `.generation_guaranteed true`，旧资料推测只有书写顺序中的第一个生效，本次更正未核实这一点。 | 静态合法字段表、Oni 术语表、游戏本体/官方 DLC 实例 |
 | `.is_user_selected_targets` | 布尔值：`true` 或 `false` | 怪物技能特有 | 目标可以选择技能承受者（参考老祖的回归造物主技能）；布尔取值：`true` 启用上述行为，`false` 不启用上述行为。 | 静态合法字段表、Oni 术语表 |
 | `.is_knowledgeable` | 布尔值：`true` 或 `false` | 怪物技能特有 | 是否可被玩家知晓怪物技能(玩家见过怪物技能第一次被使用后，是否显示该技能名称在怪物面板上)；布尔取值：`true` 启用上述行为，`false` 不启用上述行为。 | 静态合法字段表、Oni 术语表 |
 | `.is_monster_rerank_valid_on_attack` | 布尔值：`true` 或 `false` | 怪物技能特有 | 攻击时怪物重新排列有效？；布尔取值：`true` 启用上述行为，`false` 不启用上述行为。 | 静态合法字段表、Oni 术语表 |
@@ -82,10 +82,10 @@
 | `.requires_burning` | 布尔值：`true` 或 `false` | 技能字段；官方当前仅英雄 `combat_skill:` 有实例，怪物侧行为尚未确认 | true：仅燃烧目标可被选中；false：不启用该燃烧目标限制。 | 静态合法字段表、Fire's Edge 无夜译注表、游戏本体/官方 DLC 实例 |
 | `.dmg_per_burn_stack` | 一个浮点数 | 技能字段；官方当前仅英雄 `combat_skill:` 有实例，怪物侧行为尚未确认 | 目标每层燃烧增加对应比例伤害。例如 0.25 且目标有 10 层燃烧时，增加 250% 伤害。 | 静态合法字段表、Fire's Edge 无夜译注表、游戏本体/官方 DLC 实例 |
 | `.copy_burn_behind` | 布尔值：`true` 或 `false` | 技能字段；官方当前仅英雄 `combat_skill:` 有实例，怪物侧行为尚未确认 | true：把目标后方单位一并加入攻击，将第一目标燃烧复制给第二目标，并清除第一目标燃烧；false：不启用。 | 静态合法字段表、Fire's Edge 无夜译注表、游戏本体/官方 DLC 实例 |
-| `.ai_valid` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | false排除Act-Out与心控/魅惑调用。所有翻页技能及无限使用且不结束回合技能都应设置false。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
+| `.ai_valid` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | 所有带无动画切换的英雄技能及无限使用且不结束回合的英雄技能必须写 `.ai_valid false`，排除 Act-Out 与魅惑／心控选用。凡用英雄移动技能承载 `.battle_complete_combat_skill_id` 脱战返回，都必须设置 `.ai_valid false`，包括官方移动。岩姐实测，设置 `.ai_valid false` 的技能仍可由 `mode:` 的 `.battle_complete_combat_skill_id` 在脱战时自动调用，脱战返回正常。测试配置和构建号未提供。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
 | `.counts_towards_skill_limit` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | false使该技能不占用英雄可装备技能数量上限。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
 | `.skill_visible` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | false隐藏角色面板与升级菜单中的该技能，仅在战斗中可见。可用于特定状态下出现且无需升级的技能；需要升级效果时另行迂回。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
-| `.force_selection` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | true使这一技能不能被取消装备；这是技能级装备选择锁定，不是强制点击某个战斗目标或强制本回合施放。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
+| `.force_selection` | 布尔值：true 或 false；文档未说明省略默认值 | 英雄特有。 | true 使该技能始终解锁且不能取消选中，并占用 .number_of_random_combat_skills 配置的初始解锁名额（知识库编写者 2026-12-03 补充）。若必选数超过该名额但少于技能总数，招募结果尚未确认。这是技能级装备选择锁定，不是强制点击某个战斗目标或强制本回合施放，也不同于 .generation_guaranteed 的生成时保证解锁。 | 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json；新增字段，不冒称旧插件或官方实例已有 |
 
 ## 动态模式 Effect 字段
 

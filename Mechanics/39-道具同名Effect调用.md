@@ -29,6 +29,12 @@ effect: .name "aaa" .item 1 .target "target" .on_hit true .on_miss true
 - `.item 1` 同时使该 Effect 带出的 Buff 按道具源 `bsrc_item` 处理。
 - 普通技能、饰品 Trigger、spawn 等非道具调用的 Effect，不应仅为模仿道具格式而添加 `.item 1`。
 
+## 狗粮的职业使用限制
+
+原版狗粮 `dog_treats` 只有训犬师（`houndmaster`）能使用。知识库编写者确认，这是引擎内建的使用资格限制，常规 Mod 定义无法把这项限制迁移到其他道具或指定其他职业。原版物品定义见 `inventory/base.supply.inventory.items.darkest`，使用效果见 `effects/base.effects.darkest` 中的同名 Effect。
+
+自定义道具可以迂回实现「使用后只对指定英雄生效」。其他英雄仍可尝试使用该道具，效果条件只控制使用后的结算，无法复刻狗粮的职业使用资格限制。
+
 ## 失败边界
 当前尚未明确以下错误各自会表现为红字、无效果或其他问题：
 

@@ -7,21 +7,15 @@
 
 ## 证据入口与版本默认值
 
-本专题根据本地提供的 `darkest_audio_framework` 工程内嵌教程整理。原始材料根为 `D:\darkestdungeon_audio_mod_materials`，只用于历史定位，不是接收方必须具有的运行路径。可迁移证据在 `Sources/audio_integration_20261108.json`：`tutorials[]` 保存九个原始 `.event` XML、`note`、对象 GUID 与 SHA-256；`files[]` 保存 README、两份示例 JSON、Bank 定义；`example_events[]` 保存十二个事件的 XML 与映射。构建不访问原盘符，不改写 FMOD 工程。
+本专题根据 darkest_audio_framework 音效工程随附教程及配置对照整理。公开知识库提供使用说明，不附工程、Bank、WAV、原始 XML 或本地证据快照。实际操作须另行准备有权使用的音效工程与资源。
 
-`READ_ME_FIRST.txt` 署名 Kevin Regamey / Power Up Audio，指向 `MODDERS_READ_ME_FIRST` 中各事件的 Properties Pane。按官方随附资料记录；来源包未经官方签名或在线原包哈希认证，不冒称本地包与某个在线归档逐字相同。九个教程的精确文件名及对象 ID 均在快照中。
+教程署名 Kevin Regamey / Power Up Audio，教程内容位于 MODDERS_READ_ME_FIRST 中各事件的 Properties Pane。这里记录该框架的配置方式，不保证任意第三方工程均与其一致。
 
 历史教程 `01_intro` 指定 FMOD Studio **1.06.07**。知识库编写者于2026-11-08在维护会话修正：最旧版本已不是必须要求，但因长期历史要求，仍将1.06.07作为默认／参考版本。这条修正不等于任意新版构建的 Bank 均兼容，也没有给出完整兼容版本清单。旧教程的菜单和目录是该工程环境的步骤；新版操作须核对对应版本，不能把现代 Unity/Unreal 接入步骤直接当成地牢规则。
 
-## 内置官方框架副本：仅保留 hero_zzz 示例
+## 框架示例与部署边界
 
-知识库内置路径为 `Sources/audio_framework_hero_zzz/darkest_audio_framework/darkest_audio_framework.fspro`。先将 `Sources/audio_framework_hero_zzz` 整目录复制到目标工作目录，再用FMOD打开工程，参照教程创建自己的事件、Bank和Mixer路由。内置工程供学习及模板使用，不能将整个Build目录直接覆盖到游戏；实际部署仍遵守下文 `audio/secondary_banks` 与campaign配置规则。
-
-当前用户于2026-11-08明确说明，本地材料中除hero_zzz以外的自制内容是此前制作Mod的残留。入库副本保留框架原版事件目录、文件夹、Mixer／VCA／Snapshot等结构，保留九段教程及hero_zzz的十二个事件、十二份WAV和Audio Bin引用、Bank定义、预构建hero_zzz.bank及随附说明／JSON。`master_bank`工程XML定义和Master文件夹是原框架结构，保留不表示提供或建议部署自制主Bank。
-
-已排除NONIGHT_Unique_Monster_Trinket的Bank定义、三个所属事件及其三个Mixer Input，另排除五份非zzz素材及对应Audio Bin记录；缓存、Profiler、hero_zzz之外的构建产物及旧GUIDs.txt也不入库。不能按 `trinket_` 前缀删除原版事件，排除以残留Bank成员关系和素材依赖为依据。精确文件及哈希见 `Sources/audio_framework_hero_zzz_manifest.json`；`python tools/portable_kb.py check` 校验副本哈希及排除项未混入，迁移打包会携带此目录。
-
-所有复制文件保留原始字节；原始D盘材料不变。静态检查已闭合十二份示例事件至素材的引用，保留对象没有指向被排除对象的引用；未启动FMOD验证打开、重建或游戏播放。该副本由本地材料筛选，未与发布方未修改原始包校验，不能声称是已认证的原始发行包。历史load_order保留原文，部署前仍需修正到secondary_banks。
+历史整理采用 hero_zzz 示例核对事件、素材引用与 Bank 成员关系。公开版不提供该工程或构建产物，不应按知识库内部归档路径寻找文件。另行准备框架后，应复制到独立工作目录，保留原框架的事件、Mixer、VCA、Snapshot 等依赖，只部署自己需要且有权分发的内容。静态引用闭合不等于已通过 FMOD 重建或游戏播放验证。
 
 ## 自制声音：新事件、Bank 与 Mixer 的制作顺序
 
@@ -151,14 +145,14 @@
 
 ## 扎营技能与道具使用音效的事件路径（AUD-CAMP-ITEM-01）
 
-2026-11-08应当前用户要求补录。证据为本地原版程序字符串、原版音频工程的事件文件夹链及原版技能／物品 ID 的静态交叉核对，不是知识库编写者历史实测，也不是本轮实机播放验证。可迁移快照：`Sources/audio_camp_items_20261108.json`，含程序 SHA-256、字符串文件偏移、事件 XML、文件夹链、Mixer Input 和原版 ID 行号。
+本节记录扎营技能与道具使用音效的事件路径及适用边界。原版音频工程的事件文件夹链与技能／物品 ID 可作配置对照；本轮未进行实机播放验证。
 
 | 调用对象 | `event_id` 格式 | ID 来源与原版对应 |
 |---|---|---|
 | 扎营技能 | `event:/camp/skill/<扎营技能ID>` | `raid\camping\*.camping_skills.json` 的技能 `id`；`encourage`、`pep_talk`、`sanctuary` 与工程事件逐一对应 |
 | 道具使用 | `event:/general/items/<物品ID>` | `inventory\*.inventory.items.darkest` 的 `.id`；`bandage`、`holy_water`、`antivenom` 与工程事件逐一对应 |
 
-程序中分别有 `/camp/skill/%s`、`/general/items/%s` 格式串；FMOD 映射配置中的完整路径带 `event:` 前缀。扎营路径不额外拼英雄职业 ID，道具路径不额外拼 `supply` 等物品类型；不要套用战斗技能的 `event:/char/ally/<职业ID>_<技能ID>` 结构，也不要以 Effect ID 或 `.fx` 名替代技能／物品 ID。原版数据作为上述格式的静态佐证；仅存在格式字符串不能单独证明格式参数来自哪个函数、精确播放时机或所有特殊道具分支。
+FMOD 映射配置使用完整事件路径：扎营技能为 `event:/camp/skill/<扎营技能ID>`，道具使用为 `event:/general/items/<物品ID>`。扎营路径不额外拼英雄职业 ID，道具路径不额外拼 `supply` 等物品类型；不要套用战斗技能的 `event:/char/ally/<职业ID>_<技能ID>` 结构，也不要以 Effect ID 或 `.fx` 名替代技能／物品 ID。上述路径规则不单独确定精确播放时机或所有特殊道具分支。
 
 接入仍使用 `audio\<自有前缀>.campaign.guid_overrides.json` 的 `event_guid_overrides`，每项填写游戏期望的 `event_id` 和真实新事件 `guid_override`；新事件自身在 FMOD 中的文件夹可以不同。Bank 放 `audio\secondary_banks`，由配套 `.campaign.load_order.json` 加载；不要改原版事件或部署自制 Master Bank。继续沿用专题前述已确认的 GUID／Bank 构建与部署规则。
 

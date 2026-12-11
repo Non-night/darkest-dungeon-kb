@@ -5,7 +5,7 @@
 <!-- /KB_IDENTITY_TERMS_V1 -->
 
 
-来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json。当前用户明确采纳新版优先；本轮未自行实测，所引社区实测另列。历史规则仅在旧版本讨论中保留。
+来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json。知识库编写者明确采纳新版优先；本轮未自行实测，所引社区实测另列。历史规则仅在旧版本讨论中保留。
 
 ## 新版 Buff 触发器、force_negative（2026-11-05）
 这些字段属于Buff定义，参数为Effect ID字符串数组；可附条件。下表是文档字段速查，不能把饰品的_additional_effects拼法替换到Buff中。来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json
@@ -30,16 +30,25 @@
 | `was_killed_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。死亡单位同时是performer和target。 |
 | `was_killed_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
 | `was_killed_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `quest_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
+| `quest_start_additional_effect_ids` | 支持条件。YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。完整目标与跨触发器排序待核。 |
 | `combat_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `turn_start_additional_effect_ids` | 个人回合开始触发；与act_out的相对时序待测；2026-11-11当前用户补充判断早于愈合，现行记录为附魔→愈合→流血／腐蚀，非本轮新实测。2026-11-10更正：新引出的回合开始附魔不能在当前回合触发，旧无限式基础撤回；可跨回合递推，或同回合预写分支用effect_chance控制开启。修正写法仍可能称无限式，不代表真实无限调用。来源：Sources/kaze_infinite_enchantment_chain_20261106.json。与流血/腐蚀/愈合等其他回合开始阶段的完整顺序仍按各自记录核对。 |
+| `turn_start_additional_effect_ids` | 个人回合开始触发；与act_out的相对时序待测；2026-11-11知识库编写者补充判断早于愈合，现行记录为附魔→愈合→流血／腐蚀，非本轮新实测。2026-11-10更正：新引出的回合开始附魔不能在当前回合触发，旧无限式基础撤回；可跨回合递推，或同回合预写分支用effect_chance控制开启。修正写法仍可能称无限式，不代表真实无限调用。来源：Sources/kaze_infinite_enchantment_chain_20261106.json。与流血/腐蚀/愈合等其他回合开始阶段的完整顺序仍按各自记录核对。 |
 | `turn_end_additional_effect_ids` | 个人回合结束附魔先触发，再扣减小回合型round/after_turn Buff持续时间；1回合附魔及抑制Buff此时仍有效。严格顺序及类型组合已实测，时序分离未测。2026-11-11补充：所讨论结束方式中仅撤退失败不触发，移动或跳过仍可触发；不同于饰品turn_end_additional_effects在移动、跳过及撤退失败均不触发。完整目标及与其他Trigger排序不由本条确认。来源：Sources/turn_end_additional_before_duration_20261108.json；Sources/turn_end_trigger_and_ad_last_operation_20261111.json。 |
 | `round_end_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
 | `battle_finished_successfully_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
 
+### 任务开始附魔在重启读档时重触发
+
+YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。 证据为知识库编写者转述的 YuriRoseHime 实测。具体构建号、测试配置和其他读档方式的表现待核。
+
+- 想在读档时补回会消失的 Buff，可让这个附魔的 Effect 在需要时重新施加。前提是承载附魔的 Buff 在读档时有效，并能避免给仍存在的目标 Buff 重复叠加。
+- 想让某个 Effect 每次任务只生效一次，可考虑用 `effect_chance` 阻断重放。需验证抑制状态能跨重启保留、读档时早于附魔生效、能修饰对应 Effect，并在下次任务开始前清除。
+
+两种写法均来自测试后的讨论，具体实现待专项实测。
+
 ### `monsterType` 与击杀附魔
 
-文和实测，Buff 使用 `rule_type: "monsterType"` 时，击杀附魔 `kill_performer_additional_effect_ids` 无法触发。记录范围限于文和测试的击杀附魔组合。具体测试配置和失效原因尚未确认。 当前用户于 2026-11-24 转述，见 `Sources/detour_consistency_corrections_20261111.json`。
+文和实测，Buff 使用 `rule_type: "monsterType"` 时，击杀附魔 `kill_performer_additional_effect_ids` 无法触发。记录范围限于文和测试的击杀附魔组合。具体测试配置和失效原因尚未确认。 知识库编写者于 2026-11-24 转述，见 `Sources/detour_consistency_corrections_20261111.json`。
 
 ### 被某类怪物攻击 Rule 与闪避、受击附魔（待复测）
 
@@ -212,9 +221,13 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 
 定义后，该技能不会在失控行为（Act-Out）或被魅惑／心控时被选用。
 
-知识库编写者要求：所有翻页技能及无限使用且不结束回合的技能都应写.ai_valid false，防止Act-Out/心控调用。
-
 来源段落：B101, B102；社区资料。
+
+知识库编写者补充创作要求。所有带无动画切换的英雄技能（含翻页）以及无限使用且不结束回合的英雄技能，都必须在 `combat_skill:` 写 `.ai_valid false`，防止 Act-Out 或魅惑／心控选用。
+
+凡用英雄移动技能承载 `.battle_complete_combat_skill_id` 脱战返回，都必须设置 `.ai_valid false`，包括官方移动。见[官方移动专题](61-官方移动按钮与技能定义组合.md)。
+
+岩姐实测，设置 `.ai_valid false` 的技能仍可由 `mode:` 的 `.battle_complete_combat_skill_id` 在脱战时自动调用，脱战返回正常。测试配置和构建号未提供。
 
 ## counts_towards_skill_limit
 

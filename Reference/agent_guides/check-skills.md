@@ -25,6 +25,8 @@
 
 - 仅当相关结论明确标记为未确认、未知、推测或证据冲突时，才可建议最小范围的针对性测试；若风险较高，应优先建议避免使用该未确认行为。
 
-4a-skill. 所有翻页技能及无限使用且不结束回合的英雄技能都应写 `combat_skill:` 的 `.ai_valid false`，排除Act-Out与心控调用；`.counts_towards_skill_limit false`、`.skill_visible false`、`.force_selection true`按设计分别控制装备计数、面板可见与不可取消装备。
+4a-move. 凡用英雄移动技能承载 `.battle_complete_combat_skill_id` 脱战返回，都必须设置 `.ai_valid false`，包括官方移动。所有官方移动技能均不建议写 `.is_continue_turn true`。已收录的 `.ai_valid` 字段挂在 `combat_skill:` 下，`combat_move_skill:` 对该字段的支持尚未单独核实。需要采用已确认的字段写法时，可用 `combat_skill:` 定义 `move` 型技能。
+
+4a-skill. 所有带无动画切换的英雄技能（含翻页）以及无限使用且不结束回合的英雄技能，都必须在 `combat_skill:` 写 `.ai_valid false`，防止 Act-Out 或魅惑／心控选用。 `.counts_towards_skill_limit false`、`.skill_visible false`、`.force_selection true`按设计分别控制装备计数、面板可见与不可取消装备。
 
 4c. 处理同 ID 技能分行时，若所有等级的 `valid_modes` 完全相同，应在最后用无等级共用分行写一次；只有模式集合随等级变化时，才按等级分别写。不要为了逐级对齐而重复复制相同的 `valid_modes`。

@@ -26,6 +26,8 @@
 - 当前用户于2026-10-10给出设计建议：非 Size-0 怪物的真伤无特殊设计时通常声明 `.damage_type attack`；若要求无视护体格挡则使用 `bleed`、`poisoned` 或 `burn` 之一。该建议基于容器 Bug 规避推测，不能当作已确认的修复方案；Size-0 不适用，需按具体链条单独判断。
 - 生命反馈 size-0 的 size0Spawner 流程中，实际真伤必须排在初始最大生命扩展、回满与第二次最大生命扩展之后；反击或饰品被命中 Trigger 中仍需遵守 size-0 与 `.health_damage` 的已知风险。
 - 详见：[Mechanics/10-最后一杀与非直伤击杀.md](../../Mechanics/10-最后一杀与非直伤击杀.md)
+- 容器致死须核对调用方、AWR/queue 与最终目标是否属于本次技能的目标集合；直伤为0或直伤较高均不单独保证安全，反击AWR同样有吞容器风险。适用版本：Win64 Build 28385／旧 Win32 V0，待针对性实机验证；详见 Mechanics/83-Captor容器捕获崩溃边界.md。
+- 知识库编写者在本次收录时进一步确认：captor、death、heartattack 三种类型真伤均不能越过 death_class.can_die_from_damage=false（零血不死）。所以声明零血不死仍是相对安全的保护，不能由穿 can_be_damaged_directly=false 推出能穿零血不死。零血不死与上述伤害免疫例外分属不同开关；不把结论扩展为免疫 kill、外部处决／回收链或所有崩溃。Agent 本轮未新增实机测试，当前用户未另提供该条历史测试的精确构建号。
 # 常见错误
 - 把字段已收录或格式看似正确误当成“引擎行为已验证”。
 - 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。

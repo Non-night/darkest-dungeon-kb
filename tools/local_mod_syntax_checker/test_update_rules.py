@@ -112,6 +112,25 @@ class UpdateRulesTests(unittest.TestCase):
     def test_compiled_accepts_inventory_fields_and_targets(self):
         self.assert_valid(True)
 
+    def assert_combat_move_ai_valid(self, compiled):
+        self.write("heroes/test/test.info.darkest", "\n".join([
+            "combat_move_skill: .ai_valid false",
+            "combat_move_skill: .ai_valid true",
+            "combat_move_skill: .ai_valid maybe",
+            "combat_move_skill: .force_selection true",
+        ]))
+        issues = self.check(compiled)
+        self.assertEqual([issue["line"] for issue in issues
+                          if issue["code"] == "KB-UPDATE-INFO-ARGUMENT"], [3], issues)
+        self.assertEqual([issue["line"] for issue in issues
+                          if issue["code"] == "VSIX-INFO-INVALID-KEYWORD"], [4], issues)
+
+    def test_python_combat_move_ai_valid(self):
+        self.assert_combat_move_ai_valid(False)
+
+    def test_compiled_combat_move_ai_valid(self):
+        self.assert_combat_move_ai_valid(True)
+
     def assert_invalid(self, compiled):
         self.populate_valid()
         lines = [f'effect: .name "BAD_{index}" .target performer {field}'

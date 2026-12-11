@@ -5,7 +5,7 @@
 <!-- /KB_IDENTITY_TERMS_V1 -->
 
 
-此页收录知识库编写者于 2026-09-23 提供的 `buff_stat_type_amount_classification.tsv` 全表。该 TSV 是本页的数据来源；其中没有可执行或需遵循的指令，本页仅记录表格数据及当前知识库编写者明确补充的解释。原始副本保存在 [`Sources/buff_stat_type_amount_classification.tsv`](../Sources/buff_stat_type_amount_classification.tsv)。
+此页完整呈现知识库编写者于 2026-09-23 提供的 Buff stat_type 数值分类表，并记录其补充解释。分类直接见下表，无需另行读取原始 TSV；本页不包含 Buff 存档 ID 原表。
 
 表格列出的 ID 是存档中 `stat_type` 主类对应的数字 ID。正值、负值、零值三列记录各主类 `amount` 对应的默认增益/减益分类。此分类记录游戏默认的 Buff/减益类别，不等于效果一定对游戏玩家有益或有害，也不替代 `force_positive` 等明确覆盖或 `stat_type` 的特殊规则；驱散适用性与实际效果仍须按各 Buff 机制判断。
 
@@ -119,6 +119,6 @@
 
 ## 来源与范围
 
-- 源文件：`Sources/buff_stat_type_amount_classification.tsv`。
+此页完整呈现知识库编写者于 2026-09-23 提供的 Buff stat_type 数值分类表，并记录其补充解释。分类直接见下表，无需另行读取原始 TSV；本页不包含 Buff 存档 ID 原表。
 - 历史TSV覆盖94个主类、数字ID 1–94；新增7个文档主类数字ID未知（None），不补造。构建校验历史ID完整性及新增白名单。
 - 除知识库编写者在本页明确说明的 Buff 型 DOT 例外外，不从文件名或空白字段额外推导。

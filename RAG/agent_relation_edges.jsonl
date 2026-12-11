@@ -75,8 +75,6 @@
 {"from":"anchor:hp-reaction-order","to":"整段技能的多段真伤只能触发一次生命反馈","relation":"forbids"}
 {"from":"anchor:actor-dot","to":"anchor:path-layout","relation":"requires"}
 {"from":"anchor:actor-dot","to":"anchor:timing-layers","relation":"requires"}
-{"from":"anchor:actor-dot","to":"让施术者先于 ActorDot 离场","relation":"forbids"}
-{"from":"anchor:actor-dot","to":"用单帧素材代替 ActorDot 动画","relation":"forbids"}
 {"from":"anchor:actout-raid-limit","to":"anchor:timing-layers","relation":"requires"}
 {"from":"anchor:actout-raid-limit","to":"anchor:evidence","relation":"requires"}
 {"from":"anchor:actout-raid-limit","to":"raid_limit: 0 表示禁止触发","relation":"forbids"}
@@ -97,14 +95,12 @@
 {"from":"anchor:monster-movement-size0","to":"anchor:buff-lifecycle","relation":"requires"}
 {"from":"anchor:monster-movement-size0","to":"把 push/pull 数值一律当作 rank 格数","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"忽略 size-0 途经扣减","relation":"forbids"}
-{"from":"anchor:monster-movement-size0","to":"认为 size-0 只影响鼠标碰撞而不影响推拉计算","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"把进攻型 Rule 写成贴在受术者身上","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"把技能目标与 Effect 最终目标混为同一目标","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"把 monsterSize 当作前方体型或完整编队扫描器","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"依赖完成前清理 sentinel 或临时条件 Buff","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"把 Rule 当作只有 true/false 的二值判定","relation":"forbids"}
 {"from":"anchor:monster-movement-size0","to":"用 is_false_rule 把 null 翻成 true","relation":"forbids"}
-{"from":"anchor:monster-movement-size0","to":"用 Reel In 的旧写法直接作为通用模板","relation":"forbids"}
 {"from":"anchor:initiative","to":"anchor:timing-layers","relation":"requires"}
 {"from":"anchor:initiative","to":"把单次测试结果当稳定队列规则","relation":"forbids"}
 {"from":"anchor:initiative","to":"没有兜底的战斗外 initiative 操作","relation":"forbids"}
@@ -488,7 +484,6 @@
 {"from":"mechanic:47-饰品条目定义与装备Buff","to":"mechanic:17-Buff持续时间类型与实际清除","relation":"see_also","evidence":"explicit_markdown_link"}
 {"from":"mechanic:47-饰品条目定义与装备Buff","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"see_also","evidence":"explicit_markdown_link"}
 {"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:96-新版Modding更新Buff技能地牢饰品怪癖","relation":"see_also","evidence":"explicit_markdown_link"}
-{"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:02-target与群攻重复","relation":"see_also","evidence":"explicit_markdown_link"}
 {"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:72-skill-rule时效与全场范围","relation":"see_also","evidence":"explicit_markdown_link"}
 {"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:17-Buff持续时间类型与实际清除","relation":"see_also","evidence":"explicit_markdown_link"}
 {"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:10-最后一杀与非直伤击杀","relation":"see_also","evidence":"explicit_markdown_link"}
@@ -1327,7 +1322,6 @@
 {"from":"mechanic-card:auto:03-chance与抗性:eb919545960e","to":"mechanic:03-chance与抗性","relation":"section_of"}
 {"from":"mechanic-card:auto:03-chance与抗性:0aa958f59406","to":"mechanic:03-chance与抗性","relation":"section_of"}
 {"from":"mechanic-card:auto:03-chance与抗性:6c07a234d9a3","to":"mechanic:03-chance与抗性","relation":"section_of"}
-{"from":"mechanic-card:auto:03-chance与抗性:6e698b39c05b","to":"mechanic:03-chance与抗性","relation":"section_of"}
 {"from":"mechanic-card:auto:03-chance与抗性:a85c2add33d0","to":"mechanic:03-chance与抗性","relation":"section_of"}
 {"from":"mechanic-card:auto:03-chance与抗性:96b2cf95bb62","to":"mechanic:03-chance与抗性","relation":"section_of"}
 {"from":"mechanic-card:auto:03-chance与抗性:e4236c8e364a","to":"mechanic:03-chance与抗性","relation":"section_of"}
@@ -1473,7 +1467,6 @@
 {"from":"mechanic-card:auto:10-最后一杀与非直伤击杀:d791e6a10956","to":"mechanic:10-最后一杀与非直伤击杀","relation":"section_of"}
 {"from":"mechanic-card:auto:10-最后一杀与非直伤击杀:46b8e0ee8aab","to":"mechanic:10-最后一杀与非直伤击杀","relation":"section_of"}
 {"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:fdae390123aa","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
-{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:551fb275897d","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
 {"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:fd1086b5264e","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
 {"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:e6509db98fde","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
 {"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:a13814c156fd","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
@@ -1625,10 +1618,8 @@
 {"from":"mechanic-card:16:buff-tooltip-custom-text-merging","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:5420b9921bf4","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:a20ec1639a79","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
-{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:def41cea0fb8","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:699a838039e7","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:3be1448ea0db","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
-{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:70ce86b8c80f","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:f3b95994a000","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:49a6e91a3e32","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:f702fc854d70","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
@@ -1636,11 +1627,9 @@
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:d7d2eba8d713","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:109ce3611de1","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:8497df9a4e77","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
-{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:221257931016","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:bafaff9b6f59","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:7b6132645d98","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:2b9dc976aa1f","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
-{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:03d48896432f","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:9633d52afef7","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:ff17b2ceb4b2","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
 {"from":"mechanic-card:17-Buff持续时间类型与实际清除:2:合法值","to":"mechanic:17-Buff持续时间类型与实际清除","relation":"section_of"}
@@ -1715,9 +1704,6 @@
 {"from":"mechanic-card:auto:19-Effect性质不够确定:cee183fb89be","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
 {"from":"mechanic-card:auto:19-Effect性质不够确定:40d9946fff7c","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
 {"from":"mechanic-card:auto:19-Effect性质不够确定:c4b7b9a07d82","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
-{"from":"mechanic-card:auto:19-Effect性质不够确定:ccb5f5d4d437","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
-{"from":"mechanic-card:auto:19-Effect性质不够确定:6ffb36f49e08","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
-{"from":"mechanic-card:auto:19-Effect性质不够确定:3c05ee8cb298","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
 {"from":"mechanic-card:20-站位参数表达式:1:站位参数表达式","to":"mechanic:20-站位参数表达式","relation":"section_of"}
 {"from":"mechanic-card:20-站位参数表达式:2:aoe-判断","to":"mechanic:20-站位参数表达式","relation":"section_of"}
 {"from":"mechanic-card:20-站位参数表达式:3:设计稿中的圆点站位标记","to":"mechanic:20-站位参数表达式","relation":"section_of"}
@@ -2047,9 +2033,6 @@
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:4:数组顺序边界","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:5:hero-class-requirements-可装备职业列表","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:6:rarity-饰品稀有度","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
-{"from":"mechanic-card:47-饰品条目定义与装备Buff:7:稀有度-award-category-生成方式分类","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
-{"from":"mechanic-card:47-饰品条目定义与装备Buff:8:kickstarter-的特殊获取方式","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
-{"from":"mechanic-card:47-饰品条目定义与装备Buff:9:稀有度-insert-before-仓库排序插入位置","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:10:visual-rarity-视觉稀有度覆盖","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:11:饰品图标与稀有度背景框","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
 {"from":"mechanic-card:47-饰品条目定义与装备Buff:12:缺失稀有度定义","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
@@ -2122,12 +2105,8 @@
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:3e1517985447","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:1c3a2e0a496c","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:245ad68403bd","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
-{"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:3ef5349acc86","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:9e80c3719474","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:0d7612be238d","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
-{"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:d35585c1a38c","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
-{"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:9423fb5066f4","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
-{"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:c59a38e74e71","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:d656e1bafc00","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:5edcdd9b2473","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
 {"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:675ae595e244","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
@@ -2273,7 +2252,6 @@
 {"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:7eaeec2d37cf","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
 {"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:b24baef814c8","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
 {"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:f39954e13eaf","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
-{"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:678abdbde1ba","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
 {"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:bca6e46d1c7a","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
 {"from":"mechanic-card:auto:81-死亡变身与set变身技能的自身FX限制:33b7cb67fb39","to":"mechanic:81-死亡变身与set变身技能的自身FX限制","relation":"section_of"}
 {"from":"mechanic-card:auto:81-死亡变身与set变身技能的自身FX限制:cbd842be5b75","to":"mechanic:81-死亡变身与set变身技能的自身FX限制","relation":"section_of"}
@@ -2401,7 +2379,6 @@
 {"from":"mechanic-card:97-audio:9","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
 {"from":"mechanic-card:97-audio:10","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
 {"from":"mechanic-card:97-audio:11","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
-{"from":"mechanic-card:97-audio:framework-bundle","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
 {"from":"mechanic-card:97-audio:camp-item-events","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
 {"from":"mechanic-card:97-audio:mode-suffix","to":"mechanic:97-音效制作与FMOD事件Bank接入","relation":"section_of"}
 {"from":"mechanic-card:spine3875-downgrade","to":"mechanic:98-Spine3.8.75降级到2.1.27转换器","relation":"section_of"}
@@ -2417,7 +2394,6 @@
 {"from":"mechanic-card:auto:98-Spine3.8.75降级到2.1.27转换器:fa3c8ba1c1a5","to":"mechanic:98-Spine3.8.75降级到2.1.27转换器","relation":"section_of"}
 {"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:c8ef4ae7bc52","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
 {"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:1a58005b2cf2","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
-{"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:5daaf8a10bcb","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
 {"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:bea41d1499c2","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
 {"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:089e2418e2f7","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
 {"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:8c94ad7ce3c5","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
@@ -2450,5 +2426,183 @@
 {"from":"mechanic-card:auto:17-Buff持续时间类型与实际清除:86d50bca512e","to":"mechanic:17-Buff持续时间类型与实际清除","relation":"section_of"}
 {"from":"mechanic-card:auto:61-官方移动按钮与技能定义组合:c209cd9948a5","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"section_of"}
 {"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:b51b6f0065ff","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
-{"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:0235f6e6550e","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
 {"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:00b9c4524cb1","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
+{"from":"mechanic:02-target与群攻重复","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:02-target与群攻重复","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:03-chance与抗性","to":"mechanic:19-Effect性质不够确定","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:03-chance与抗性","to":"mechanic:07-spawn定向","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:04-queue与AWR","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:06-ActorDot","to":"mechanic:19-Effect性质不够确定","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:09-initiative行动点","to":"mechanic:19-Effect性质不够确定","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:17-Buff持续时间类型与实际清除","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:19-Effect性质不够确定","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:19-Effect性质不够确定","to":"mechanic:66-负数DOT与不可治愈边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:22-心控机制","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:22-心控机制","to":"mechanic:24-Mod识别与职业Mod目录结构","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:24-Mod识别与职业Mod目录结构","to":"mechanic:22-心控机制","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:24-Mod识别与职业Mod目录结构","to":"mechanic:13-文件覆盖、逆序覆盖与同ID合并","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:28-spawn、生命反馈与size0执行链","to":"mechanic:58-战斗外伤害与硬减","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:28-spawn、生命反馈与size0执行链","to":"mechanic:17-Buff持续时间类型与实际清除","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:44-饰品任务完成转化与成功率","to":"mechanic:47-饰品条目定义与装备Buff","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:48-饰品AdditionalEffects触发与顺序","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:51-Effect概率骰子共享与隔离","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:62-item套娃与连续调用限制","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:69-正负穿甲与防御边界","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:76-无动画友方技能与skill-instant限制","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:83-Captor容器捕获崩溃边界","to":"mechanic:69-正负穿甲与防御边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"mechanic:96-新版Modding更新Buff技能地牢饰品怪癖","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"document:Reference/history/captor-type-mitigation-retired-20261211.md","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"see_also","evidence":"explicit_markdown_link"}
+{"from":"anchor:timing-layers","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"source"}
+{"from":"anchor:trinket-description-capacities","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"source"}
+{"from":"anchor:buff-tray-description-timer","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"source"}
+{"from":"anchor:effect-probability-description","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"source"}
+{"from":"anchor:camping-loot-description-capacities","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"source"}
+{"from":"anchor:colour-error-description","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"source"}
+{"from":"anchor:ui-page-layout-files","to":"mechanic:103-UI页面布局文件与字段查找","relation":"source"}
+{"from":"anchor:vanilla-dot-kill-no-corpse","to":"mechanic:19-Effect性质不够确定","relation":"source"}
+{"from":"anchor:captor-true-damage-timing-safety","to":"anchor:evidence","relation":"requires"}
+{"from":"anchor:captor-true-damage-timing-safety","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"source"}
+{"from":"anchor:captor-true-damage-timing-safety","to":"mechanic:19-Effect性质不够确定","relation":"source"}
+{"from":"anchor:damage-type-immunity-matrix","to":"mechanic:69-正负穿甲与防御边界","relation":"source"}
+{"from":"anchor:damage-type-immunity-matrix","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"source"}
+{"from":"anchor:save-mod-list-order","to":"mechanic:24-Mod识别与职业Mod目录结构","relation":"source"}
+{"from":"anchor:mod-list-restart-after-add-remove","to":"mechanic:24-Mod识别与职业Mod目录结构","relation":"source"}
+{"from":"anchor:armour-base-protection-display","to":"mechanic:26-英雄升级树、初始补给与名册容量","relation":"source"}
+{"from":"anchor:stall-reinforcement-round-end-timing","to":"mechanic:38-友方技能目标与增援判定","relation":"source"}
+{"from":"anchor:dog-treats-class-use","to":"mechanic:39-道具同名Effect调用","relation":"source"}
+{"from":"anchor:trinket-loss-restoration","to":"mechanic:47-饰品条目定义与装备Buff","relation":"source"}
+{"from":"anchor:trinket-award-category-and-trophy-sparkle","to":"mechanic:47-饰品条目定义与装备Buff","relation":"source"}
+{"from":"anchor:trinket-rarity-empty-pool-vs-invalid","to":"mechanic:47-饰品条目定义与装备Buff","relation":"source"}
+{"from":"anchor:was-hit-fixed-timing","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"source"}
+{"from":"anchor:battle-rules-rng","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"source"}
+{"from":"anchor:ordinary-attack-history-modifiers","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"source"}
+{"from":"anchor:monster-dodge-crit-global-rule-tables","to":"anchor:ordinary-attack-history-modifiers","relation":"requires"}
+{"from":"anchor:monster-dodge-crit-global-rule-tables","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"source"}
+{"from":"anchor:effect-roll-distribution","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"source"}
+{"from":"anchor:move-slot-battle-outside-dual-role","to":"anchor:official-move-combinations","relation":"requires"}
+{"from":"anchor:move-slot-battle-outside-dual-role","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"source"}
+{"from":"anchor:deathblow-roll-rules","to":"mechanic:63-deathblow致死率与透明伤害发起者","relation":"source"}
+{"from":"anchor:instant-mode-in-mode-buff","to":"mechanic:76-无动画友方技能与skill-instant限制","relation":"source"}
+{"from":"anchor:random-quest-length-weights","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"source"}
+{"from":"mechanic-card:auto:00-证据等级与安全边界:1e366328e1d7","to":"mechanic:00-证据等级与安全边界","relation":"section_of"}
+{"from":"mechanic-card:auto:03-chance与抗性:adb4b57d5a13","to":"mechanic:03-chance与抗性","relation":"section_of"}
+{"from":"mechanic-card:auto:03-chance与抗性:77daafc50538","to":"mechanic:03-chance与抗性","relation":"section_of"}
+{"from":"mechanic-card:auto:04-queue与AWR:e7f2ca4a8653","to":"mechanic:04-queue与AWR","relation":"section_of"}
+{"from":"mechanic-card:auto:04-queue与AWR:0c8fba19f88c","to":"mechanic:04-queue与AWR","relation":"section_of"}
+{"from":"mechanic-card:auto:04-queue与AWR:c8b7bfe168aa","to":"mechanic:04-queue与AWR","relation":"section_of"}
+{"from":"mechanic-card:auto:09-initiative行动点:d4ddb0010ca9","to":"mechanic:09-initiative行动点","relation":"section_of"}
+{"from":"mechanic-card:auto:09-initiative行动点:0c610f370cf1","to":"mechanic:09-initiative行动点","relation":"section_of"}
+{"from":"mechanic-card:auto:09-initiative行动点:771c6be7c7a7","to":"mechanic:09-initiative行动点","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:10f5c2477395","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:8f4f04abf757","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:796528b149ba","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:53bbc68c906d","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:1252992e0b92","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:55f409331a9f","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:cf16c9cfefab","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:2d1ecbc73bdd","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:38d5cf8a1299","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:8eb228171737","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:26622257ec91","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:f7569d19cd6b","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:f1ba41b31b8e","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:cb9522a5d0ba","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:402cc187de97","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:a423277f0e5f","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:202a524265e6","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:05cef56892c0","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:016cf8793972","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:8ecf1504490b","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:7e4963b1f9d3","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:0923a5eb561d","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:352f6f744872","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:0891edc13876","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:6b3b8e35feb2","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:a6d1b8018906","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:100-技能描述容量拼接排版与面板战斗可见性:0757f26f6c2d","to":"mechanic:100-技能描述容量拼接排版与面板战斗可见性","relation":"section_of"}
+{"from":"mechanic-card:auto:101-原版副本探索、扎营夜袭与出本结算:16641abb2f79","to":"mechanic:101-原版副本探索、扎营夜袭与出本结算","relation":"section_of"}
+{"from":"mechanic-card:auto:103-UI页面布局文件与字段查找:fd591aacddfb","to":"mechanic:103-UI页面布局文件与字段查找","relation":"section_of"}
+{"from":"mechanic-card:auto:103-UI页面布局文件与字段查找:d572d5cc0044","to":"mechanic:103-UI页面布局文件与字段查找","relation":"section_of"}
+{"from":"mechanic-card:auto:103-UI页面布局文件与字段查找:47d59baeecb0","to":"mechanic:103-UI页面布局文件与字段查找","relation":"section_of"}
+{"from":"mechanic-card:auto:103-UI页面布局文件与字段查找:0c9759415244","to":"mechanic:103-UI页面布局文件与字段查找","relation":"section_of"}
+{"from":"mechanic-card:14-Effect数值参数与简写Buff:stealth-duration-omitted","to":"mechanic:14-Effect数值参数与简写Buff","relation":"section_of"}
+{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:38629094be14","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
+{"from":"mechanic-card:auto:16-loc与loc2本地化覆盖优先级:b4f8f52065e8","to":"mechanic:16-loc与loc2本地化覆盖优先级","relation":"section_of"}
+{"from":"mechanic-card:auto:18-Effect同名与分行:7f97077cbcdf","to":"mechanic:18-Effect同名与分行","relation":"section_of"}
+{"from":"mechanic-card:auto:19-Effect性质不够确定:767a7db9ceb3","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
+{"from":"mechanic-card:auto:19-Effect性质不够确定:102845cbad1a","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
+{"from":"mechanic-card:auto:19-Effect性质不够确定:2bd3b086fd12","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
+{"from":"mechanic-card:auto:19-Effect性质不够确定:4d03209a0994","to":"mechanic:19-Effect性质不够确定","relation":"section_of"}
+{"from":"mechanic-card:auto:22-心控机制:df9fcbe0dcb1","to":"mechanic:22-心控机制","relation":"section_of"}
+{"from":"mechanic-card:auto:24-Mod识别与职业Mod目录结构:787230191afb","to":"mechanic:24-Mod识别与职业Mod目录结构","relation":"section_of"}
+{"from":"mechanic-card:auto:24-Mod识别与职业Mod目录结构:1e0e3eb80226","to":"mechanic:24-Mod识别与职业Mod目录结构","relation":"section_of"}
+{"from":"mechanic-card:auto:26-英雄升级树、初始补给与名册容量:f9369b8fa5d8","to":"mechanic:26-英雄升级树、初始补给与名册容量","relation":"section_of"}
+{"from":"mechanic-card:auto:28-spawn、生命反馈与size0执行链:ca8beda20274","to":"mechanic:28-spawn、生命反馈与size0执行链","relation":"section_of"}
+{"from":"mechanic-card:auto:28-spawn、生命反馈与size0执行链:7e48a942fe0b","to":"mechanic:28-spawn、生命反馈与size0执行链","relation":"section_of"}
+{"from":"mechanic-card:auto:29-区域建筑与英雄标签:ea2aa365ea5d","to":"mechanic:29-区域建筑与英雄标签","relation":"section_of"}
+{"from":"mechanic-card:auto:38-友方技能目标与增援判定:ba14624c6680","to":"mechanic:38-友方技能目标与增援判定","relation":"section_of"}
+{"from":"mechanic-card:39-道具同名Effect调用:6:狗粮的职业使用限制","to":"mechanic:39-道具同名Effect调用","relation":"section_of"}
+{"from":"mechanic-card:auto:46-怪癖描述显示与奇物手贱提示:3e01b3e30483","to":"mechanic:46-怪癖描述显示与奇物手贱提示","relation":"section_of"}
+{"from":"mechanic-card:auto:46-怪癖描述显示与奇物手贱提示:9135ed13ad4d","to":"mechanic:46-怪癖描述显示与奇物手贱提示","relation":"section_of"}
+{"from":"mechanic-card:auto:47-饰品条目定义与装备Buff:61d38361c595","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
+{"from":"mechanic-card:auto:47-饰品条目定义与装备Buff:e995f979fcea","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
+{"from":"mechanic-card:auto:47-饰品条目定义与装备Buff:14998f9cdb38","to":"mechanic:47-饰品条目定义与装备Buff","relation":"section_of"}
+{"from":"mechanic-card:48-饰品AdditionalEffects触发与顺序:round-end-inventory-flag","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:5f9088f695c3","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:46a19cd60029","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:28a3196468f1","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:21d25492b39a","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:4e0be9787971","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:48-饰品AdditionalEffects触发与顺序:2506d8808b5d","to":"mechanic:48-饰品AdditionalEffects触发与顺序","relation":"section_of"}
+{"from":"mechanic-card:auto:49-扎营技能文件、通用专属分类与图标:53bf45bc1058","to":"mechanic:49-扎营技能文件、通用专属分类与图标","relation":"section_of"}
+{"from":"mechanic-card:51-Effect概率骰子共享与隔离:9:基础随机数与普通群攻命中","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"section_of"}
+{"from":"mechanic-card:51-Effect概率骰子共享与隔离:10:普通攻击的三项全局历史补正","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"section_of"}
+{"from":"mechanic-card:51-Effect概率骰子共享与隔离:11:Effect 概率骰子的分布实测","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"section_of"}
+{"from":"mechanic-card:auto:51-Effect概率骰子共享与隔离:1ede95e14c2e","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"section_of"}
+{"from":"mechanic-card:auto:51-Effect概率骰子共享与隔离:56c42b203d08","to":"mechanic:51-Effect概率骰子共享与隔离","relation":"section_of"}
+{"from":"mechanic-card:auto:61-官方移动按钮与技能定义组合:852615980e5a","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"section_of"}
+{"from":"mechanic-card:auto:61-官方移动按钮与技能定义组合:b8efbeb9d18d","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"section_of"}
+{"from":"mechanic-card:auto:61-官方移动按钮与技能定义组合:6d627ec3bb4b","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"section_of"}
+{"from":"mechanic-card:auto:61-官方移动按钮与技能定义组合:0a724efaeba5","to":"mechanic:61-官方移动按钮与技能定义组合","relation":"section_of"}
+{"from":"mechanic-card:auto:63-deathblow致死率与透明伤害发起者:6fe44e380415","to":"mechanic:63-deathblow致死率与透明伤害发起者","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:8a84060a9012","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:573c0ca8eb13","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:f2bc2db758ec","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:42ea1701e877","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:94bda881ec99","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:69-正负穿甲与防御边界:ba0e77e946da","to":"mechanic:69-正负穿甲与防御边界","relation":"section_of"}
+{"from":"mechanic-card:auto:75-info技能分行与四模式限制:e18ea4f0c998","to":"mechanic:75-info技能分行与四模式限制","relation":"section_of"}
+{"from":"mechanic-card:auto:75-info技能分行与四模式限制:085724b397f3","to":"mechanic:75-info技能分行与四模式限制","relation":"section_of"}
+{"from":"mechanic-card:auto:75-info技能分行与四模式限制:09901f6ad326","to":"mechanic:75-info技能分行与四模式限制","relation":"section_of"}
+{"from":"mechanic-card:auto:75-info技能分行与四模式限制:9d11c2ae1d18","to":"mechanic:75-info技能分行与四模式限制","relation":"section_of"}
+{"from":"mechanic-card:auto:76-无动画友方技能与skill-instant限制:2373ad138b8a","to":"mechanic:76-无动画友方技能与skill-instant限制","relation":"section_of"}
+{"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:74a251c64ea0","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
+{"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:f613faf23e52","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
+{"from":"mechanic-card:auto:80-资源入口文件与max_resource_entries:cf23677a8070","to":"mechanic:80-资源入口文件与max_resource_entries","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:9fbb5c4b98b5","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:214efdbe933c","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:e864c0c3df5f","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:2721ed1a97ff","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:1adaea180d81","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:1b3258a7ca96","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:0d3bdbf59536","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:204fbe047a02","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:181420ea69bb","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:98a07b41cfb1","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:4ab86a72c0d0","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:83-Captor容器捕获崩溃边界:9e60dcb6bddb","to":"mechanic:83-Captor容器捕获崩溃边界","relation":"section_of"}
+{"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:daa50aedc150","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
+{"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:35eaa7b43911","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
+{"from":"mechanic-card:auto:92-附魔自附魔时序与 AWR 边界:834d9ca7d66a","to":"mechanic:92-附魔自附魔时序与 AWR 边界","relation":"section_of"}
+{"from":"mechanic-card:auto:96-新版Modding更新Buff技能地牢饰品怪癖:291bf897d64b","to":"mechanic:96-新版Modding更新Buff技能地牢饰品怪癖","relation":"section_of"}
+{"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:444faeb5ba77","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
+{"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:cb107d629478","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
+{"from":"mechanic-card:auto:99-原版随机副本等级分布与刷新:dd428bbe0be0","to":"mechanic:99-原版随机副本等级分布与刷新","relation":"section_of"}
+{"from":"anchor:enchantment-queue-freeze-hypothesis","to":"把驱散附魔绝对等同于阻止后续Effect发生","relation":"forbids"}
+{"from":"anchor:enchantment-queue-freeze-hypothesis","to":"把Effect发生等同于Effect生效","relation":"forbids"}
+{"from":"anchor:enchantment-queue-freeze-hypothesis","to":"把同一发起者队列推到召唤size0新发起者","relation":"forbids"}
+{"from":"anchor:enchantment-queue-freeze-hypothesis","to":"把个人推测写成已确认机制","relation":"forbids"}
+{"from":"anchor:camp-item-audio-paths","to":"扎营音效额外拼职业ID","relation":"forbids"}
+{"from":"anchor:camp-item-audio-paths","to":"道具音效额外拼supply类型","relation":"forbids"}
+{"from":"anchor:camp-item-audio-paths","to":"事件路径规则等于实机播放验证","relation":"forbids"}
