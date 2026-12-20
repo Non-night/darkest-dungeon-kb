@@ -8,41 +8,35 @@ activity_side_effect_chance
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- `stat_sub_type` 必填，且必须来自固定候选表。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 必填设施活动的附加结果。须填写下列候选之一。
 # 固定值 / 参数候选
-- `add_currency`
-- `remove_currency`
-- `add_trinket`
-- `remove_trinket`
-- `activity_lock`
-- `apply_buff`
-- `go_missing`
+- `add_currency`：赢钱／获得货币
+- `remove_currency`：输钱／失去货币
+- `add_trinket`：获得饰品
+- `remove_trinket`：丢失饰品
+- `activity_lock`：在设施额外停留一周
+- `apply_buff`：活动结束时获得 Buff
+- `go_missing`：英雄失踪一周
 # 语义
-- 赢钱（赌场）
+- 修正英雄参与城镇设施活动时某一附加结果发生的概率或权重，不直接修改奖励数量。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`32`。
 - `amount` 正值：增益；负值：减益；零值：减益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type activity_side_effect_chance` 与 buffs.json 的 `"stat_type":"activity_side_effect_chance"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 活动时出现副作用的概率
-  在 upgrade_discount 和 quirk_tag_evolution_duration 这两种现在普遍使用的自定义文本方案出现之前，被开发者用于自定义文本
-  由于在地牢结算时，携带此buff回城的英雄会导致游戏崩溃，因此尽管曾经用于面板文本和仅限于战斗中的buff文本自定义，但也被逐渐弃用
-  故自定义文本建议组合使用 upgrade_discount 和 quirk_tag_evolution_duration，它们有更好的通用性和稳定性。
+- 活动的 `data.side_effects.results[]` 里必须已有对应 type；冥想没有 remove_currency，不能凭 Buff 添加。go_missing 不是固定一周。不同层次的 chance 与 Buff amount 要分开，不能把 amount: 0.2 当最终增加 20 个百分点。
+- 旧文本载体带回城有黑屏或崩溃记录，两份来源对进程是否退出说法不同。不要用来挂文本，也不要把这条风险外推到原版正常副类型。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 副类型必须与本主类匹配，注意大小写。
 # 代码案例
-```json
-{"stat_type":"activity_side_effect_chance","stat_sub_type":"add_currency","amount":0.1}
-```
+原版／DLC `shared/buffs/base.buffs.json:8071`，`bad_gambler_gold`，只摘录属性字段。
 
+```json
+{"stat_type":"activity_side_effect_chance","stat_sub_type":"remove_currency","amount":3}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A60:E66。专题 14、16。 迂回表第 198 条 P2948、第 263 条 P4936–4940。

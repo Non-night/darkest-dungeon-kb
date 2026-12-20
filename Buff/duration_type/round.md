@@ -21,7 +21,7 @@ Buff `duration_type`
 - 正常扣减事件：小回合；每次正常个人回合结束后，持续时间减 1。
 - 若 Buff 在当前行动者的技能期间施加给其自身，当前个人回合尚未结束；`duration 1` 会在该技能结束后的本次个人回合结束时减至 0。`after_turn 1` 具有相同表现。
 - 若正常回合结束流程被跳过，持续时间可能不会减少。
-- 知识库编写者2026-11-08实测确认：回合结束附魔turn_end_additional_effect_ids先触发，再进行round/after_turn持续时间扣减；1回合附魔Buff及1回合抑制Buff在该次触发时仍有效。同一时序严格顺序与类型组合已测，时序分离未测。来源：Sources/turn_end_additional_before_duration_20261108.json。
+- 知识库编写者2026-11-08实测确认：回合结束附魔turn_end_additional_effect_ids先触发，再进行round/after_turn持续时间扣减；1回合附魔Buff及1回合抑制Buff在该次触发时仍有效。同一时序严格顺序与类型组合已测，时序分离未测。
 - 所受增减益时间修正可能改变实际持续时间；常规设计无需为这种极端组合增加复杂兜底，只有明确使用相关机制时再检查。
 - 持续类型只规定正常扣减事件；`remove_if_not_active`、`remove_on_battle_complete` 和 Buff 源的自动清除仍可能使 Buff 提前消失。
 # 常见错误

@@ -8,32 +8,29 @@ guard_duration_percent
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- 该类型没有副类型；JSON 中字段仍必须存在，并写为空字符串 `""`。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- `""`（空字符串）。
 # 语义
-- 守护施加时间改变（百分比）（同上）
+- 修正持有者施加的 Effect 型守护的持续时间。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`78`。
 - `amount` 正值：增益；负值：减益；零值：减益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type guard_duration_percent` 与 buffs.json 的 `"stat_type":"guard_duration_percent"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 暂无额外社区备注。
+- `.guard 1` 配 `after_round` 时，默认 `bsrc_guard` 源的被守护 Buff 不按整轮扣减；不另行清除时等效持续整战。改成 `bsrc_vampire` 或 `bsrc_item` 源实测会逐轮扣减。其他非默认源都能扣减是推测。无论来源，守护在脱战时解除；官方描述固定写“回合”，不能据此判断计时类型。
+- 单挂 `guarded` 不建立双方关系；建立守护前需清除已有关系，见专题 03、19。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
-```json
-{"stat_type":"guard_duration_percent","stat_sub_type":"","amount":0.1}
-```
+原版／DLC `dlc/735730_color_of_madness/shared/buffs/com.buffs.json:2052`，`TRINKET_com_hnd_huskfang_whistle_guard_duration_B1`，只摘录属性字段。
 
+```json
+{"stat_type":"guard_duration_percent","stat_sub_type":"","amount":0.66}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A132:E133。迂回表第 292 条；专题 19、86。

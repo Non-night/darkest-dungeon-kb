@@ -8,38 +8,28 @@ in_activity
 # 分类
 通用型（条件型）
 # 参数类型
-`rule_type` 固定字符串；配套 `rule_data.float` 为数值，`rule_data.string` 为字符串。
+`rule_type` 是固定字符串，`rule_data.float` 为数值，`rule_data.string` 为字符串。
 # 参数约束
-- 未取反时 string 仅允许 meditation、prayer、flagellation、bar、gambling、brothel、treatment、disease_treatment。
-- `is_false_rule: true` 只在有效判定范围内翻转普通 `true`／`false`；范围外的 `null` 不会被翻转为 `true`。
+- `float` 写 0，`string` 填活动 ID。
+- 两个参数槽都要保留，未使用的槽分别写 `0` 和 `""`。
 # 固定值 / 参数候选
-- float 示例：`0`
-- string 示例：`meditation`、`prayer`、`flagellation`、`bar`、`gambling`、`brothel`、`treatment`、`disease_treatment`
+- `string`：`meditation`、`prayer`、`flagellation`、`bar`、`gambling`、`brothel`、`treatment`、`disease_treatment`
 # 语义
-- 冥想
-- 祈祷
-- 苦修
-- 酒吧
-- 赌博
-- 妓院
-- 疗养院的怪癖治疗
-- 疗养院的疾病治疗
+- 英雄在指定城镇活动中：`meditation` 冥想、`prayer` 祈祷、`flagellation` 苦修、`bar` 酒吧、`gambling` 赌博、`brothel` 妓院、`treatment` 怪癖治疗、`disease_treatment` 疾病治疗。
 # 作用范围
-- `通用型（条件型）` rule；分类决定它在施术、受术或通用条件上下文中的可用性。
-- 当前用户于2026-11-03补充的理论模型：所有 Rule 都有各自的有效判定范围；范围外返回 `null`，无论是否取反均表现为不生效；范围内返回普通 `true` 或 `false`，二者可由 `is_false_rule` 相互翻转。这里的范围是对象、调用方、目标、时序及必要状态所组成的有效判定上下文，不是 `rule_data.float` 的数值阈值。具体范围须逐 Rule、逐调用上下文查证；不能把缺失上下文当作普通 `false`，也不能从本模型补造某条 Rule 的具体范围或声称55条均已逐项实测。
-- 本词条中阈值、ID 或状态的取反关系，均以处于有效判定范围内为前提；分类和参数合法性不能代替具体上下文边界。
+- 通用型（条件型） Rule。检查对象和判定时点见上文；Rule 成立不等于所选 `stat_type` 能在该时点参与结算。
 # 引擎行为（重要）
-- 每一种 Rule 的一次判定都可能返回 `true`、`false` 或 `null`。`null` 表现为不激活；`is_false_rule` 只能翻转普通 `false`，不能把 `null` 翻转为 `true`。具体何时返回 `null` 仍须按该 Rule 的判定目标和调用上下文确认。
-- 语法合法、规则求真、stat_type 能否在该时机生效是三个不同问题。
+- [有效判定范围](../buff_schema.md#rule-的有效判定范围与三值逻辑)：`is_false_rule: true` 翻转普通 `true` 和 `false`；缺少有效判定上下文时为 `null`，取反仍不激活。
 # 常见错误
-- 忘记同时提供 `rule_data.float` 与 `rule_data.string`。
-- 把 `is_false_rule` 取反当成能修复所有 null 上下文。
-- 对只能使用通用型 rule 的 stat_type 配置进攻型/防御型 rule。
+- 混淆 Rule 失效与 Buff 被移除；后者还要核对 `remove_if_not_active`、来源及持续时间。
 # 代码案例
+原版／DLC `shared/buffs/base.buffs.json:6416`，`town_event_in_activity_meditation_stress_heal`，只摘录Rule字段。
+
 ```json
-{"rule_type":"in_activity","is_false_rule":false,"rule_data":{"float":0.0,"string":""}}
+{"rule_type":"in_activity","is_false_rule":false,"rule_data":{"float":0,"string":"meditation"}}
 ```
 
 # 来源与可信度
-- 当前知识库的结构化规则表：rule_type、分类和专项值域。
-- 主术语表 `Buff Rules`：社区语义、案例与实测备注。
+- 整合版 Buff Rules!B26:F33。
+
+- [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`24`（打标存档第 485、487 行，游戏 Build 未核实）。历史剧院实例中另有 24 配 heroic_end。四份较早名册的剧院记录也报 24，但未取得写档时的完整定义；不能据此断定它们当时检查城镇活动。

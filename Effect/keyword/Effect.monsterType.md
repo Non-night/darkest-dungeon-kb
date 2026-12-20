@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-当前资料未限定完整值域；查阅参数说明和已收录案例
+一个怪物类型字符串，可自定义
 # 参数约束
 - 参数为一个怪物 type 字符串；可使用自定义 monster type。
 - 常规条件 Effect 的 `.chance` 使用 `100%`；非无动画翻页设计不得使用其他概率。
@@ -16,21 +16,19 @@
 - 本字段与 `.keyStatus` 类似，属于 `.combat_stat_buff` 系列的条件简写。
 - 需要长效Buff时不可保留默认bsrc_instantSkill来源；显式.buff_source_type覆盖后须按新源核对生命周期、重复和清理。
 # 固定值 / 参数候选
-- 无固定候选表；按下方参数说明填写。
+- 一个怪物类型字符串，可自定义
 # 语义
 - `.monsterType` 是 Effect 的条件简写机制：仅当本次攻击目标具有指定 monster type 时，启用当前 Effect 中的简写战斗属性 Buff；常规写法通常与 `.combat_stat_buff` 系列搭配。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- `.monsterType` 与 `.keyStatus` 类似，属于 `.combat_stat_buff` 系列条件简写。
-- 与 `.buff_ids` 同用时按 `.skill_instant true` 处理；默认bsrc_instantSkill受Update清除，显式.buff_source_type覆盖可按新源生命周期处理，仍检查重复与残留。
-- 详见：[Mechanics/35-Effect条件简写与目标最小化.md](../../Mechanics/35-Effect条件简写与目标最小化.md)
+- 第 281 条：与 `.keyStatus` 一样，能修饰当次直伤，原测在存档中读到来源 2。不能据不可见图标断言没有 Buff。
 - `.chance` 低于 `100%` 时会产生红字并强制按 `100%`；高于 `100%` 时进入无动画翻页特殊行为。
 - 致命组合：有效 `.monsterType` 与 `.target "target"` 或 `.target "target_enemy_group"` 位于同一条 Effect 时，游戏必定立即崩溃。
 - `.monsterType` 引出的简写 Buff 默认属于 `bsrc_instantSkill` 源，并会在游戏 Update 时消失。
 - 同一条 Effect 使用 `.buff_ids` 引出外部 Buff 时，`.monsterType` 会被视为等同于 `.skill_instant true`：默认来源下这些 Buff 按 skill-instant 机制施加和清除；显式.buff_source_type覆盖后按新源生命周期处理。
+- `.monsterType` 与 `.keyStatus` 类似，属于 `.combat_stat_buff` 系列条件简写。
+- 与 `.buff_ids` 同用时按 `.skill_instant true` 处理；默认bsrc_instantSkill受Update清除，显式.buff_source_type覆盖可按新源生命周期处理，仍检查重复与残留。
 # 常见错误
 - 将有效 `.monsterType` 与 `.target "target"` 或 `.target "target_enemy_group"` 写在同一条 Effect。
 - 试图用 `.buff_ids` 绕开 `bsrc_instantSkill` 的 Update 清除，让 `.monsterType` 引出的 Buff 存续超过 1 回合。
@@ -49,6 +47,7 @@ effect: .name "Man Killer 3" .target "performer" .chance 100% .curio_result_type
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A131:D131
+- Oni 校对版 Effects!A112
+- 配置定位：`effects/base.effects.darkest:260`。
+- 相关专题：[35-Effect条件简写与目标最小化](../../Mechanics/35-Effect条件简写与目标最小化.md)、[03-chance与抗性](../../Mechanics/03-chance与抗性.md)

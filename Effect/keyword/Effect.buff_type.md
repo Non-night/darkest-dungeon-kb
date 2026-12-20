@@ -8,7 +8,7 @@
 # 分类
 Buff/战斗属性
 # 参数类型
-枚举/固定候选值
+枚举，候选见下表
 # 参数约束
 - 参数必须使用下方收录的主类型原样值。
 - 必须与 `.buff_amount` 配套使用；缺少 `.buff_amount` 时的引擎结果当前未确认。
@@ -107,14 +107,12 @@ Buff/战斗属性
 # 作用范围
 - 与 `.buff_amount` 共同建立简写 Buff；部分主类型还需要 `.buff_sub_type`。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 与 `.buff_amount` 配套；部分主类型必须同时填写 `.buff_sub_type`。
-- `riposte` 可以填写 `.buff_sub_type`；该组合可能产生红字但并非必然报错，出现红字时 Buff 仍会生效。
-- 详见：[Mechanics/14-Effect数值参数与简写Buff.md](../../Mechanics/14-Effect数值参数与简写Buff.md)
 - `.buff_type riposte` 可以同时填写 `.buff_sub_type`；该组合有可能产生红字报错，但并非必然报错，具体触发范围尚未明确。
 - 如果产生红字，已知表现是 Buff 仍会出现并生效；目前尚未确认还有哪些主类型存在同类行为。
-- 当前用户明确补充（2026-09-24）：在绝大多数情况下，不应设计或使用 `.buff_type disable_combat_skill_attribute` 搭配 `.buff_sub_type buff` 或 `debuff`；禁用增益技能/禁用减益技能极易误伤自定义文本。只有确有必要且已核对影响范围时才考虑例外。
-- 当前用户明确补充（2026-09-24）：不要把 `description_tooltip_id` 挂载在 `.buff_type tag` 上；这会强制在 Buff 栏渲染标记图标和内容。常驻驱散 Buff 或其他不需要标记出现的场合，即使 amount 为 0，也不要使用 Buff 型 `tag`。
+- 知识库编写者明确补充（2026-09-24）：在绝大多数情况下，不应设计或使用 `.buff_type disable_combat_skill_attribute` 搭配 `.buff_sub_type buff` 或 `debuff`；禁用增益技能/禁用减益技能极易误伤自定义文本。只有确有必要且已核对影响范围时才考虑例外。
+- 知识库编写者明确补充（2026-09-24）：不要把 `description_tooltip_id` 挂载在 `.buff_type tag` 上；这会强制在 Buff 栏渲染标记图标和内容。常驻驱散 Buff 或其他不需要标记出现的场合，即使 amount 为 0，也不要使用 Buff 型 `tag`。
+- 与 `.buff_amount` 配套；部分主类型必须同时填写 `.buff_sub_type`。
+- `riposte` 可以填写 `.buff_sub_type`；该组合可能产生红字但并非必然报错，出现红字时 Buff 仍会生效。
 # 常见错误
 - 只写 `.buff_type`，不写配套的 `.buff_amount`。
 - 对要求副类型的主类型漏写 `.buff_sub_type`；具体后果当前未确认。
@@ -135,8 +133,9 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
+- 整合版 Effects!A110:D110
+- Oni 校对版 Effects!A91
 - 主类型候选值和主副类型关系来自术语表及已整理的字段关系。
 - `riposte` 允许搭配副类型及其可能产生红字的行为来自社区实测结论。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 配置定位：`effects/base.effects.darkest:324`。
+- 相关专题：[14-Effect数值参数与简写Buff](../../Mechanics/14-Effect数值参数与简写Buff.md)、[16-loc与loc2本地化覆盖优先级](../../Mechanics/16-loc与loc2本地化覆盖优先级.md)、[35-Effect条件简写与目标最小化](../../Mechanics/35-Effect条件简写与目标最小化.md)

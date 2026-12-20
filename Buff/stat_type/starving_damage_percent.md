@@ -8,32 +8,28 @@ starving_damage_percent
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- 该类型没有副类型；JSON 中字段仍必须存在，并写为空字符串 `""`。
-- 只能使用通用型（条件型）rule；不能在战斗过程中瞬时生效。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- `""`（空字符串）。
 # 语义
-- 挨饿时受到的伤害（百分比）
+- 按比例修正持有者挨饿时受到的伤害。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`22`。
 - `amount` 正值：增益；负值：减益；零值：减益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type starving_damage_percent` 与 buffs.json 的 `"stat_type":"starving_damage_percent"` 对应。
+- 结构表限定使用通用型 Rule，不用只在施术或受术瞬间成立的 Rule。
 # 引擎行为（重要）
-- 暂无额外社区备注。
+- 不改变食物消耗；Build 28385 已在死门时完全硬减也能阻止被压成 0 的饥饿伤害致死。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
-```json
-{"stat_type":"starving_damage_percent","stat_sub_type":"","amount":0.1}
-```
+原版／DLC `shared/buffs/base.buffs.json:12818`，`TRINKET_NOSTARVEDMG`，只摘录属性字段。
 
+```json
+{"stat_type":"starving_damage_percent","stat_sub_type":"","amount":-1}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A41:E45。专题 58、101。

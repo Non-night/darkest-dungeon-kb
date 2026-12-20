@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-枚举/固定候选值
+枚举，候选见下表
 # 参数约束
 - 参数必须来自固定候选表；不得自造治疗源。
 # 固定值 / 参数候选
@@ -32,16 +32,12 @@
 - `camp_skill` / `camp_skill_multi_target`：单体/群体扎营治疗。
 - `companion`、`eat`、`act_out`、`damage_heal`、`effect`、`flashback`、`dot`、`curio`：分别为同伴、食物、act out、真吸血、常规 Effect、闪回、愈合 DOT、奇物治疗。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 详见：[Mechanics/27-治疗源与真吸血.md](../../Mechanics/27-治疗源与真吸血.md)
-- 治疗源决定对应治疗/受疗 Buff 的 `stat_sub_type` 匹配，并决定固定治疗暴击率。
+- 治疗源参与 `stat_sub_type` 匹配并提供基础治疗暴击率；省略时默认为 `effect`。新版 `heal_crit_chance_add` 与 `heal_crit_chance_multiply` 可修改施术者的治疗暴击率。AD 的英雄／怪物单体或群体技能源治疗暴击，若同时触发 AD 减压（可来自另一条 AD），会卡住当前行动英雄。可写 `.can_crit_heal false`，需要暴击时用 `effect` 或 `dot`；原测试见[专题 27](../../Mechanics/27-治疗源与真吸血.md#ad-治疗暴击与减压同时发生的回合卡死)。
 - 完整逐项表及真吸血见相关机制文档。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 把允许治疗暴击当成必定暴击，或忽略技能源 AD 治疗暴击与 AD 减压同时出现的卡死风险。
 # 代码案例
 - 游戏本体：`DarkestDungeon\effects\base.effects.darkest:334`
 ```darkest
@@ -57,6 +53,7 @@ effect: .name "HealSelf 3" .target "performer" .curio_result_type "positive" .ch
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A174:D174
+- Oni 校对版 Effects!A154
+- 配置定位：`effects/base.effects.darkest:334`。
+- 相关专题：[27-治疗源与真吸血](../../Mechanics/27-治疗源与真吸血.md)

@@ -5,41 +5,57 @@
 <!-- /KB_IDENTITY_TERMS_V1 -->
 
 
-来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json。知识库编写者明确采纳新版优先；本轮未自行实测，所引社区实测另列。历史规则仅在旧版本讨论中保留。
+来源：2026-11-05 新版功能文档。各节同时列出后续实测和更正；旧版行为另标。
 
 ## 新版 Buff 触发器、force_negative（2026-11-05）
-这些字段属于Buff定义，参数为Effect ID字符串数组；可附条件。下表是文档字段速查，不能把饰品的_additional_effects拼法替换到Buff中。来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json
+
+Buff 的附魔字段以 `_additional_effect_ids` 结尾，值是 Effect ID 字符串数组，可附条件。饰品 Trigger 用 `_additional_effects`，不能混写。下表据新版功能文档 B052–B062 和下列专项记录整理。
+
 | 字段 | 条件与边界 |
 |---|---|
-| `attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `friendly_additional_effect_ids` | 与友方技能及友方技能饰品Trigger一样，不存在独立AWR；写AWR视同普通queue false。来源：Sources/friendly_enchantment_no_awr_20261106.json。 |
-| `move_skill_additional_effect_ids` | 仅在战斗中触发。 |
-| `attack_crit_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `melee_attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `ranged_attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `riposte_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `riposte_crit_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `on_dodge_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_all_heroes_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_all_monsters_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `kill_performer_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `kill_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `kill_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `riposte_kill_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `was_killed_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。死亡单位同时是performer和target。 |
-| `was_killed_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `was_killed_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `quest_start_additional_effect_ids` | 支持条件。YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。完整目标与跨触发器排序待核。 |
-| `combat_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `turn_start_additional_effect_ids` | 个人回合开始触发；与act_out的相对时序待测；2026-11-11知识库编写者补充判断早于愈合，现行记录为附魔→愈合→流血／腐蚀，非本轮新实测。2026-11-10更正：新引出的回合开始附魔不能在当前回合触发，旧无限式基础撤回；可跨回合递推，或同回合预写分支用effect_chance控制开启。修正写法仍可能称无限式，不代表真实无限调用。来源：Sources/kaze_infinite_enchantment_chain_20261106.json。与流血/腐蚀/愈合等其他回合开始阶段的完整顺序仍按各自记录核对。 |
-| `turn_end_additional_effect_ids` | 个人回合结束附魔先触发，再扣减小回合型round/after_turn Buff持续时间；1回合附魔及抑制Buff此时仍有效。严格顺序及类型组合已实测，时序分离未测。2026-11-11补充：所讨论结束方式中仅撤退失败不触发，移动或跳过仍可触发；不同于饰品turn_end_additional_effects在移动、跳过及撤退失败均不触发。完整目标及与其他Trigger排序不由本条确认。来源：Sources/turn_end_additional_before_duration_20261108.json；Sources/turn_end_trigger_and_ad_last_operation_20261111.json。 |
-| `round_end_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `battle_finished_successfully_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
+| `attack_additional_effect_ids` | 攻击时触发。反击中也能触发，可引出 AWR。 |
+| `friendly_additional_effect_ids` | 友方技能触发。区分两个 queue，写 AWR 视同 `queue false`。反击是攻击技能，不触发本项。 |
+| `move_skill_additional_effect_ids` | 战斗中使用移动技能时触发。 |
+| `attack_crit_additional_effect_ids` | 攻击暴击时触发，包括反击暴击；可引出 AWR。 |
+| `melee_attack_additional_effect_ids` | 近战攻击时触发，包括近战反击；可引出 AWR。 |
+| `ranged_attack_additional_effect_ids` | 远程攻击时触发，包括远程反击；可引出 AWR。 |
+| `riposte_additional_effect_ids` | 反击触发。写 AWR 实际按 `queue false`。 |
+| `riposte_crit_additional_effect_ids` | 反击暴击触发。写 AWR 实际按 `queue false`。 |
+| `on_dodge_additional_effect_ids` | 闪避时触发。与 `attacking_monster_type` 组合有未触发报告，见下文。 |
+| `was_hit_additional_effect_ids` | 受击时触发。推断得出（Steam Win64 Build 28385）：`performer` 是受击英雄，默认目标 `target` 是攻击他的怪物。与 `attacking_monster_type` 组合有未触发报告，见下文。 |
+| `was_hit_all_heroes_additional_effect_ids` | 受击类的 `heroes` 指友方，不固定指英雄。 |
+| `was_hit_all_monsters_additional_effect_ids` | 受击类的 `monsters` 指敌方，不固定指怪物。 |
+| `kill_performer_additional_effect_ids` | 击杀者触发。文和实测：搭配 `monsterType` Rule 时无法触发，见下文。 |
+| `kill_all_heroes_additional_effect_ids` | 击杀类的 `heroes` 指英雄阵营。 |
+| `kill_all_monsters_additional_effect_ids` | 击杀类的 `monsters` 指怪物阵营。 |
+| `riposte_kill_additional_effect_ids` | 反击击杀触发。 |
+| `was_killed_additional_effect_ids` | 死亡时触发，死亡单位既是 `performer` 也是 `target`。 |
+| `was_killed_all_heroes_additional_effect_ids` | 死亡类的 `heroes` 指英雄阵营。 |
+| `was_killed_all_monsters_additional_effect_ids` | 死亡类的 `monsters` 指怪物阵营。 |
+| `quest_start_additional_effect_ids` | 任务开始时触发。重启游戏后读回进行中的任务会再触发一次，见下文。 |
+| `combat_start_additional_effect_ids` | 战斗开始时触发，晚于模式战斗开始效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。 |
+| `turn_start_additional_effect_ids` | 个人回合开始时触发，早于愈合、流血、腐蚀；与 `act_out` 的先后待测。反击不触发。新引出的回合开始附魔下回合才有机会触发。 |
+| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。移动、跳过仍触发，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
+| `round_end_additional_effect_ids` | 整轮结束时触发，早于 `after_round` 扣减。 |
+| `battle_finished_successfully_additional_effect_ids` | 战斗成功结束时触发。需要撤退时也清理的效果须另查撤退路径。 |
+
+- 反击中，攻击、攻击暴击、近战和远程附魔可引出真正的 AWR。若只允许反击，配合反击 Rule。反击附魔和反击暴击附魔自身写的 AWR 则落在 `queue false`。饰品对应的四类进攻 Trigger 也有反击时错误引出 AWR 的实测，但不引出它们的普通 queue，见[饰品专题](48-饰品AdditionalEffects触发与顺序.md#反击与攻击类-trigger-的异常边界)。
+- 回合开始的先后由新版文档 B059–B060 和迂回表第 55 条分别给出，详见[持续时间与结算](17-Buff持续时间类型与实际清除.md)。旧“无限式”不能在同一回合连锁触发；可以跨回合递推，或用 `effect_chance` 控制预先写好的同回合分支。
+- `round` 和 `after_turn` 的同一时序内先后及组合均有实测；时序分离未测。轮次结束、模式先后、自驱散与触发边界见[附魔时序](92-附魔自附魔时序与 AWR 边界.md)。
+
+### 死亡附魔与战后掉落
+
+**逍逍客实测：英雄侧的三种死亡附魔直接调用 `.gain_loot`，均未见对应掉落。**
+
+测试涉及 `was_killed_additional_effect_ids`、`was_killed_all_heroes_additional_effect_ids`、`was_killed_all_monsters_additional_effect_ids`，目标写法试过 `.target performer` 和 `.target target`。死亡后有明显卡顿。卡顿本身不能证明已经抽表。
+
+这次测试只涉及死亡附魔，不代表击杀附魔或饰品 Trigger 的结果。水月测到能正常结算的是[战斗成功结束时的效果](19-Effect性质不够确定.md)，与死亡时直接调用不同。
+
+来源：逍逍客 16:04:49–16:09:27 的聊天记录，游戏 Build 未核实。
 
 ### 任务开始附魔在重启读档时重触发
 
-YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。 证据为知识库编写者转述的 YuriRoseHime 实测。具体构建号、测试配置和其他读档方式的表现待核。
+据知识库编写者转述，YuriRoseHime 于 2026-12-03 实测：重启游戏后读回进行中的任务，`quest_start_additional_effect_ids` 会再次触发。具体构建号、测试配置和其他读档方式的表现待核。
 
 - 想在读档时补回会消失的 Buff，可让这个附魔的 Effect 在需要时重新施加。前提是承载附魔的 Buff 在读档时有效，并能避免给仍存在的目标 Buff 重复叠加。
 - 想让某个 Effect 每次任务只生效一次，可考虑用 `effect_chance` 阻断重放。需验证抑制状态能跨重启保留、读档时早于附魔生效、能修饰对应 Effect，并在下次任务开始前清除。
@@ -48,23 +64,35 @@ YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务�
 
 ### `monsterType` 与击杀附魔
 
-文和实测，Buff 使用 `rule_type: "monsterType"` 时，击杀附魔 `kill_performer_additional_effect_ids` 无法触发。记录范围限于文和测试的击杀附魔组合。具体测试配置和失效原因尚未确认。 知识库编写者于 2026-11-24 转述，见 `Sources/detour_consistency_corrections_20261111.json`。
+文和实测，Buff 使用 `rule_type: "monsterType"` 时，击杀附魔 `kill_performer_additional_effect_ids` 无法触发。记录范围限于文和测试的击杀附魔组合。具体测试配置和失效原因尚未确认。知识库编写者于 2026-11-24 转述。
+
+### 普通受击附魔的施术者与默认目标
+
+**推断得出｜Steam Win64 Build 28385。** 怪物 A 攻击并命中英雄 B，B 身上的 `was_hit_additional_effect_ids` 引出 Effect 时，按受击英雄的视角选目标：
+
+- `.target performer` 选受击英雄 B（附魔持有者），`.target performer_group` 选英雄全队。
+- `.target target` 选发起攻击的怪物 A，`.target target_group` 选怪物全队。
+
+“默认目标”指附魔传给 Effect 的 `target`，不是说可以省略 `.target`。如写 `.swap_source_and_target true`，先选定目标，再逐个交换施受。见 [Effect 目标映射](../Effect/keyword/Effect.target.md)。
+
+[饰品受击 Trigger](48-饰品AdditionalEffects触发与顺序.md#was_hit_additional_effects被命中-trigger) 的施受关系有代码表明文依据。新版功能文档 B052–B053、B056 将普通受击列为对应的 Buff 触发器，未单列其施受关系；这里据此类推。上述两个 `_group` 是普通受击附魔内的 Effect 选人方式，不是另两种 `was_hit_all_*` 受击入口。是否满足 `attacking_monster_type` 是另一个问题，见下节。
 
 ### 被某类怪物攻击 Rule 与闪避、受击附魔（待复测）
 
 VIN 于 2026 年 11 月 19 日报告，在“被某类怪物攻击”条件下测试闪避和受击触发器，两者均未观察到生效。按现有字段对照，疑似为 `attacking_monster_type` 分别搭配 `on_dodge_additional_effect_ids` 和 `was_hit_additional_effect_ids`。测试配置、版本、条件和 Effect 是否通过无条件对照均待核对，适用范围目前限于该次社区观察。
 
-证据见 `Sources/attacking_monster_type_reaction_triggers_20261119.json`。
 
 ### 战斗开始切换英雄模式（2026-11-05）
-Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知识库编写者2026-11-08修正：须先在模式战斗开始效果中召唤 size-0，由其自身 Spawn 按要求自加动，再由自身生命反馈实际引出任一 Effect，以打通临时通路。**反馈输出不必是切模式；通路已打通后，战斗开始附魔可直接切模式。** 通路只保持到存档重启，各可能切模式的模式均须配置前置流程；因此推荐在模式战斗开始原流程里直接完成切模式。
+Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知识库编写者2026-11-08修正：须先在模式战斗开始效果中召唤 size-0，由其在自身 Spawn 通过 Effect 自加行动点（不能用 `.bonus_action_next_turn true`、天然回合或召唤自带行动点代替），再由自身生命反馈实际引出任一 Effect，以打通临时通路。**反馈输出不必是切模式；通路已打通后，战斗开始附魔可直接切模式。** 没有打通时会在战斗开始崩溃。通路只保持到存档重启，各可能切模式的模式均须配置前置流程；因此推荐在模式战斗开始原流程里直接完成切模式。
 
-饰品战斗开始效果的原有前置流程要求保留，不因 Buff 附魔这组实测而自动扩充其直接调用边界。完整加动条件、存档生命周期及来源见[战斗开始切模式流程](28-spawn、生命反馈与size0执行链.md)。来源：`Sources/guard_start_triggers_20261105.json` 与 `Sources/combat_start_mode_switch_path_20261108.json`（精确来源文件见专题28）；Agent未自行实测。
+饰品战斗开始效果的原有前置流程要求保留，不因 Buff 附魔这组实测而自动扩充其直接调用边界。完整加动条件、存档生命周期及来源见[战斗开始切模式流程](28-spawn、生命反馈与size0执行链.md)。
 
-`force_negative: true`把Buff显示为减益，与force_positive方向相反；不改写amount。两字段同时填写时优先级未知。
+`force_negative: true` 强制按减益显示，不改变 `amount`。`force_positive` 则强制按增益显示。两者同时为真时的优先级未知。
 
 
 ## effect_chance
+
+2026-11-05 更新（Build 28385）新增，见新版功能文档 B064–B065。它按 Effect 名修饰概率，与流血、腐蚀、眩晕等状态施加率不是同一项。涉及 `act_out` 时分开判断，见[专题 06](06-ActorDot.md)。
 
 - `"stat_type": "effect_chance",`
   `"stat_sub_type": "example_effect_id",`
@@ -76,9 +104,17 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 
 ## crit_dmg
 
-当前结论：知识库编写者提供的2026-11-05后续社区实测：暴击伤害按 [(基础最大伤害×伤害修正＋固定值伤害增减)×(1＋百分比伤害增减)＋固定值暴击伤害增减]×(1＋百分比暴击伤害增减)×全局暴击伤害倍率×(1＋目标身上的易伤) 计算。crit_dmg_add在普通百分比伤害区之后加入，再乘crit_dmg_multiply对应的独立乘区，随后乘全局暴击伤害倍率，最后乘目标易伤。两种新增暴伤修正均早于全局暴击倍率，与官方before Crit’s damage multiplier一致。固定暴伤类似damage_high固定加伤，但不吃旧damage_high的mult乘算／普通百分比增伤区；不可直接当作combat_stat_add的damage_high的完全替代。具体取整及公式未展开的其他修正不由本次测试补齐。 玩家说明：固定暴伤+10不是暴击倍率增加10个百分点。全局暴击倍率1.5、新百分比暴伤及目标易伤均为0时，+10固定暴伤带来15点伤害增量；有新百分比暴伤时该增量还要乘(1＋新百分比暴伤)，有易伤时也要乘易伤区。全局暴击倍率从150%等效放大到200%时，新百分比暴伤增量为1/3，约+33.33%（若以Buff amount表达则约0.3333）；133.33%是总乘数的百分数表示，不是额外增加133.33%。聊天中的其他游戏和WoW对比仅作理解背景，不收录为这些游戏的机制事实。 来源：Sources/crit_damage_formula_test_20261105.json。
+暴击伤害 = [(基础最大伤害×技能伤害倍率＋固定值伤害增减)×(1＋百分比伤害增减)＋固定值暴击伤害增减]×(1＋百分比暴击伤害增减)×全局暴击伤害倍率×(1＋目标身上的易伤)。
 
-以下B066–B067维持为现行文档说明；后续社区实测进一步明确了固定值与新增倍率的位置。
+这里乘的是**倍率**，不是直接乘 `.dmg` 的带符号百分数。没有站位差分时，`.dmg -60%` 表示乘 0.4，`.dmg 0%` 表示乘 1。
+
+`crit_dmg_add` 在普通百分比增伤之后加入，不受 `damage_high` 的普通乘算区放大；它不能完全替代 `combat_stat_add` 的 `damage_high`。`crit_dmg_multiply` 再独立相乘，两项都早于全局暴击倍率。取整细节未给出。
+
+例如全局倍率 1.5、没有额外百分比暴伤和易伤时，固定暴伤 +10 会多造成 15 点伤害，而不是增加 10 个百分点。把 150% 提高到 200%，需额外乘 4/3，即 `amount` 约为 0.3333，不是 1.3333。
+
+证据：新版文档 B066–B067、知识库编写者 2026-11-05 转述的后续社区测试（测试者和构建号未注明）。
+
+新版文档 B066–B067 给出通用顺序，以上社区测试补充两种暴伤在公式中的具体位置。
 
 - `"stat_type": "crit_dmg_multiply"`／`"stat_type": "crit_dmg_add"`
 
@@ -93,6 +129,8 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 修改施术者治疗发生暴击的概率。
 
 来源段落：B068, B069；社区资料。
+
+知识库编写者 2026-12-15 勘误：治疗源决定基础治疗暴击率，普通攻击暴击率不改变它。施术者的专用 Buff `heal_crit_chance_add` 按固定值加减治疗暴击率，`heal_crit_chance_multiply` 按倍率修正。基础值及暴击开关见[专题 27](27-治疗源与真吸血.md#治疗源与基础治疗暴击率对照)。
 
 ## hp_heal_amount_received
 
@@ -119,7 +157,7 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 
 现在，当数值为正时，会提高燃烧层数的衰减速率。
 
-来源段落：B074, B075；社区资料。
+来源段落：B074, B075；社区资料。2026.12.12 整合版 `Buff Types!D111` 补充：负值减慢衰减。没有给出新公式或上下限，不使用旧版公式；默认衰减和野火范围见[专题 17](17-Buff持续时间类型与实际清除.md#effect-型燃烧的持续时间与两类燃烧的结算)。
 
 ## ignore_stealth
 
@@ -227,7 +265,7 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 
 凡用英雄移动技能承载 `.battle_complete_combat_skill_id` 脱战返回，都必须设置 `.ai_valid false`，包括官方移动。见[官方移动专题](61-官方移动按钮与技能定义组合.md)。
 
-岩姐实测，设置 `.ai_valid false` 的技能仍可由 `mode:` 的 `.battle_complete_combat_skill_id` 在脱战时自动调用，脱战返回正常。测试配置和构建号未提供。
+岩姐核验（知识库编写者转述）：设置 `.ai_valid false` 的技能仍可由 `mode:` 的 `.battle_complete_combat_skill_id` 在脱战时自动调用，脱战返回正常。适用来源对话时最新的官方未修改 64 位在线版，未标数值构建号。
 
 ## counts_towards_skill_limit
 
@@ -326,16 +364,16 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 
 ## crit_dmg_post_crit_test_20261105
 
-来源段落：；社区资料。
+YuriRoseHime 的早期测试得到 150% × 1.10 = 165%。乘法交换顺序后结果相同，这个例子不能证明固定暴伤在全局暴击倍率之后加入，也不能确定两个乘数的执行顺序。知识库编写者于 2026-11-05 撤回这一解释，保留文档 B067 的倍率前应用规则。后续测试又明确了固定暴伤先于新增百分比暴伤，详见本页 `crit_dmg`。
 
 ## 清除指定怪癖替代进化到空
 
-知识库编写者明确：清除指定怪癖可替代原有“进化到空”迂回，且比进化到空更好用，适用的移除需求优先采用直接清除。本字段按怪癖标签选择，不擅自写成按任意怪癖ID；必须核对标签命中范围，避免删除其他同标签怪癖。
+优先用 `.cure_quirk_tags <标签ID>` 代替旧的“进化到空”。按标签移除所有匹配的黄癖、红癖和疾病，不是按任意怪癖 ID 精准删除。只想移除一个时，应先核对还有哪些条目共用该标签。依据：知识库编写者明确确认及[字段说明](../Effect/keyword/Effect.cure_quirk_tags.md)。
 
 ## 尚未确认
 
 新增7类Buff stat_type的存档数字ID与默认amount分类未提供
 
-燃烧衰减新公式、负值边界未提供
+燃烧衰减正值加快、负值减慢，具体公式与上下限未提供
 
 新trigger完整相互顺序与全部调用目标细节未提供

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from checker import Checker, KB
+from checker import Checker
 
 DIRECTORY = Path(__file__).parent
 RULES = json.loads((DIRECTORY / "update_rules.json").read_text(encoding="utf-8"))
@@ -41,6 +41,67 @@ class UpdateRulesTests(unittest.TestCase):
         data = json.loads(result.stdout)
         return [{key.lower(): value for key, value in issue.items()}
                 for issue in data.get("diagnostics", data.get("Diagnostics", []))]
+
+    def assert_damage_types(self, compiled):
+        valid = "unknown trap obstacle hunger attack bleed healing poisoned captor ddexit townexit death heartattack theblood effect quirkevolutiondeath reflect riposte additionaleffect burn".split()
+        invalid = "supply quest_item trinket estate_currency journal_page torch shovel blight my_type".split()
+        def write_types(values):
+            self.write("effects/typed.effects.darkest", "\n".join(
+                f'effect: .name "typed_{i}" .target target .chance 100% .health_damage 1 .damage_type {v} .on_hit true .on_miss false'
+                for i,v in enumerate(values)))
+            return [d for d in self.check(compiled) if d["severity"].lower() == "error"]
+        self.assertEqual(write_types(valid), [])
+        errors = write_types(invalid)
+        self.assertEqual([d["code"] for d in errors], ["VSIX-EFFECT-INVALID-VALUE"] * len(invalid), errors)
+        self.write("effects/typed.effects.darkest", 'effect: .name typed .target performer .chance 100% .health_damage 1 .damage_type "burn" .damage_source_type trinket .damage_source_data example')
+        self.assertFalse([d for d in self.check(compiled) if d["code"] == "VSIX-EFFECT-INVALID-VALUE"])
+        self.write("effects/typed.effects.darkest", 'effect: .name src .target performer .chance 100% .steal_buff_source_type bsrc_example')
+        self.assertEqual(sum(d["code"] == "VSIX-EFFECT-CUSTOM-SOURCE" for d in self.check(compiled)), 1)
+
+    def test_python_damage_types(self):
+        self.assert_damage_types(False)
+
+    def test_compiled_damage_types(self):
+        self.assert_damage_types(True)
+
+    def assert_buff_contexts(self, compiled):
+        def definition(i, stat="combat_stat_add", sub="damage_low", rule="always", value=0, name="", inv=False):
+            return dict(id="CASE_" + str(i), stat_type=stat, stat_sub_type=sub, amount=1,
+                        rule_type=rule, is_false_rule=inv, remove_if_not_active=False,
+                        rule_data={"float":value, "string":name})
+        def codes(items):
+            self.write("shared/buffs/official.buffs.json", json.dumps({"buffs": items}, indent=2))
+            return [v["code"] for v in self.check(compiled) if v["severity"].lower() != "info"]
+        valid = [definition(0,"stress_on_miss","STRESS_AMOUNT"),
+                 definition(1,"stress_from_idle_in_town","STRESS_AMOUNT"),
+                 definition(2,"damage_reflect_percent","reflected_dmg"),
+                 definition(3,"damage_reflect_percent",""),
+                 definition(4,rule="actorStatus",name="dazed"),
+                 definition(10,rule="is_actor_status",name="dazed"),
+                 definition(15,rule="is_actor_status",name="dazed",inv=True),
+                 definition(5,rule="has_buff",name="riposte"),
+                 definition(6,rule="monster_type_count_min",value=1,name="beast",inv=True),
+                 definition(7,rule="hpabove",value=1.25)]
+        self.assertEqual(codes(valid), [])
+        bad = [definition(8,"stress_on_miss","reflected_dmg"),
+               definition(9,"damage_reflect_percent","STRESS_AMOUNT"),
+               definition(11,rule="monster_type_count_min",name="beast"),
+               definition(12,rule="monster_type_count_min",name="beast",inv=True)]
+        problems = codes(bad)
+        self.assertEqual(problems.count("BUFF-INVALID_STAT_SUB_TYPE"), 2, problems)
+        self.assertEqual(problems.count("BUFF-INVALID_RULE_FLOAT_VALUE"), 2, problems)
+        if compiled:
+            self.assertIn("BUFF-INVALID_RULE_STRING_VALUE", codes([definition(13,rule="actorStatus",name="dazee")]))
+            self.assertIn("BUFF-INVALID_RULE_STRING_VALUE", codes([definition(16,rule="is_actor_status",name="dazee")]))
+            self.assertIn("BUFF-HAS_BUFF_UNMATCHABLE_VALUE", codes([definition(14,rule="has_buff",name="combat_stat_add")]))
+        exempt = dict(bad[-1], description_tooltip_id="preview")
+        self.assertEqual(codes([exempt]), [])
+
+    def test_python_buff_contexts(self):
+        self.assert_buff_contexts(False)
+
+    def test_compiled_buff_contexts(self):
+        self.assert_buff_contexts(True)
 
     def populate_valid(self):
         values = {"string": '"TEST_ID"', "number": "2", "numeric_boolean": "1",
@@ -172,7 +233,29 @@ class UpdateRulesTests(unittest.TestCase):
 
     def test_entire_update_inventory_has_explicit_coverage(self):
         checker = Checker(self.root, [])
-        inventory = json.loads((KB / RULES["source"]).read_text(encoding="utf-8"))["items"]
+        # Build 28385 coverage fixture: checked independently of the implementation.
+        fields = {
+            'effect_keyword': ('.gain_loot', '.health_damage_percent', '.dotShuffle', '.cure_burn', '.cure_mortality', '.cure_quirk_tags', '.force_resist_type', '.requires_status', '.requires_bsrc', '.description_tooltip_id', '.suppress_resist_popup', '.suppress_zero_heal_popup', '.suppress_bark', '.set_trigger_limit', '.trigger_limit_minimum_decrease', '.trigger_limit_maximum_decrease'),
+            'effect_target': ('target_hero_random', 'performer_adjacent_random', 'performer_adjacents', 'performer_adjacent_front', 'performer_adjacent_behind', 'target_adjacent_random', 'target_adjacents', 'target_adjacent_front', 'target_adjacent_behind', 'other_trinket'),
+            'buff_stat_type': ('effect_chance', 'crit_dmg_multiply', 'crit_dmg_add', 'heal_crit_chance_add', 'heal_crit_chance_multiply', 'hp_heal_amount_received', 'disable_combat_skill', 'hp_dot_burn_decay_percent'),
+            'buff_trigger_field': ('attack_additional_effect_ids', 'friendly_additional_effect_ids', 'move_skill_additional_effect_ids', 'attack_crit_additional_effect_ids', 'melee_attack_additional_effect_ids', 'ranged_attack_additional_effect_ids', 'riposte_additional_effect_ids', 'riposte_crit_additional_effect_ids', 'on_dodge_additional_effect_ids', 'was_hit_additional_effect_ids', 'was_hit_all_heroes_additional_effect_ids', 'was_hit_all_monsters_additional_effect_ids', 'kill_performer_additional_effect_ids', 'kill_all_heroes_additional_effect_ids', 'kill_all_monsters_additional_effect_ids', 'riposte_kill_additional_effect_ids', 'was_killed_additional_effect_ids', 'was_killed_all_heroes_additional_effect_ids', 'was_killed_all_monsters_additional_effect_ids', 'quest_start_additional_effect_ids', 'combat_start_additional_effect_ids', 'turn_start_additional_effect_ids', 'turn_end_additional_effect_ids', 'round_end_additional_effect_ids', 'battle_finished_successfully_additional_effect_ids'),
+            'Buff参数': ('force_negative',),
+            'battle_modifier:': ('.ignore_hp_scale',),
+            '城镇事件type': ('specific_recruit',),
+            '城镇事件组合': ('event_cost + embark_party_buff',),
+            'combat_skill:': ('.ai_valid', '.counts_towards_skill_limit', '.skill_visible', '.force_selection'),
+            '扎营effects[] type': ('effect',),
+            '扎营effects[]参数': ('has_description',),
+            '饰品Trigger': ('move_skill_additional_effects', 'quest_start_additional_effects', 'combat_start_additional_effects', 'turn_start_additional_effects'),
+            '怪癖参数': ('evolution_duration_type',),
+            'props命名': ('example_id.cove.1.props',),
+            'FMOD事件': ('event:/music/mus_battle_<dungeon_id>_hallway',),
+            '怪癖资源': ('shared/character/disease_overlay_<quirk_tag_id>.png', 'shared/hero/portrait_icon_<quirk_tag_id>.png'),
+        }
+        inventory = [{"object": key, "identifier": field}
+                     for key, group in fields.items() for field in group]
+        self.assertEqual(len(inventory), 78)
+        self.assertEqual(len({(i["object"], i["identifier"]) for i in inventory}), 78)
         partial = {"specific_recruit", "event_cost + embark_party_buff", "effect", "has_description",
                    "evolution_duration_type", "move_skill_additional_effects", "quest_start_additional_effects",
                    "combat_start_additional_effects", "turn_start_additional_effects"}

@@ -8,22 +8,20 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
-- 当前知识库收录下列 2 个固定候选值；生成代码时应优先使用这些原样值。
+- 原版男爵转幕可写 `true`。模型缩放与怪物实际占位分开。
 # 固定值 / 参数候选
 - `false`
 - `true`
 # 语义
-- 合法参数为 `true`、`false`（字符布尔）；不得改用 `0`/`1`。字段控制：变身后是否重置怪物比例
+- 控制 set 变身是否重置模型缩放比例。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
+- 模型比例与怪物的 size 是两个属性。变身可用体型另见 `.set_monster_class_id`。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 试图靠重置美术缩放改变实际占位。
 # 代码案例
 - 官方 DLC `580100_crimson_court`：`DarkestDungeon\dlc\580100_crimson_court\features\crimson_court\effects\crimson_court.effects.darkest:290`
 ```darkest
@@ -39,6 +37,8 @@ effect: .name "Baron Refill Cocoons 1-3" .target "performer" .chance 100% .summo
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A194:D194
+- Oni 校对版 Effects!A173
+- 整合版 Effects!A186:D194，各项的实例以本字段配置定位为准。
+- 配置定位：`dlc/580100_crimson_court/features/crimson_court/effects/crimson_court.effects.darkest:282`。
+- 相关专题：[28-spawn、生命反馈与size0执行链](../../Mechanics/28-spawn、生命反馈与size0执行链.md)

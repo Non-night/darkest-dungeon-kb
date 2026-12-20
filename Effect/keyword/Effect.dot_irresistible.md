@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
 - 参数类型为字符布尔。
 # 固定值 / 参数候选
@@ -17,15 +17,12 @@
 # 语义
 - `true` 只清除同一逻辑 Effect 的常规 DOT 判定中的目标抗性项。`false` 保留默认判定。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
 - .chance、匹配的 effect_chance、适用的施术者分类施加率及另设的 .force_resist_type 仍参与判定。
 - 自动描述中只有燃烧读取这个字段。常规敌对语境下，无 .force_resist_type 和自定义描述时，写 true 会把低于 100% 的燃烧概率改为普通概率样式，达到 100% 则隐藏后缀。其余五类 DOT 保留默认样式。详见 Mechanics/19-Effect性质不够确定.md。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 误以为目标抗性不参与就等于必中，忽略 `.chance`、施加率和强制过抗。
 # 代码案例
 - 官方 DLC `735730_color_of_madness`：`DarkestDungeon\dlc\735730_color_of_madness\effects\color_of_madness.effects.darkest:368`
 ```darkest
@@ -41,7 +38,8 @@ effect: .name "When hit Self Burn"  .target "performer" .curio_result_type "nega
 ```
 
 # 来源与可信度
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
+- 整合版 Effects!A50:D50
 - Fire’s Edge Modding Features 无夜译注表。
 - 适用版本：Win64 Build 28385，针对性实机复测待补。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 配置定位：`dlc/4964110_fires_edge/features/runaway/effects/runaway.effects.darkest:5`。
+- 相关专题：[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)

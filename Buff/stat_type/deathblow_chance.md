@@ -8,34 +8,29 @@ deathblow_chance
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- 该类型没有副类型；JSON 中字段仍必须存在，并写为空字符串 `""`。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- `""`（空字符串）。
 # 语义
-- 致死几率，然而修正不了来自怪物的反伤的致死率，也无法干涉任意来源的dot伤害的致死率
+- 修正伤害发起者对死门英雄的致死率，而非提高受害者的死亡抗性。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`83`。
 - `amount` 正值：增益；负值：减益；零值：减益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type deathblow_chance` 与 buffs.json 的 `"stat_type":"deathblow_chance"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 该代码一般写在怪物侧(因为可以参与英雄死门检定)，代码效果如下：
-  1、怪物侧下的deathblow_chance为90%时，攻击一个处于濒死的英雄（死抗为87%）时，该英雄死亡概率为100%+90%-87%=103%
-  则得出人物的死亡概率=1+致死几率-死抗
+- Build 28385 常规比较为：骰点 < 全局致死率＋发起者致死率修正－受害者有效死抗。反伤、流血与腐蚀不取发起者项；`.ignore_deathsdoor true`、死门心衰另判。
+- `.force_resist_type death_blow` 另按前置过抗计算，取实际施术者的 `deathblow_chance`。读取时有效施加率每增 10 个百分点，量程内的等效读值减 10 个百分点。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
+属性参数示例，非完整 Buff；尖括号中的引用须替换成项目实际 ID。
+
 ```json
 {"stat_type":"deathblow_chance","stat_sub_type":"","amount":0.1}
 ```
-
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A146:E146。专题 63；迂回表第 16 条。 专题 03：对应施加率干扰、原值、加减与转化用途。

@@ -1,4 +1,4 @@
-﻿namespace BuffGrammarChecker.Core;
+namespace BuffGrammarChecker.Core;
 
 public sealed record ValidationIssue(
     ValidationSeverity Severity,

@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
 - 参数类型为字符布尔；使用 `true` 或 `false`。
 - 只在需要消耗饰品 Trigger 可用次数的触发 Effect 中启用。
@@ -16,17 +16,14 @@
 - `false`
 - `true`
 # 语义
-- 参数为 `true` 时，该 Effect 每次被触发都会使发起饰品的触发次数上限减少 `1`。
+- `true`：每次触发消耗发起饰品的 1 次剩余触发次数，不改初始 `trigger_limit`。
 - 参数为 `false` 时，不启用上述触发次数消耗。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 该字段操作的是饰品 Trigger 次数限制，不是技能使用次数或 Buff 持续时间。
+- 饰品登记的同名 Effect 可由技能调用并扣次。已测条件为佩戴饰品、`trigger_limit: 3`，`was_killed_additional_effects` 和自疗技能共用 `.target this_trinket .is_trigger_effect true` 的 Effect。其他登记数组和 `other_trinket` 另核。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 混淆当前剩余触发次数、初始 `trigger_limit` 和饰品全局持有数量 `limit`。
 # 代码案例
 - 官方 DLC `4964110_fires_edge`：`DarkestDungeon\dlc\4964110_fires_edge\features\runaway\effects\runaway.effects.darkest:113`
 ```darkest
@@ -42,6 +39,8 @@ effect: .name "On Combat End Gain a Pile of Ash"  .target "this_trinket" .curio_
 ```
 
 # 来源与可信度
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
+- 整合版 Effects!A230:D230
+- 知识库编写者 2026-11-05 与 2026-11-28 的饰品计数说明与共用 Effect 实测。 整合版 C230 用“上限”描述，扣的是当前剩余次数。
 - Fire’s Edge Modding Features 无夜译注表。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 配置定位：`dlc/4964110_fires_edge/effects/rd.effects.darkest:1`。
+- 相关专题：[48-饰品AdditionalEffects触发与顺序](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md)、[47-饰品条目定义与装备Buff](../../Mechanics/47-饰品条目定义与装备Buff.md)

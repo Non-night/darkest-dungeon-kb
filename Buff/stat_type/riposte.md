@@ -8,32 +8,29 @@ riposte
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- `stat_sub_type` 可自由填写，但仍应使用稳定、可追踪的 ID。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 要附带效果时填 Effect ID。此处不是反击技能 ID。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- 按上面的用途填写副类型。
 # 语义
-- 反击
+- 反击第一要素，即主类型为 `riposte` 的 Buff。反击时调用其副类型指定的 Effect。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`26`。
 - `amount` 正值：减益；负值：增益；零值：增益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type riposte` 与 buffs.json 的 `"stat_type":"riposte"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- buff反击写法的反击三要素之一，其sub_type填入的是一个effect名称，效果是反击触发时引出该effect
+- 受击和闪避时的反击概率另写，这两项合称第二、第三要素，没有固定的对应顺序。开启反击可不带第一要素。
+- 不同 ID 的附加效果可共存，同 ID 去重；第一要素即使不在反击源也会脱战清除。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
-```json
-{"stat_type":"riposte","stat_sub_type":"","amount":0.1}
-```
+属性参数示例，非完整 Buff；尖括号中的引用须替换成项目实际 ID。
 
+```json
+{"stat_type":"riposte","stat_sub_type":"<Effect ID>","amount":1}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 2026.12.14 Buff Types!A87:E87、Effects!C89。专题 14、32；迂回表第 108、109、175 条及第 305 条 P6016/X7887。三要素称呼由知识库编写者确认。

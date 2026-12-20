@@ -8,45 +8,36 @@ resistance
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- `stat_sub_type` 必填，且必须来自固定候选表。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 必填抗性类别。须填写下列候选之一。
 # 固定值 / 参数候选
-- `stun`
-- `move`
-- `poison`
-- `bleed`
-- `disease`
-- `debuff`
-- `death_blow`
-- `trap`
+- `stun`：眩晕
+- `move`：位移
+- `poison`：腐蚀
+- `bleed`：流血
+- `disease`：疾病
+- `debuff`：减益
+- `death_blow`：死亡抗性（死抗）
+- `trap`：陷阱
 # 语义
-- 眩晕抗性（面板最高500%）
+- 修正持有者对所选类别的抗性，不是施术者的施加率。英雄除疾病、死抗以外的六项每级增加 10 个百分点，范围 0%～500%；疾病 0%～95%，死抗 0%～87%。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`11`。
 - `amount` 正值：增益；负值：减益；零值：减益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type resistance` 与 buffs.json 的 `"stat_type":"resistance"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 常规抗性存在面板上限（500%）和下限（0%），但对应的施加率并不存在上下限。
-  
-  减益抗性仅当异侧时有效，即老生常谈的【同侧不过抗，异侧需过抗】规则。
-  
-  死门抗性可通过调整致死率，实现等效于更高的死门抗性，但是致死率buff的修改对非直伤无效果，全局规则致死率则因非常不提倡改动全局规则而通常不会去使用。
-  
-  面板抗性具有上下限，并不意味着更高的正抗性buff或者更低的负抗性debuff是无意义的，因为结算前需要与对应施加率做抵消。
+- 英雄 Info 以 0 级为基准。有效范围不是文件值域，抗性修正之间可以抵消。各类过抗、陷阱解除与死门判定分别见专题 03、50、63。
+- 原版出本疾病判定读取结算时仍生效的疾病抗性；出本前喝圣水能降低得病概率。异侧 Buff 施加通常判减益抗性，同侧不判；`.force_resist_type` 可替换判定类别。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 副类型必须与本主类匹配，注意大小写。
 # 代码案例
-```json
-{"stat_type":"resistance","stat_sub_type":"stun","amount":0.1}
-```
+原版／DLC `shared/buffs/base.buffs.json:642`，`STUNRECOVERYBUFF`，只摘录属性字段。
 
+```json
+{"stat_type":"resistance","stat_sub_type":"stun","amount":0.5}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A27:E34。专题 03、50、63、95、101。

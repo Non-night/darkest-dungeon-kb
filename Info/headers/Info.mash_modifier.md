@@ -14,7 +14,7 @@
 
 | 字段 | 参数形式 | 对象限制 | 含义/边界 | 证据 |
 |---|---|---|---|---|
-| `.disable_additional_mash_for_infestation_sequence_on_death` | 布尔值：`true` 或 `false` | 怪物特有。 | 布尔开关。`true` 表示启用，`false` 表示不启用；当前资料尚未补齐该开关的更具体引擎行为。 | 静态合法字段表、游戏本体/官方 DLC 实例 |
+| `.disable_additional_mash_for_infestation_sequence_on_death` | 布尔值：`true` 或 `false` | 怪物特有。 | 与怪物死亡后是否禁止感染序列追加怪组相关。狂信者写 `True`，没有证据表明它是通用的拖延增援开关。 | 静态字段表、据字段和实例推断、游戏本体/官方 DLC 实例 |
 
 ## 官方实例
 
@@ -27,6 +27,6 @@ mash_modifier: .disable_additional_mash_for_infestation_sequence_on_death True
 ## 使用边界
 
 - 字段被静态合法值表收录，只证明它是已知可写字段，不自动证明所有调用环境均有效。
-- 表中写“尚未确认”的行为不得补造成确定结论。
+- 表中写“尚未确认”的行为仍需单独核实。
 - 布尔字段分别按 `true` 与 `false` 理解，不使用“1 or 0：效果”式含混描述。
 - 百分号数字按百分之一解释，例如 `50%` 等于 `0.5`。

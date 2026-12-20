@@ -7,11 +7,11 @@
 
 ## 默认施术者和目标
 - 未发生中途变身时，`spawn: .effects` 或 `hp_reaction: .effects` 所属单位就是 Effect 的施术者。size-0 的 spawn 内 set 后，最初 spawn 剩余列表在当前形态继续，hp_reaction 改读当前形态定义，详见[连续 set 执行链](28-spawn、生命反馈与size0执行链.md)。
-- 普通 spawn Effect 未使用定向时，`.target target` 的默认目标就是生成并执行该 spawn 的怪物自身。
+- 普通 spawn Effect 未使用定向时，`.target target` 的默认目标就是生成并执行该 spawn 的怪物自身。此时 `.target target_enemy_group` 取全体英雄。迂回表第 47 条 P1097/X1275 的“异侧”描述目标在对面，不能直接拿来判断是否过抗：该群体目标的 Buff 默认仍按同侧算。按职业或大类定向后则先按新目标做映射，再查[专题 95](95-Buff同侧异侧与减益概率判定.md)的特殊目标和强制过抗规则。AD 以承载者为默认目标，见[专题 06](06-ActorDot.md)。
 
 ## 怪物可同时拥有多个 `enemy_type` / 种族
 
-当前用户明确补充（2026-09-25）：怪物允许拥有多个种族/`enemy_type`。具体写法是连续写多行 `enemy_type:`，例如：
+知识库编写者明确补充（2026-09-25）：怪物允许拥有多个种族/`enemy_type`。具体写法是连续写多行 `enemy_type:`，例如：
 
 ```darkest
 enemy_type: .id "aaa"
@@ -32,11 +32,11 @@ enemy_type: .id "bbb"
 
 该方案通过施加概率控制最终生效目标，群体 Effect 的调用范围仍是群体；概率 Buff 应由实际施术者持有，Rule 逐个检查最终受术者。按[概率门](03-chance与抗性.md)核对基础概率、其他施加率、目标抗性、门控幅度及残留清理，确保未匹配目标不会靠基础概率生效。`actor_base_class` 按职业／大类匹配，不能凭此区分同职业／同大类的多个实体。对通常无视概率的守护及清除守护，先核对 `.force_resist_type` 的既有要求。若原 size-0 另有生命反馈、状态、时序或分支职责，须分别保留或迁移后再省去。
 
-来源：`Sources/effect_chance_directed_filter_20261105.json`；知识库编写者明确补充，Agent未自行运行游戏测试。不补造完整可运行代码或未经验证的新调用时序。
+知识库编写者明确补充。这里只说明定向条件。
 
 ## `.spawn_target_actor_base_class_id`
 - 该字段把 spawn Effect 的默认目标改为场上所有匹配指定英雄职业 ID 或怪物 base class ID 的单位。
-- 同一 ID 存在多个单位时，可能全部成为目标；`.apply_once` 不能把它稳定缩减为一个随机目标。
+- 普通 size-0 召唤入场时，场上有几个同 ID 单位，就对这几个默认目标分别调用；`.apply_once true` 也不能把它变成随机选一（迂回表第 81 条 P1348/X1604）。每次调用还要按 `.target` 确定最终目标，再判断是否生效。连续 set 后的定向失效另见[专题 28](28-spawn、生命反馈与size0执行链.md)。
 - `.spawn_target_actor_base_class_id` 必须写在 `.target` 之前。
 
 ## 苦修者的同职业组队限制与旧式二段式
@@ -76,11 +76,11 @@ hp_reaction: .hp_ratio 0.25 .is_under true .effects "aaa"
 spawn 定向先建立“被定向职业”这一目标基础，再由 `.target` 映射最终范围。
 
 
-
+- 定向一名英雄后使用 `.target target_group`：最终指向英雄全体，不是只指那名英雄。
 
 ## “定向反向 + actor_base_class”概率门的标准目标/施术者关系
 
-当前用户明确指出（2026-09-25）：所谓“定向反向 + `actor_base_class`”的正确写法，核心不是让 `actor_base_class` 去检查 Buff 持有者自身，而是先用 `.spawn_target_actor_base_class_id` 定向找到目标，再用 `.swap_source_and_target true` 交换施术者与受术者，令原本被定向到的英雄职业/怪物大类单位成为 Effect 的施术者，原 size-0 成为受术者。此时挂在被反向后施术者身上的 `actor_base_class` Buff，检查的是 Effect 的实际目标——原 size-0——而不是该 Buff 持有者自身。
+知识库编写者明确指出（2026-09-25）：所谓“定向反向 + `actor_base_class`”的正确写法，核心不是让 `actor_base_class` 去检查 Buff 持有者自身，而是先用 `.spawn_target_actor_base_class_id` 定向找到目标，再用 `.swap_source_and_target true` 交换施术者与受术者，令原本被定向到的英雄职业/怪物大类单位成为 Effect 的施术者，原 size-0 成为受术者。此时挂在被反向后施术者身上的 `actor_base_class` Buff，检查的是 Effect 的实际目标——原 size-0——而不是该 Buff 持有者自身。
 
 因此，若要让反向后的 `actor_base_class` Rule 匹配 size-0，`rule_data.string` 应填写 size-0 的怪物大类 ID；不能填写被定向英雄的职业 ID来期待它检查英雄自身，也不能把“Buff 持有者 ID 自身匹配则永不生效”的边界误套到这个反向调用。正确核对顺序必须是：定向目标 → `.swap_source_and_target true` 后的施术者/受术者交换 → Buff 实际挂载者 → Effect 最终目标 → `actor_base_class` Rule 判定对象。
 
@@ -91,7 +91,7 @@ spawn 定向先建立“被定向职业”这一目标基础，再由 `.target` 
 
 - 原本的定向目标成为 Effect 施术者。
 - 原本发起 spawn Effect 的怪物成为受术者。
-
+- 例如 size-0 定向英雄再反向后，按英雄向 size-0 施加效果理解；减益、流血、腐蚀等读取对应英雄的施加率 Buff。
 
 ## 连续 set 的定向例外
 同一怪物连续多次 set 的 spawn 不能照搬普通定向规则：资料记录定向失效，且从第二次 set 起对英雄跨侧 Buff 异常按同侧处理，减益施加率/抗性不再参与。定向失效自身的精确起始序号未单独确认；新召唤的 size-0 与原地变身不同。精确来源与边界见[连续 set 执行链](28-spawn、生命反馈与size0执行链.md)。
@@ -106,4 +106,4 @@ spawn 定向只解决“谁是目标”，不解决“何时执行”。完整�
 
 这里 `aaa`、`bbb`、`ccc`、`ddd` 都是对应站位的 `effect_chance` 门；**最终 Effect 本身也使用对群目标**，通过这些门筛选最终生效对象，而不是把最终 Effect 写成单体目标。例子中四个站位门和最终 Effect 的基础 `.chance` 都是**小于0且大于-99998**的值。最终执行后再用善后驱散清除临时门。
 
-该流程可以通过调整站位门、对群反向调用、最终 Effect 和善后驱散，定向任意需要的站位目标。它是可按调用方和目标需求微调的设计模板，不是未经完整核验的固定可运行代码；应另行检查 size0 的召唤时序、死亡/战斗结束兜底、目标集合和清理是否完整。来源：`Sources/size0_rank_targeting_by_group_effect_chance_20261106.json`；Agent未自行运行游戏测试。
+该流程可以通过调整站位门、对群反向调用、最终 Effect 和善后驱散，定向任意需要的站位目标。它是可按调用方和目标需求微调的设计模板，不是未经完整核验的固定可运行代码；应另行检查 size0 的召唤时序、死亡/战斗结束兜底、目标集合和清理是否完整。

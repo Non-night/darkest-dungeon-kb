@@ -34,7 +34,12 @@ class Checker:
                 if candidate.name.lower()=="darkestdungeon":
                     self.default_game=candidate
                     break
-        self.inui_features = inui_extensions.detect(inui_extensions.game_for_mod(self.root) or self.default_game)
+        enclosing_game = inui_extensions.game_for_mod(self.root)
+        games = {p for p in self.explicit_ref_roots if p.name.lower() == "darkestdungeon"}
+        if self.default_game:
+            games.add(self.default_game)
+        selected_game = enclosing_game or (self.default_game if len(games) == 1 else None)
+        self.inui_features = inui_extensions.detect(selected_game)
         self.ref_roots=[]
         for candidate in [self.default_game,*self.explicit_ref_roots]:
             if candidate and candidate.is_dir() and candidate != self.root and candidate not in self.ref_roots:
@@ -52,11 +57,16 @@ class Checker:
         self.buff_subtypes={}
         self.buff_required_subtypes=set()
         self.buff_free_subtypes={'upgrade_discount','riposte','quirk_tag_evolution_duration'}
+        self.inui_sources = {name for name in self.effect_values.get(".buff_source_type", ())
+                             if name.startswith("bsrc_")}
         self._load_vsix_effect_rules()
         self.update_rules=json.loads(Path(__file__).with_name("update_rules.json").read_text(encoding="utf-8"))
         for header,fields in self.update_rules["info_boolean_fields"].items():
             self.contexts[header]=list(dict.fromkeys([*self.contexts.get(header,[]),*fields]))
             for field in fields:self.values[f"{header}|{field}"]=["true","false"]
+        # A version-specific allow-list supersedes the older vendor list, including stale entries.
+        for field,values in self.update_rules["effect_value_overrides"].items():
+            self.effect_values[field]=set(values)
         self.effect_keywords.update(self.update_rules["effect_arguments"])
         self.effect_values.setdefault(".target",set()).update(self.update_rules["effect_targets"])
         for field in self.update_rules["effect_arguments"]:
@@ -163,7 +173,7 @@ class Checker:
         try: p.resolve().relative_to(root.resolve()); return True
         except ValueError: return False
     def _is_explicit_reference_file(self,p):
-        return any(self._under_root(p, root) for root in self.explicit_ref_roots)
+        return any(root != self.default_game and self._under_root(p, root) for root in self.explicit_ref_roots)
     def _is_default_game_workshop_file(self,p):
         """默认游戏索引只包含本体/DLC，不隐式加载安装目录下的其他 Mod。"""
         try:
@@ -174,26 +184,16 @@ class Checker:
         return len(rel.parts)>=2 and rel.parts[0].lower()=="mods"
     def _path_parts(self,p):
         """以 Mod 或参考根为基准；显式 reference-root 可指定任意依赖 Mod。"""
-        roots=[self.root,*self.ref_roots]
-        matches=[]
-        for root in roots:
-            try: matches.append((len(root.parts),root,list(p.relative_to(root).parts)))
-            except ValueError: pass
-        if not matches: return list(p.parts)
-        _,root,parts=max(matches,key=lambda x:x[0])
-        # 如果文件属于显式引用的子 Mod，优先使用该 Mod 根的相对路径，
-        # 不把游戏安装树的 mods/<id> 包装带入功能目录判断。
-        for explicit in self.explicit_ref_roots:
-            try:
-                parts=list(p.relative_to(explicit).parts)
-                break
-            except ValueError:
-                continue
-        return parts
+        # Adding the game as a reference must not reclassify its mods/<id>/heroes.
+        for root in [self.root, *sorted(self.ref_roots, key=lambda r: len(r.parts), reverse=True)]:
+            if p.is_relative_to(root):
+                return list(p.relative_to(root).parts)
+        return list(p.parts)
     def path_kind(self,p:Path):
         """按原版及官方 DLC 的功能路径判断文件是否位于可扫描位置。"""
         name=p.name.lower()
-        if self.default_game and self._is_default_game_workshop_file(p) and not self._is_explicit_reference_file(p): return None, False
+        if (self.default_game and not p.is_relative_to(self.root)
+                and self._is_default_game_workshop_file(p) and not self._is_explicit_reference_file(p)): return None, False
         parts=self._content_parts(self._path_parts(p)); parent=p.parent.name.lower()
         if name.endswith(".effects.darkest"): return "effects", len(parts)>=2 and parts[-2]=="effects"
         if name.endswith((".entries.trinkets.json",".rarities.trinkets.json")): return "trinket", len(parts)>=2 and parts[-2]=="trinkets"
@@ -218,6 +218,22 @@ class Checker:
             if kind=="info" and "monsters" in [part.lower() for part in self._content_parts(self._path_parts(p))] and n.endswith((".info.darkest", ".art.darkest")):
                 self.monster_path(p)
             if kind is not None and not loadable:
+                parts = self._path_parts(p)
+                if (kind == "info" and len(parts) == 3 and parts[0].lower() == "monsters"
+                        and n.endswith(".info.darkest")):
+                    # dd_immune also documents monsters/<class>/<class>.info.darkest.
+                    # This is not a new native monster layout or a reference source.
+                    text = self.read(p,False) or ""
+                    if any(inui_extensions.LEGACY_IMMUNE.match(line) or re.match(r"^\s*immune:",line,re.I)
+                           for line in self.lines(text)):
+                        self.info(p, immune_only=True)
+                        self.add(p,1,1,"info","INUI-INFO-SIDECAR","此路径仅核对 immune:，不当作原版怪物 Info。","DDModLoader Built-in Features")
+                        continue
+                # A plugin can scan a sidecar outside the native Buff directory.
+                # Do not add these IDs to the native reference index.
+                if kind == "buff" and self._plugin_buff_scope(p) and self.buffs(p, extension_only=True):
+                    self.add(p,1,1,"info","INUI-BUFF-SIDECAR","只检查扩展字段，不把此路径当作原版 Buff 定义来源。","DDModLoader Built-in Features")
+                    continue
                 self.unreadable_path_info(p,kind); continue
             if n.endswith(".json"):
                 domains=self.update_rules["partial_domains"]
@@ -235,11 +251,21 @@ class Checker:
             elif n=="project.xml": self.project(p)
             if p.suffix.lower() in {".json",".darkest"} and n not in {"project.xml"}: self.encoding_semantics(p)
         return sorted(self.diagnostics,key=lambda x:(x.file,x.line,x.column,x.severity,x.code))
+    def _plugin_buff_scope(self, path):
+        if not path.name.lower().endswith(".buffs.json"):
+            return set()
+        parts = self._content_parts(self._path_parts(path))
+        if parts[:2] == ["shared", "buffs"]:
+            return {"buff_icon", "custom_type_effects", "dd_immune"}
+        if parts[:1] == ["trinkets"]:
+            return {"custom_type_effects", "dd_immune"}
+        return set()
+
     def _load_mod_json(self, path, text):
         name = path.name.lower()
         comment_features = set()
         if name.endswith(".buffs.json"):
-            comment_features = {"buff_icon", "custom_type_effects"}
+            comment_features = self._plugin_buff_scope(path) & {"buff_icon", "custom_type_effects"}
         elif name.endswith(".entries.trinkets.json"):
             comment_features = {"custom_type_effects"}
         if self.inui_features & comment_features:
@@ -297,10 +323,11 @@ class Checker:
             # 本体/DLC及显式依赖目录均未找到时，属于无法解析的空引用，按错误报告。
             sev="error"; code=f"KB-REF-{kind.upper()}-NOT-FOUND"
             self.add(p,line,col,sev,code,f"{context} 引用的 ID '{x}' 未在扫描范围找到定义；外部依赖请追加 --reference-root。","当前用户明确要求的本地引用检查")
-    def _lexical(self,p,i,code,kind):
+    def _lexical(self,p,i,code,kind,comment_start=0):
         source="VSIX/Error/EffectErrorTagger.cs" if kind=="effect" else "VSIX/Error/InfoBaseErrorTagger.cs"
-        if "//" in self.lines(self.read(p,False) or "")[i-1] and code.strip():
-            self.add(p,i,self.lines(self.read(p,False) or "")[i-1].find("//")+1,"warning" if kind=="effect" else "error",
+        comment=self.lines(self.read(p,False) or "")[i-1].find("//",comment_start)
+        if comment>=0 and code.strip():
+            self.add(p,i,comment+1,"warning" if kind=="effect" else "error",
                      "VSIX-%s-INLINE-COMMENT" % kind.upper(),"请避免行内注释，以防游戏识别错误。",source)
         if code.count('"')%2:
             self.add(p,i,max(1,code.rfind('"')+1),"error","VSIX-%s-UNPAIRED-QUOTE"%kind.upper(),"单行内引号不成对。",source)
@@ -442,32 +469,98 @@ class Checker:
                     report(row,"error","VSIX-EFFECT-BUFF-SUBTYPE-UNEXPECTED",f"{bt} 没有 buff_sub_type。")
             elif kw=='.daze':report(row,"info","VSIX-EFFECT-DAZE-SUGGESTION","谨慎使用 daze，注意崩溃或无效风险。")
             elif kw=='.affliction_blockable_chance':report(row,"info","VSIX-EFFECT-AFFLICTION-CHANCE","不建议使用 affliction_blockable_chance。")
-    def info(self,p):
+    def info(self,p,immune_only=False):
         text=self.read(p); 
         if text is None:return
+        parts = self._path_parts(p)
+        is_hero = "heroes" in self._content_parts(parts)
+        class_info = (len(parts) == 3 and parts[0].lower() == "heroes"
+                      and parts[2].lower() == parts[1].lower() + ".info.darkest")
         current=None; mode_ids=[]
         source_lines=self.lines(text)
         for i,raw in enumerate(source_lines,1):
-            code=raw.split("//",1)[0]
-            self._lexical(p,i,code,"info")
+            legacy = inui_extensions.LEGACY_IMMUNE.match(raw) if p.name.lower().endswith(".info.darkest") else None
+            code=("immune:" + raw[legacy.end():] if legacy else raw).split("//",1)[0]
+            if immune_only and not re.match(r'^\s*immune:', code, re.I):continue
+            # An old-style directive is a comment to the native parser. Only
+            # a second // is inline; do not break a native multi-line block.
+            self._lexical(p,i,code,"info",legacy.end() if legacy else 0)
+            if legacy and "dd_immune" not in self.inui_features:
+                self.add(p,i,1,"error","INUI-FEATURE-NOT-VERIFIED",
+                         "DD_IMMUNE: 需要已确认启用的 Inui dd_immune 插件。","DDModLoader Built-in Features")
+                continue
             h=re.match(r'^\s*([\w]+:)',code)
             if h:
+                previous_header=current if legacy else None
                 current=h.group(1)
                 extension_header = current.lower()
-                is_hero = "heroes" in self._content_parts(self._path_parts(p))
                 plugin = {"immune:": "dd_immune", "level_cap:": "hero_level_cap"}.get(extension_header)
                 if plugin and plugin in self.inui_features and p.name.lower().endswith(".info.darkest") and (is_hero or extension_header == "immune:"):
+                    if is_hero and not class_info:
+                        self.add(p,i,1,"error","INUI-INFO-PATH",f"英雄的 {extension_header} 只在 heroes/<职业>/<职业>.info.darkest 内识别。","DDModLoader Built-in Features")
+                        current = previous_header
+                        continue
+                    if not is_hero and p.name.lower() != p.parent.name.lower() + ".info.darkest":
+                        self.add(p,i,1,"error","INUI-INFO-PATH","怪物 immune: 的文件名须与最内层职业目录名一致。","DDModLoader Built-in Features")
+                        current = previous_header
+                        continue
                     error = inui_extensions.check_info(extension_header, code[h.end():], is_hero)
                     if error:
                         self.add(p,i,1,"error","INUI-INFO-INVALID",error,"DDModLoader Built-in Features")
-                    current = None
+                    current = previous_header
                     continue
+                # Only the two aura keys are a hero extension. Other native fields keep
+                # their own validation, including standalone .ignore_hp_scale lines.
+                aura = (current == "battle_modifier:" and is_hero and
+                        any(m.group() in inui_extensions.AURA_FIELDS for m in self._keywords(code)))
+                if is_hero and (current == "level_up_buff:" or aura):
+                    feature = "hero_aura" if aura else "level_up_buff"
+                    tail = code[h.end():]
+                    native = False
+                    if aura:
+                        # Separate the aura tokens without changing the positions of native
+                        # fields; the ordinary parser still validates their arguments.
+                        keywords = self._keywords(code)
+                        fields = []
+                        for j, key in enumerate(keywords):
+                            if key.group() in inui_extensions.AURA_FIELDS:
+                                end = keywords[j+1].start() if j+1 < len(keywords) else len(code)
+                                fields.append(code[key.start():end])
+                            elif key.group() in self.contexts.get(current, []):
+                                native = True
+                        if native:
+                            tail = " ".join(fields)
+                    if feature not in self.inui_features:
+                        diagnostic = "VSIX-INFO-INVALID-KEYWORD" if aura else "VSIX-INFO-UNKNOWN-HEADER"
+                        self.add(p,i,1,"error",diagnostic,
+                                 f"英雄的 {current} 需要已确认启用的 Inui {feature} 插件。",
+                                 "DDModLoader Built-in Features")
+                    elif not class_info:
+                        self.add(p,i,1,"error","INUI-INFO-PATH",
+                                 f"{feature} 只在 heroes/<职业>/<职业>.info.darkest 内识别。",
+                                 "DDModLoader Built-in Features")
+                    else:
+                        ids, error = inui_extensions.hero_buffs(current, tail, self.inui_sources)
+                        if error:
+                            self.add(p,i,1,"error","INUI-INFO-INVALID",error,"DDModLoader Built-in Features")
+                        else:
+                            self.refs(p,ids,"buff",i,1,current)
+                    if not native:
+                        current = None
+                        continue
                 if current not in self.headers:self.add(p,i,1,"error","VSIX-INFO-UNKNOWN-HEADER",f"未知 Header：{current}","VSIX/Error/InfoBaseErrorTagger.cs");continue
             if not code.strip():continue
             for m in self._keywords(code):
                 kw=m.group(); before=code[:m.start()]
                 if before.endswith(".") or (m.start() and code[m.start()-1].isdigit()):continue
                 if current is None:self.add(p,i,m.start()+1,"error","VSIX-INFO-MISSING-HEADER","关键字前没有合法 Header。","VSIX/Error/InfoBaseErrorTagger.cs");continue
+                if is_hero and current == "battle_modifier:" and kw in inui_extensions.AURA_FIELDS:
+                    if h:  # This line's plugin fields have already been checked above.
+                        continue
+                    self.add(p,i,m.start()+1,"error","INUI-INFO-INVALID",
+                             "英雄光环参数须和 battle_modifier: 写在同一行；分行时重写 Header。",
+                             "DDModLoader Built-in Features")
+                    continue
                 dynamic=kw.endswith("_effects") and not any(kw in values for values in self.contexts.values())
                 if dynamic:
                     if current not in {"skill:","combat_skill:","combat_move_skill:","riposte_skill:"}:
@@ -563,7 +656,7 @@ class Checker:
                     self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-CUSTOM-SOURCE","自定义 Buff 源会被视为 combat_end 源。","VSIX/Error/EffectErrorTagger.cs")
             if kw==".steal_buff_stat_type" and args[0] not in {"hp_dot_bleed","hp_dot_poison","hp_dot_heal","stress_dot","shuffle_dot","tag","stealth"}:
                 self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-STEAL-STAT-RISK","慎用超级真驱散，以免破坏其他机制。","VSIX/Error/EffectErrorTagger.cs")
-            if kw in {".dotSource",".buff_source_type",".steal_buff_source_type"} and self.effect_values.get(kw) and args[0] not in self.effect_values[kw]:
+            if kw in {".dotSource",".buff_source_type"} and self.effect_values.get(kw) and args[0] not in self.effect_values[kw]:
                 self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-CUSTOM-SOURCE","自定义 Buff 源会被视为 combat_end 源。","VSIX/Error/EffectErrorTagger.cs")
             if kw in {".buff_ids",".set_monster_class_ids"}:
                 if any(" " in value or "\t" in value for value in args):
@@ -659,10 +752,18 @@ class Checker:
         visit(data,"$")
     def _inui_type_effects(self, p, field, value):
         source = "DDModLoader Built-in Features"
+        if "custom_type_effects" not in self.inui_features:
+            self.add(p,1,1,"error","INUI-FEATURE-NOT-VERIFIED",f"{field} 需要已确认启用的 custom_type_effects。",source)
+            return
+        if not inui_extensions.TYPE_FIELD.fullmatch(field).group(1).strip():
+            self.add(p,1,1,"error","INUI-TYPE-EFFECT-INVALID",f"{field} 的技能类型名不能为空。",source)
+            return
         ids = [value] if isinstance(value, str) else value
         if not isinstance(ids, list) or not all(isinstance(item, str) and item.strip() for item in ids):
             self.add(p,1,1,"error","INUI-TYPE-EFFECT-INVALID",f"{field} 必须是非空 Effect ID 字符串或此类字符串数组。",source)
             return
+        if not ids:
+            self.add(p,1,1,"warning","INUI-TYPE-EFFECT-EMPTY",f"{field} 未列出任何追加 Effect。",source)
         for effect_id in dict.fromkeys(ids):
             if effect_id not in self.effect_ids:
                 self.add(p,1,1,"error","KB-REF-EFFECT-NOT-FOUND",f"{field} 引用的 Effect ID '{effect_id}' 未找到定义。",source)
@@ -677,14 +778,14 @@ class Checker:
             except json.JSONDecodeError as e:self.add(p,e.lineno,e.colno,"error","TRINKET-INVALID-JSON",str(e),"Mechanics/47-饰品条目定义与装备Buff.md");return
             entries=d.get("entries") if isinstance(d,dict) else None
             if not isinstance(entries,list):self.add(p,1,1,"error","TRINKET-MISSING-ENTRIES","饰品文件顶层必须包含 entries 数组。","Mechanics/47-饰品条目定义与装备Buff.md");return
+            for path, valid in inui_extensions.plugin_field_locations(d, 'entries'):
+                if not valid:
+                    self.add(p,1,1,"error","INUI-TRINKET-STRUCTURE",f"{path}：饰品只支持直接写在 entries 数组条目上的技能类型追加效果。","DDModLoader Built-in Features")
             for i,e in enumerate(entries):
                 if not isinstance(e,dict):self.add(p,1,1,"error","TRINKET-ENTRY-NOT-OBJECT",f"entries[{i}] 必须是对象。","Mechanics/47-饰品条目定义与装备Buff.md");continue
                 for field, value in e.items():
                     if inui_extensions.TYPE_FIELD.fullmatch(field):
-                        if "custom_type_effects" in self.inui_features:
-                            self._inui_type_effects(p, field, value)
-                        else:
-                            self.add(p,1,1,"warning","INUI-FEATURE-NOT-VERIFIED",f"{field} 需要已生效的 custom_type_effects。","DDModLoader Built-in Features")
+                        self._inui_type_effects(p, field, value)
                 tid=e.get("id")
                 if not isinstance(tid,str) or not tid:self.add(p,1,1,"error","TRINKET-ID-MISSING",f"entries[{i}] 缺少非空 id。","Mechanics/47-饰品条目定义与装备Buff.md")
                 buffs=e.get("buffs",[])
@@ -735,17 +836,69 @@ class Checker:
                 break
         if stem!=subclass:
             self.add(p,1,1,"error","KB-MONSTER-FILENAME-MISMATCH",f"怪物文件名前缀必须与小类目录完全一致（包括大小写，允许大写）：期望 {subclass}，实际 {stem}。","Mechanics/24-Mod识别与职业Mod目录结构.md")
-    def buffs(self,p):
+    def _inui_buff_fields(self, p, idx, buff, scope):
+        source = "DDModLoader Built-in Features"
+        seen = set()
+        for field, value in buff.items():
+            if field in self.buff_fields:
+                continue
+            if field == "buff_icon":
+                plugin, expected = "buff_icon", str
+            elif field in {"immune_kill", "immune_control", "immune_capture"}:
+                plugin, expected = "dd_immune", bool
+            elif inui_extensions.TYPE_FIELD.fullmatch(field):
+                plugin, expected = "custom_type_effects", None
+            else:
+                continue
+            seen.add(field)
+            prefix = f"buffs[{idx}].{field}"
+            if plugin not in self.inui_features:
+                self.add(p,1,1,"error","INUI-FEATURE-NOT-VERIFIED",f"{prefix} 需要已确认启用的 {plugin}。",source)
+            elif plugin not in scope:
+                self.add(p,1,1,"error","INUI-BUFF-PATH",f"{prefix} 不在 {plugin} 的 *.buffs.json 扫描范围内。",source)
+            elif expected is None:
+                self._inui_type_effects(p, field, value)
+            elif not isinstance(value, expected):
+                label = "String" if expected is str else "Boolean"
+                self.add(p,1,1,"error","BUFF-INVALID_VALUE_TYPE",f"{prefix} 必须是 {label}。",source)
+        if seen and not (isinstance(buff.get("id"), str) and buff["id"].strip()):
+            self.add(p,1,1,"error","INUI-BUFF-ID",f"buffs[{idx}] 扩展配置需要非空字符串 id。",source)
+        return seen
+
+    def buffs(self,p,extension_only=False):
         text=self.read(p); 
         if text is None:return
+        scope = self._plugin_buff_scope(p)
         try:d=self._load_mod_json(p,text)
-        except json.JSONDecodeError as e:self.add(p,e.lineno,e.colno,"error","BUFF-INVALID_JSON",str(e),"tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core");return
+        except json.JSONDecodeError as e:
+            if extension_only and not re.search(r'"(?:buff_icon|immune_(?:kill|control|capture)|[^"\r\n]*_type_additional_effect(?:_ids|s))"\s*:',text):
+                return False
+            self.add(p,e.lineno,e.colno,"error","BUFF-INVALID_JSON",str(e),"tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
+            return True
+        items = d.get("buffs") if isinstance(d, dict) else None
+        has_extension = False
+        for path, valid in inui_extensions.plugin_field_locations(d, 'buffs'):
+            has_extension = True
+            if not valid and isinstance(items, list):
+                self.add(p,1,1,"error","INUI-BUFF-STRUCTURE",f"{path}：扩展字段必须直接写在 buffs 数组的 Buff 对象上。","DDModLoader Built-in Features")
+        if extension_only:
+            if not has_extension:return False
+            if not isinstance(items, list):
+                self.add(p,1,1,"error","BUFF-MISSING-BUFFS","扩展配置也须在根对象的 buffs 数组中。","DDModLoader Built-in Features")
+                return True
+            for idx,b in enumerate(items):
+                if not isinstance(b,dict):
+                    self.add(p,1,1,"error","BUFF-ITEM-NOT-OBJECT",f"buffs[{idx}] 必须是对象。","DDModLoader Built-in Features")
+                else:
+                    self._inui_buff_fields(p,idx,b,scope)
+            return True
         if not isinstance(d,dict) or not isinstance(d.get("buffs"),list):
             self.add(p,1,1,"error","BUFF-MISSING-BUFFS","根对象必须包含 buffs 数组。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
             return
         self.add(p,1,1,"info","KB-COVERAGE-BUFF-PARTIAL","Python 已检查 Buff 字段类型、主副类型、rule_type 与基础结构；完整 Rule 联动/特殊 ID 语义请另运行内置 C# 入口。","tools/local_mod_syntax_checker/README.md")
         for idx,b in enumerate(d.get("buffs",[]) if isinstance(d,dict) else []):
             if not isinstance(b,dict):self.add(p,1,1,"error","BUFF-ITEM-NOT-OBJECT",f"buffs[{idx}] 必须是对象。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core");continue
+            extensions = self._inui_buff_fields(p,idx,b,scope)
             for k in ("id","stat_type","stat_sub_type","amount","rule_type","is_false_rule","rule_data"):
                 if k not in b:self.add(p,1,1,"error","BUFF-MISSING-REQUIRED-FIELD",f"buffs[{idx}] 缺少 {k}。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
             def report(code,message,severity="error"):
@@ -756,16 +909,17 @@ class Checker:
                     "Object":lambda value:isinstance(value,dict),
                     "StringArray":lambda value:isinstance(value,list) and all(isinstance(item,str) for item in value)}
             for field,value in b.items():
+                if field in extensions:continue
                 expected=self.buff_fields.get(field)
-                if expected is None and field == "buff_icon" and "buff_icon" in self.inui_features:
-                    expected = "String"
-                if expected is None and field in {"immune_kill", "immune_control", "immune_capture"} and "dd_immune" in self.inui_features:
-                    expected = "Boolean"
-                if expected is None and inui_extensions.TYPE_FIELD.fullmatch(field) and "custom_type_effects" in self.inui_features:
-                    self._inui_type_effects(p, field, value)
-                    continue
                 if expected is None:report("BUFF-UNKNOWN_FIELD",f"未知字段 {field}。","warning")
                 elif not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"{field} 必须是 {expected}。")
+                elif expected == "StringArray" and field.endswith("additional_effect_ids"):
+                    # Empty lists need a design assertion, not a universal syntax error.
+                    self.refs(p, dict.fromkeys(value), "effect", 1, 1, f"buffs[{idx}] {b.get('id')}.{field}")
+                elif field == "clear_buffs_on_rule_active" and expected == "StringArray":
+                    for bid in dict.fromkeys(value):
+                        if bid and bid not in self.buff_ids:
+                            report("KB-CLEAR-ID-UNRESOLVED", f"{field} 的 '{bid}' 不在本次定义范围；核对外部依赖或兼容性清理。", "warning")
             rule_data=b.get("rule_data")
             if isinstance(rule_data,dict):
                 for field,value in rule_data.items():
@@ -774,14 +928,25 @@ class Checker:
                     elif not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"rule_data.{field} 必须是 {expected}。")
             stat=b.get("stat_type"); subtype=b.get("stat_sub_type")
             if isinstance(stat,str):
+                # Official full JSON has extra spellings absent from the shorthand grammar.
+                extra = self.update_rules["buff_json_optional_subtypes"].get(stat)
                 if stat not in self.effect_values.get(".buff_type",set()):report("BUFF-UNKNOWN_STAT_TYPE",f"未知 stat_type {stat}。")
                 if isinstance(subtype,str):
                     if stat in self.buff_required_subtypes and not subtype.strip():report("BUFF-MISSING_STAT_SUB_TYPE_VALUE",f"{stat} 要求非空 stat_sub_type。")
+                    elif extra and subtype:
+                        if subtype not in extra:
+                            report("BUFF-INVALID_STAT_SUB_TYPE", f"{stat} 的已知副类型为 {', '.join(extra)}，或留空。")
                     elif subtype and stat in self.buff_subtypes and subtype not in self.buff_subtypes[stat]:report("BUFF-INVALID_STAT_SUB_TYPE",f"{subtype} 不属于 {stat}。")
                     elif subtype and stat not in self.buff_subtypes and stat not in self.buff_free_subtypes:report("BUFF-UNEXPECTED_STAT_SUB_TYPE",f"{stat} 不接受 stat_sub_type。")
             if isinstance(b.get("rule_type"),str) and b["rule_type"] not in self.buff_rules:report("BUFF-INVALID_RULE_TYPE",f"未知 rule_type {b['rule_type']}。")
             if isinstance(b.get("rule_data"),dict) and not any(k in b["rule_data"] for k in ("float","string")):self.add(p,1,1,"error","BUFF-RULE-DATA-EMPTY","rule_data 必须包含 float 或 string。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
-            if b.get("rule_type")=="always" and b.get("is_false_rule") is True:self.add(p,1,1,"warning","BUFF-INVERTED-ALWAYS","always + is_false_rule=true 会使 Buff 始终无效。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
+            rule=b.get("rule_type")
+            tooltip_only=isinstance(b.get("description_tooltip_id"),str) and b.get("remove_if_not_active") is False
+            ignores_rule=str(b.get("id", "")).startswith(("ATTACKS_ANY_LAUNCH_RANK", "ATTACKS_ANY_TARGET_RANK"))
+            if isinstance(rule_data,dict) and not (tooltip_only or ignores_rule):
+                if rule=="monster_type_count_min" and type(rule_data.get("float")) in (int,float) and rule_data["float"]==0:
+                    report("BUFF-INVALID_RULE_FLOAT_VALUE", "monster_type_count_min 数量 0 正反均不成立；检查场上没有该类型时用数量 1 并取反。")
+            if rule=="always" and b.get("is_false_rule") is True and not (tooltip_only or ignores_rule):self.add(p,1,1,"warning","BUFF-INVERTED-ALWAYS","always + is_false_rule=true 会使 Buff 始终无效。","tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core")
     def localization(self,p):
         try:root=ET.parse(p).getroot()
         except ET.ParseError as e:self.add(p,e.position[0],e.position[1],"error","LOC-XML-MALFORMED",str(e),"Mechanics/16-loc与loc2本地化覆盖优先级.md");return
@@ -813,7 +978,7 @@ class Checker:
             conversions.append(conversion)
         return sorted(conversions)
     def project(self,p):
-        if "error" in p.parent.name.lower():self.add(p,1,1,"error","KB-MOD-ROOT-ERROR-FRAGMENT","Mod 根目录名称包含 error，可能导致游戏无法识别。","Mechanics/24-Mod识别与职业Mod目录结构.md")
+        if "error" in p.parent.name.lower():self.add(p,1,1,"error","KB-MOD-ROOT-ERROR-FRAGMENT","Mod 根目录名含 error，已有编译／上传失败案例（含 Terror）。请改名并同步 ModDataPath；不据此判定所有已编译包都无法加载。","Mechanics/24-Mod识别与职业Mod目录结构.md")
         try:r=ET.parse(p).getroot()
         except ET.ParseError as e:self.add(p,e.position[0],e.position[1],"error","PROJECT-XML-MALFORMED",str(e),"Mechanics/24-Mod识别与职业Mod目录结构.md");return
         # PublishedFileId 由首次工坊发布回写；自用或尚未发布的 Mod 可省略或留空。

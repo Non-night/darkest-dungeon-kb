@@ -8,34 +8,32 @@ damage_received_percent
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- 该类型没有副类型；JSON 中字段仍必须存在，并写为空字符串 `""`。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- `""`（空字符串）。
 # 语义
-- 目标所受直伤的独立百分比乘区；正值为易伤，负值为硬减伤。
+- 修正持有者实际承受的伤害。正值易伤，负值硬减；与防御分开。可影响直伤、真伤、反伤、流血腐蚀和已确认的地图伤害。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`28`。
 - `amount` 正值：减益；负值：增益；零值：增益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type damage_received_percent` 与 buffs.json 的 `"stat_type":"damage_received_percent"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
+- Build 28385：已在死门时，陷阱、饥饿和徒手破障碍的伤害被压到 0，不会因此致死；不包括死门心衰等直接死亡。整合版 D51 的地图旧说法不适用于这三项。
+- 做弱／强魔免时，用同一持有者的常驻 −M 和条件取反 +M 两条本属性相抵，副类型留空，不是 `combat_stat_multiply` 的副类型。Rule 的有效判定范围、清理及易伤干扰见[专题 71](../../Mechanics/71-魔免写法与DOT负向边界.md)。
 - 对受此乘区修正的战斗伤害，英雄和怪物的最终伤害均以 0 为下限。合计所受伤害修正达到或低于 -100% 时，伤害压至 0；超额硬减不会回血。怪物侧的旧回血观察已由知识库编写者于 2026-10-08 更正，具体修复版本未知。详见：[战斗外伤害与硬减](../../Mechanics/58-战斗外伤害与硬减.md)。
 - 直伤公式最后乘以 `(1 + 目标 damage_received_percent)`。该乘区在 AWR 后计算，因此 AWR 中给攻击目标施加临时易伤可以干涉本次直伤。
 - 普通攻击、伤害或暴击 Buff 在 AWR 才施加时通常无法回头修改选定目标时已经完成的本次面板计算。详见：[伤害公式与 AWR 易伤](../../Mechanics/32-伤害公式与AWR易伤.md)。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
 - 将超额硬减当作治疗，或将完全硬减推广到所有致死路径。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
 # 代码案例
-```json
-{"stat_type":"damage_received_percent","stat_sub_type":"","amount":0.1}
-```
+原版／DLC `shared/buffs/base.buffs.json:255`，`LeperDMGVuln`，只摘录属性字段。
 
+```json
+{"stat_type":"damage_received_percent","stat_sub_type":"","amount":0.25}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A51:E51。专题 27、32、58、59、71、72。

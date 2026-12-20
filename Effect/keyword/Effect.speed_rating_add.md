@@ -8,25 +8,25 @@
 # 分类
 Buff/战斗属性
 # 参数类型
-当前资料未限定完整值域；查阅参数说明和已收录案例
+一个数值
 # 参数约束
 - 参数为单个数值；作为简写 Buff 使用时，应与 `.combat_stat_buff 1` 或其他已确认可建立 combat stat 简写 Buff 的字段配套。
 # 固定值 / 参数候选
-- 无固定候选表；按下方参数说明填写。
+- 一个数值
 # 语义
 - `.speed_rating_add <number>`：生成主类型为 `combat_stat_add`、副类型为 `speed_rating`、`amount` 等于所填参数的简写 Buff。
 - 文件值 `1` 对应游戏内固定增加 1 点速度。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
 - 由该 Effect 简写形式生成的 Buff ID 为空字符串。
 - 该 Buff 属于 `combat_stat_*` 系，参与先加后乘：先结算 `combat_stat_add` 固定值，再基于加算结果结算 `combat_stat_multiply`。
 # 常见错误
 - 把 `.speed_rating_add 1` 解释成速度提高 100%。
 - 忽略 Effect 简写 Buff 的 ID 为空，进而在 ID 定向驱散中误用空字符串。
+- 原样保留的旧字段 `.debuffenemy` 不在现行 Effect 字段表中。仅参照 `.speed_rating_add`，不要整行照用。
 # 代码案例
+- 原样保留的旧字段 `.debuffenemy` 不在现行 Effect 字段表中。仅参照 `.speed_rating_add`，不要整行照用。
 - 游戏本体：`DarkestDungeon\effects\base.effects.darkest:224`
 ```darkest
 effect: .name "Slow" .target "target" .curio_result_type "negative" .chance 100% .debuffenemy 1 .speed_rating_add -10	.on_hit true .on_miss false
@@ -41,6 +41,8 @@ effect: .name "beast_debuff_2" .target "performer" .chance 100% .combat_stat_buf
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A54:D61
+- Oni 校对版 Effects!A46
+- 专题 14 战斗属性简写与加算、乘算顺序。
+- 配置定位：`effects/base.effects.darkest:215`。
+- 相关专题：[14-Effect数值参数与简写Buff](../../Mechanics/14-Effect数值参数与简写Buff.md)

@@ -1,12 +1,12 @@
 # Build 28385 检查器适配账本
 
-维护日期：2026-11-08。当前用户授权修复知识库内置检查器；不修改外部插件、独立 Buff 检查器、游戏或 Mod。
+维护日期：2026-11-08。本页记录知识库内置检查器的原版规则，第三方扩展另见[独立专题](../../Mechanics/102-Inui-DD-Mod-Loader第三方扩展.md)。
 
 ## 证据与范围
 
-- 新版语法证据：`Review/2026-11-05-Modding-Update/vs_plugin_update_inventory.json` 的全部78项；`Sources/modding_update_20261105_remaining.json`；同目录 `source.md` 和 `translation_blocks.json`。这些是已采纳的社区资料/新版功能说明，不等同于本次实机测试。
+- 新版语法见[专题 96](../../Mechanics/96-新版Modding更新Buff技能地牢饰品怪癖.md)。下表和 `test_update_rules.py` 分列 78 项检查对象。这些是已采纳的社区资料/新版功能说明，不等同于本次实机测试。
 - Header 语法：`RAG/info_fields.jsonl` 的 `battle_modifier:|.ignore_hp_scale` 与 `combat_skill:|.ai_valid/.counts_towards_skill_limit/.skill_visible/.force_selection`。仅在对应 Header 放行，不扩展到所有技能 Header。
-- Buff 附魔数组：上述来源的 blocks 52–62；新饰品 Trigger：block 118；`specific_recruit`：block 95；怪癖新时间单位依原说明为 `combat_end` / `quest_end`，不得替换为 `quest_complete` 等猜测值。
+- Buff 附魔数组：更新说明第 52–62 段；新饰品 Trigger：第 118 段；`specific_recruit`：第 95 段；怪癖新时间单位依原说明为 `combat_end` / `quest_end`，不得替换为 `quest_complete` 等猜测值。
 - 既有结构参考：原版 `DarkestDungeon\raid\camping\default.camping_skills.json` 的 `skills[].effects[]`；原版 `DarkestDungeon\campaign\town_events\base.town_events.events.json` 的 `events[].data[]`；官方 DLC `DarkestDungeon\dlc\580100_crimson_court\features\crimson_court\trinkets\crimson_court.entries.trinkets.json` 的 AdditionalEffects 字符串数组；原版 `DarkestDungeon\shared\quirk\quirk_library.json` 的 `quirks[]`。只读核对，没有修改这些文件。
 
 ## 逐类覆盖

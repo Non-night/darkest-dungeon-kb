@@ -12,23 +12,26 @@
 # 参数约束
 - 参数为战利品表 ID 字符串；原文写法为 `.gain_loot "example_loot_table_id"`，不是物品 ID 或装备饰品 ID。
 # 固定值 / 参数候选
-- 无固定候选表；按下方参数说明填写。
+- 单个字符串（战利品表 ID；文档示例带引号）
 # 语义
-- 战斗中触发时，从所指定的 loot table 掷取战后战利品。
-- 战斗外不会触发；不要将本字段解释为立即向背包发放物品。
+- 战斗中或战斗成功结束时可从指定表抽取战利品，计入本场战后结算。
+- 战斗中抽取的战利品不是即时入包；普通战斗外调用不触发。
 # 作用范围
 - Effect 参数，目标仍按调用方与 `.target` 共同确定；文档未指定额外强制目标类型。
-- 只在战斗内触发；其产出属于战后战利品。
+- 战斗完成时的结算与已经脱战后的普通调用要区分。
 # 引擎行为（重要）
-- 本字段依据新版功能文档采纳；旧离线案例快照不含本字段，本次未重新扫描游戏或 Mod，也未伪造配置实例。
-- 文档未说明撤退／战败时是否保留、重复触发／AOE 次数、与战后面板容量和其他战利品修正的关系；不补造。
+- 水月实测的胜利入口是饰品 Trigger `battle_finished_successfully_additional_effects` 或 Buff 附魔 `battle_finished_successfully_additional_effect_ids` 之一，具体入口未确认。
+- 逍逍客实测：英雄侧三种死亡附魔（`was_killed_additional_effect_ids`、`was_killed_all_heroes_additional_effect_ids`、`was_killed_all_monsters_additional_effect_ids`）直接调用 `.gain_loot` 均未见对应掉落。
+- 文档未说明撤退／战败时是否保留、重复触发／AOE 次数、与战后面板容量和其他战利品修正的关系。
 # 常见错误
 - 用物品 ID 代替战利品表 ID。
-- 在战斗外使用并期待发放，或当作即时入包功能。
+- 把战斗完成时的成功案例当作脱战后也能直接发物品的依据。
 # 代码案例
-- 文档仅提供字段片段，未提供完整 Effect；旧离线案例快照不含本字段，本次未重新扫描外部安装源。参见参数约束中的原文片段，不将其冒称为完整可运行代码。
+- 本页仅给字段用法，不含完整的 `effect:` 定义实例。
 
 # 来源与可信度
-- 新版《Darkest Dungeon Modding Update | Feature List》；Sources/modding_update_20261105_effects.json 内含原文及段落定位；当前用户于2026-11-05明确要求入库，文档优先；无本轮实机测试。
+- 整合版 Effects!A240:D240
+- 战斗成功结束时的结算：水月实测，知识库编写者于 2026-12-16 转述并限定入口范围。英雄侧死亡附魔：逍逍客实测，试过 `.target performer` 和 `.target target`，见聊天记录 16:04:49–16:09:27。两次测试的游戏 Build 均未核实。
+- 新版《Darkest Dungeon Modding Update | Feature List》 内含原文及段落定位；知识库编写者于2026-11-05明确要求入库，文档优先。
 - 原文 B019–B020。
-- 可信度原则：当前未找到可直接引用的原版或已安装 Mod 实例，但该行为来自已收录专项资料，可按词条中的明确结论使用；不得自行扩展未说明的边界。
+- 相关专题：[96-新版Modding更新Buff技能地牢饰品怪癖](../../Mechanics/96-新版Modding更新Buff技能地牢饰品怪癖.md)、[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[45-Loot表结构、权重与筛选条件](../../Mechanics/45-Loot表结构、权重与筛选条件.md)

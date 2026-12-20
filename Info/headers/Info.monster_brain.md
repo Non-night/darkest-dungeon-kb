@@ -14,7 +14,7 @@
 
 | 字段 | 参数形式 | 对象限制 | 含义/边界 | 证据 |
 |---|---|---|---|---|
-| `.id` | 后跟最多64字符；字符串参数至多 1 个；每个至多 64 字符 | 怪物特有。 | 引用怪物 AI 定义中的 `id`。相关定义位于 `raid\ai\*.monster_brains.json` 的顶层 `monster_brains` 数组中；原版 `raid\ai\base.monster_brains.json` 明确定义了 `id` 为 `default` 的 AI。对于 Size 0 中间单位，该 Header 只有补全怪物定义的意义，因为 Size 0 不受 AI 干涉。至于普通怪物的具体 AI 决策规则，应继续读取被引用的 monster brain 条目，不能只根据 ID 猜测。 | 静态合法字段表、游戏本体/官方 DLC 实例 |
+| `.id` | 一个字符串，最多 64 字符 | 怪物特有。 | 引用怪物 AI 定义中的 `id`。相关定义位于 `raid\ai\*.monster_brains.json` 的顶层 `monster_brains` 数组中；原版 `raid\ai\base.monster_brains.json` 明确定义了 `id` 为 `default` 的 AI。对于 Size 0 中间单位，该 Header 只有补全怪物定义的意义，因为 Size 0 不受 AI 干涉。至于普通怪物的具体 AI 决策规则，应继续读取被引用的 monster brain 条目，不能只根据 ID 猜测。 | 静态字段表、游戏本体/官方 DLC 实例 |
 
 ## 官方实例
 
@@ -27,6 +27,6 @@ monster_brain: .id brigand_sapper_D
 ## 使用边界
 
 - 字段被静态合法值表收录，只证明它是已知可写字段，不自动证明所有调用环境均有效。
-- 表中写“尚未确认”的行为不得补造成确定结论。
+- 表中写“尚未确认”的行为仍需单独核实。
 - 布尔字段分别按 `true` 与 `false` 理解，不使用“1 or 0：效果”式含混描述。
 - 百分号数字按百分之一解释，例如 `50%` 等于 `0.5`。

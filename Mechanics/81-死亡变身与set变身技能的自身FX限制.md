@@ -9,7 +9,9 @@
 
 触发死亡变身或使用 `.set_monster_class_id` 变身的技能，不能给**自身**配置 `.fx`。当目标也是自身时，`.targfx` 等目标 FX 同样属于自身 FX，不能用来绕过限制；目标为其他单位时，目标 FX 不属于该自身限制。
 
-这里的 `.fx` 和 `.targfx` 是技能 Art 的 `skill:` 等 Header 字段，不是 Effect 定义字段；应在对应的 `*.art.darkest` 技能行核对。原版怪物 Art 中可见 `skill: .id "whip_single" .anim "attack_melee" .fx "whip_single"` 这类字段位置实例，但不能把该普通技能例子当作变身技能可用自身 FX 的证据。变身 Effect 与技能 Art 应按同一技能 ID 的引用链分别核对，不把两类字段写在同一条 `effect:` 行。纯净环境未必稳定复现，内存压力较高时可能崩溃；不能把“未复现”当作安全证明。
+这里的 `.fx` 和 `.targfx` 是技能 Art 的 `skill:` 等 Header 字段，不是 Effect 定义字段；应在对应的 `*.art.darkest` 技能行核对。原版怪物 Art 中可见 `skill: .id "whip_single" .anim "attack_melee" .fx "whip_single"` 这类字段位置实例，但不能把该普通技能例子当作变身技能可用自身 FX 的证据。变身 Effect 与技能 Art 应按同一技能 ID 的引用链分别核对，不把两类字段写在同一条 `effect:` 行。第 65 条 P1221–1222/X1432–1434 记录：纯净环境未必复现，内存压力较高时可能崩溃；这是变身技能的自身 FX 限制，不是要求移除动作动画。
+
+传送之前先以 AWR 给自身 set 变身也属于此类技能，例如[死亡大师的回溯](82-单房间副本传送与原地重返战斗.md)。传送使 AD 断链是另一项风险。
 
 ## 未知边界
 

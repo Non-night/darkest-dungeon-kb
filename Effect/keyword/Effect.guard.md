@@ -8,7 +8,7 @@
 # 分类
 Buff/战斗属性
 # 参数类型
-数字布尔（合法值：`0`、`1`）
+数字布尔（`0`、`1`）
 # 参数约束
 - 参数使用数字布尔 `0` 或 `1`。
 - 只有参数为 `1` 时才建立守护；参数为 `0` 时等同于未填写该关键字。
@@ -19,19 +19,19 @@ Buff/战斗属性
 - `.guard 1`：建立守护。
 - `.guard 0`：不产生守护效果。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- `.guard 1` 会无视 `.chance` 限制；在命中/未命中语义有效的场合可用双 false 抑制，但在 actout、道具 Effect、spawn Effect 等场合双 false 无法抑制。
-- 详见：[Mechanics/03-chance与抗性.md](../../Mechanics/03-chance与抗性.md)
-- 知识库编写者2026-11-18确认：施加守护需要前置清除守护／被守护；未前置的具体后果不清楚，不统一断言非法、报错、整技失效或崩溃。具体清理对象、字段组合及准确时序未明确；群体守护可能需要特殊处理，流程待确认。原表技能检查仅按具名条件保留。来源：Sources/guard_preclear_requirement_20261118.json。
-- `.guard 1` 建立守护时不受 `.chance` 限制；即使 `.chance` 判定为不生效，守护仍会执行。
+- Win64 Build 28385 实测（G1）：用 `.swap_source_and_target true .guard 1` 让队友守护老兵后，老兵自身的 `has_buff` 填 `"guarded"` 无法探测该被守护状态。未测 `"guarding"` 或手写 `guarded` Buff。
+- 第 125 条：直接写 `.duration 0` 时不显示回合数，所有目标的守护在施术者本回合结束时消失。不是 `after_round` 的来源例外。
+- 施加守护前先清理已有守护／被守护关系（知识库编写者 2026-11-18）。不是要求双方一律双清。群体清理方式和各入口未清理的统一后果未知。
+- 未强制过抗时，`.guard 1` 不受 `.chance` 限制。
+- `.guard 1` 配 `after_round` 时，默认 `bsrc_guard` 源的被守护 Buff 不按整轮扣减；不另行清除时等效持续整战。改成 `bsrc_vampire` 或 `bsrc_item` 源实测会逐轮扣减。其他非默认源都能扣减是推测。无论来源，守护在脱战时解除；官方描述固定写“回合”，不能据此判断计时类型。迂回表第 292 条 P5304–5310、专题 17。
 - 若需要在技能命中/未命中语义有效的场合阻止守护，使用 `.on_hit false .on_miss false`；该写法可能产生红字报错，但通常不会造成实质性问题。
 - 在 actout、道具 Effect、spawn Effect 等 `.on_hit` / `.on_miss` 无意义的场合，双 false 或省略二者都不能阻止该守护。
-- 技能中存在 `.guard` 时，目标已有守护且此前没有清除其被守护状态，可能触发红钩防多重守护检查，使整条技能不执行；该特殊机制及虚假守护标志的双 false 限制见Mechanics/03-chance与抗性.md。即使虚假 `.guard` 配 `.chance 0%` 和双 false，已有守护目标仍可能触发检查。
-- 迂回表第98条补充：保险前提为施术者或目标任一方具有被守护或守护者状态；正向守护检查技能是否含 `.clearguarded 1`，反向守护检查是否含 `.clearguarding 1`。按原表观察，检查不校验清除目标或该 Effect 是否实际执行；虚假清理的双 false 仅在相应技能命中门有效时能阻止实际清除，`.chance 0%` 不能阻止清除。完整范围见Mechanics/03-chance与抗性.md。
-- 知识库编写者2026-11-05补充：.guard 1、.clearguarded 1、.clearguarding 1通常不受自身.chance和effect_chance制约；但对该Effect声明.force_resist_type后，可由指定类型对应施加率及effect_chance制约是否生效，目标抗性按指定类型处理。既有概率豁免结论仅限未强制过抗时。来源：Sources/guard_start_triggers_20261105.json。
+- 迂回表第 97、98 条：技能含 `.guard 1` 且施术者或受术者任一方守护他人或正被守护时，技能检查相应清除字段。施术者守护受术者看 `.clearguarded 1`，受术者守护施术者看 `.clearguarding 1`。缺相应字段时样本整技不执行但消耗回合，虚假守护也受查。
+- 检查只看字段是否存在，不看清除目标、概率或是否执行。未强制过抗时 `.chance 0%` 不能阻止清除，双 false 仅在技能命中门有效时有用。非技能入口不做这项整技检查。见 Mechanics/03-chance与抗性.md。
+- 知识库编写者2026-11-05补充：.guard 1、.clearguarded 1、.clearguarding 1通常不受自身.chance和effect_chance制约；但对该Effect声明.force_resist_type后，可由指定类型对应施加率及effect_chance制约是否生效，目标抗性按指定类型处理。既有概率豁免结论仅限未强制过抗时。
+- 未强制过抗时，`.guard 1` 会无视 `.chance` 限制；在命中/未命中语义有效的场合可用双 false 抑制，但在 actout、道具 Effect、spawn Effect 等场合双 false 无法抑制。
 # 常见错误
 - 将 `.guard 0` 当作会建立守护。
 - 认为 `.chance 0` 能阻止 `.guard 1`。
@@ -50,7 +50,9 @@ effect: .name "Snake Guard 1"  .target "target" .curio_result_type "positive" .g
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 用户补充的 `.guard` 与 `.chance` 时序/判定说明。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A96:D96
+- Oni 校对版 Effects!A77
+- 第 125 条原表对照；普通 Buff 更新。 知识库编写者 2026-12-20 实机测试（Win64 Build 28385），见 `guard_tests_20261220` G1。
+- 知识库编写者补充的 `.guard` 与 `.chance` 时序/判定说明。
+- 配置定位：`effects/base.effects.darkest:377`。
+- 相关专题：[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)、[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[15-Buff源与真驱散](../../Mechanics/15-Buff源与真驱散.md)、[03-chance与抗性](../../Mechanics/03-chance与抗性.md)

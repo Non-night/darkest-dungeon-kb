@@ -8,26 +8,21 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
 - 参数必须为 `true` 或 `false`；只在攻击技能及其同步触发 Effect 的暴击概率修正中有意义。
 # 固定值 / 参数候选
 - `false`
 - `true`
 # 语义
-- `true`：本次攻击暴击时，当前 Effect 的 `.chance` 不增加暴击概率加成。
-- `false` 或省略：暴击时当前 Effect 的 `.chance` 增加全局规则规定的值，默认 `20%`。
+- `true`：不对本次 Effect 的概率骰点应用暴击修正。
+- `false` 或省略：暴击时将 `effect_crit_roll_mod` 加到骰点。默认 `-0.2`，通常等效于成功门槛提高 20 个百分点。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 详见：[Mechanics/03-chance与抗性.md](../../Mechanics/03-chance与抗性.md)
-- 默认 `20%` 可被全局规则修改。
-- DOT 在暴击时还有额外效果；具体内容及是否受本字段控制尚未确认。
+- Win64 Build 28385：此项修正骰点。燃烧暴击先将基础层数乘 1.5 并向上取整，再应用两侧层数修正。此开关是否还控制燃烧量，未见对应对照。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 用它禁止攻击暴击。它只明确控制暴击对 Effect 掷骰的修正。
 # 代码案例
 - 游戏本体：`DarkestDungeon\effects\base.effects.darkest:208`
 ```darkest
@@ -43,6 +38,8 @@ effect: .name "Crimson Curse Weak" .target "target" .curio_result_type "negative
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A155:D155
+- Oni 校对版 Effects!A136
+- Win64 Build 28385 骰点与燃烧量核验，分别见专题 03、17。
+- 配置定位：`effects/base.effects.darkest:208`。
+- 相关专题：[03-chance与抗性](../../Mechanics/03-chance与抗性.md)、[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)、[51-Effect概率骰子共享与隔离](../../Mechanics/51-Effect概率骰子共享与隔离.md)

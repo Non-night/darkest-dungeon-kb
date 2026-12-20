@@ -7,9 +7,17 @@
 
 ## 已确认结论
 
-这些 Rule 都是**进攻型（施术）Rule**：带 Rule 的 Buff 位于施术者身上，Rule 在被修饰的技能或 Effect 处理时检查受术者／目标上下文；它们不是贴在受术者身上、持续读取受术者状态的防御向 Rule。对 `actorStatus` 而言，`rule_data.string` 是要在受术者身上查找的状态。目标上下文必须按被修饰的属性区分：技能层百分比加伤、穿甲等读取当前技能目标；腐蚀概率等依靠具体 Effect 结算的属性读取该 Effect 的最终目标。群体目标按每个最终目标分别判定，不能把两种目标上下文混写。`monsterType`、`monsterSize`、`actor_base_class` 同属目标型 Rule，但各自的目标类型和取值仍须按对应词条核对；`meleeonly`、`rangedonly`、`skill` 则检查当前技能元数据，不是受术者状态。
+`actorStatus`、`monsterType`、`monsterSize`、`actor_base_class` 都是**检查受术者的进攻型 Rule**。Buff 放在施术者身上。以 `actorStatus` 为例，`rule_data.string` 是要在目标身上检查的状态：
 
-`actorStatus`、`monsterType`、`monsterSize`、`actor_base_class` 不必依附于技能固有目标：适配的进攻向属性在非技能调用的 Effect 中也可受它们修饰，按该次调用和 Effect 实际目标判定。这是四种 Rule 的一般适用性，不表示任意 `stat_type` 都能在非技能调用中生效，也不保证任意配置均无干扰；技能层与 Effect 层的目标解析仍须分开，防御向 Buff 仍不能使用这四种 Rule。证据：迂回表第62条 P1204/X1411；当前用户于2026-11-03确认，非本轮新增实机测试。
+- 修饰技能层加伤、穿甲时查当前技能目标；修饰腐蚀施加率时查该 Effect 的最终目标。群体调用逐目标判断。
+- 非技能来源的 Effect 也可让这四种 Rule 修饰适用的进攻属性。具体读取的怪物类型、体型或职业见对应字段页。四者均不用于防御向 Buff。
+- `meleeonly`、`rangedonly` 判断施术者自己的技能类型，同样不用于防御向 Buff。`skill` 则按技能 ID 判断，受术者也可能成立，见[专题 72](72-skill-rule时效与全场范围.md)。
+
+依据：迂回表第 51 条及第 62 条 P1204/X1411，知识库编写者 2026-11-03 确认，历史测试未注明构建号。
+
+`actor_base_class` 是检查目标的进攻向 Rule。若 `rule_data.string` 填的是 Buff 持有者的职业 ID 或怪物大类 ID，且 Effect 的最终目标正是持有者本人，Rule 不生效。换成另一个同职业或同大类单位时，按该单位重新判定；同 ID 不等于同一个单位。见[自身匹配例子](78-actor_base_class目标判定.md#限制)。
+
+以下两个独立例子假定施术者已获得相应 Buff，只摘录 Buff 对象、英雄 Info 的技能行或技能引用的 Effect 行，不是可单独运行的 Mod。共用的 `actorStatus` 条件片段如下（只展示 Rule，完整 Buff 另列）。`stunned` 指受术者处于眩晕，不是职业 ID：
 
 ```json
 {
@@ -41,7 +49,7 @@
 该 Buff 已经位于施术者身上时，技能的 `.target 1234` 提供被检查的技能目标：
 
 ```darkest
-combat_skill: .id "KB_attack" .level 0 .type "melee" .atk 100% .dmg 3 5 .crit 5% .launch 4321 .target 1234
+combat_skill: .id "KB_attack" .level 0 .type "melee" .atk 100% .dmg 0% .crit 5% .launch 4321 .target 1234
 ```
 
 目标眩晕时，该技能层穿甲 Buff 才干涉这次技能；目标没有眩晕时，该 Rule 不成立。
@@ -65,10 +73,10 @@ combat_skill: .id "KB_attack" .level 0 .type "melee" .atk 100% .dmg 3 5 .crit 5%
 }
 ```
 
-该 Buff 已经位于施术者身上时，下面的 Effect 以自身最终目标进行 `actorStatus` 判定：
+例如在攻击技能的 `.effect` 列表中引用 `"KB_poison"`。命中时，这条 Effect 对其最终目标判断 `actorStatus`，目标眩晕才加 50 个百分点的腐蚀施加率：
 
 ```darkest
-effect: .name "KB_poison" .target "target" .chance 100% .poison 3 .duration 3 .on_hit true .on_miss false
+effect: .name "KB_poison" .target "target" .chance 100% .dotPoison 3 .duration 3 .on_hit true .on_miss false
 ```
 
 因此不能因为这两个 Buff 都由施术者持有，就把腐蚀概率的判定对象改写成技能 Header 的目标集合；必须读取实际执行该腐蚀 Effect 的最终目标。
@@ -81,7 +89,7 @@ effect: .name "KB_poison" .target "target" .chance 100% .poison 3 .duration 3 .o
 
 这里使用“对应 Rule 有效判定期间”，不能简化为“仅在实际释放技能之后”：知识库已确认 `meleeonly`／`rangedonly` 在选中技能、尚未释放时就进入判定期。该组合也不保证任意 ActorDot、`act_out`、反击、饰品反馈等调用都不受干扰，具体上下文仍须核对。减益施加率只在实际使用该属性的概率路径中影响效果；同侧 Buff 及已确认特殊目标的不过抗边界仍按 [Buff 概率专题](95-Buff同侧异侧与减益概率判定.md) 处理。
 
-证据：迂回表第51条 P1117/X1300–P1123/X1307，原表称受 sasiji 蘑菇人饰品启发；当前用户于2026-11-03确认按上述组合及判定范围补入，非本轮新增实机测试。不将“非自身使用技能时”的原表概括扩大为对所有额外调用方的无干扰保证；此处记录机制组合，不补造具体 Mod 实现。
+证据：迂回表第51条 P1117/X1300–P1123/X1307，原表称受 sasiji 蘑菇人饰品启发；知识库编写者于2026-11-03确认按上述组合及判定范围补入。不将“非自身使用技能时”的原表概括扩大为对所有额外调用方的无干扰保证；这里只说明机制组合。
 
 ## 未知边界
 

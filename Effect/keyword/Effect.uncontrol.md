@@ -8,24 +8,23 @@
 # 分类
 扩展/专项字段
 # 参数类型
-数字布尔（合法值：`0`、`1`）
+数字布尔（`0`、`1`）
 # 参数约束
-- 当前知识库收录下列 2 个固定候选值；生成代码时应优先使用这些原样值。
+- 目标选被控制者。解除心控与捕获释放分开处理。
 # 固定值 / 参数候选
 - `0`
 - `1`
 # 语义
-- 合法参数为 `0`、`1`（数字布尔）；不得改用 `true`/`false`。字段控制：解除魅惑（也就是解除心控）
+- `.uncontrol 1` 对被控制者解除心控。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版扫描未找到直接实例；下方案例来自 Mod，只能证明社区内容存在这种写法，仍需实机验证。
-- 对被控制者使用，而非对控制者
+- 要改的是被控制的单位。使用 `.swap_source_and_target true` 前后要核对实际受术者。
+- 对被控英雄显式解除与受击后自动解除不同。不结束回合的技能前置解控有卡死记录，回合开始 Act-Out 自解则会立刻结束当前回合。见专题 22。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 试图用解除心控释放捕获容器中的英雄。
 # 代码案例
+以下为 Mod 写法示例。行为依据见上文与来源。
 - Mod「浊心斯卡蒂--Skadi the corrupting heart」：`effects\red_sikadi.effects.darkest:156`
 ```darkest
 effect: .name "uncontrol 1" .target "target" .chance 500% .uncontrol 1 .on_hit true .on_miss true
@@ -40,6 +39,6 @@ effect: .name "Eunectes Uncontrol" .target "performer" .chance 10000% .uncontrol
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例回退：原版未找到该字段时，优先从 Workshop `262060` 选择 Mod 实例；Workshop 无实例时再从本地 `mods` 回退选择。
-- 可信度原则：Mod 只确认该 Mod 如此书写；原版未提供直接实例，不能据此宣称为已验证的引擎规范。
+- 整合版 Effects!A128:D128
+- Oni 校对版 Effects!A109
+- 相关专题：[22-心控机制](../../Mechanics/22-心控机制.md)

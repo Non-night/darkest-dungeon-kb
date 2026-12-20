@@ -11,21 +11,19 @@
 单个整数
 # 参数约束
 - 参数为单个整数，表示饰品可触发次数增加量的上限。
-- 同一逻辑 Effect 的 `.target` 必须为 `this_trinket`。
+- 按原例用 `.target this_trinket`。新版 `.set_trigger_limit` 支持另一槽位，不足以证明本项也支持。
 - 需要随机区间时与 `.trigger_limit_minimum_increase` 同时填写。
 # 固定值 / 参数候选
-- 无固定候选表；按下方参数说明填写。
+- 单个整数
 # 语义
 - `.trigger_limit_maximum_increase <n>`：规定本次增加饰品可触发次数时，最多增加多少。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
+- 原生描述与减少次数使用同类短语格式；增加量 1–6 改成 12–34，整项多 2 字节。见专题 100 第 25.2 节 F112–F113。
 - 官方组合最小值 `1` 与该字段 `6` 会随机增加 `1` 至 `6` 次可触发次数。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 把本次增减量的区间边界看成剩余次数的上下限。
 # 代码案例
 - 官方 DLC `4964110_fires_edge`：`DarkestDungeon\dlc\4964110_fires_edge\effects\rd.effects.darkest:2`
 ```darkest
@@ -33,6 +31,8 @@ effect: .name "On Combat End This Trinket Trigger Limit increase"  .target "this
 ```
 
 # 来源与可信度
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
+- 整合版 Effects!A233:D233
+- 整合版 Effects!A232:D233 的增加量区间与专题 48 的剩余次数说明。
 - Fire’s Edge Modding Features 无夜译注表。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 配置定位：`dlc/4964110_fires_edge/effects/rd.effects.darkest:2`。
+- 相关专题：[48-饰品AdditionalEffects触发与顺序](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md)、[47-饰品条目定义与装备Buff](../../Mechanics/47-饰品条目定义与装备Buff.md)

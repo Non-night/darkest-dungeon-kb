@@ -14,9 +14,9 @@
 
 | 字段 | 参数形式 | 对象限制 | 含义/边界 | 证据 |
 |---|---|---|---|---|
-| `.override_valid_activity_ids` | 后跟最多10个什么东西的 id，每个不超过64个字符；字符串参数至多 10 个；每个至多 64 字符 | 英雄特有。 | 【什么东西的 id】：城镇活动名称，如祈祷、喝酒，包括怪癖锁定移除和疾病治疗 | 静态合法字段表、游戏本体/官方 DLC 实例 |
-| `.override_stress_removal_amount_low` | 当前资料仅确认字段可写，参数类型/范围尚未整理 | 英雄特有。 | 当前资料只确认该字段及其参数形式；具体引擎行为尚未确认。 | 静态合法字段表、游戏本体/官方 DLC 实例 |
-| `.override_stress_removal_amount_high` | 怪异存储方式，与.override_stress_removal_amount_low覆盖相同存储单元 | 英雄特有。 | 城镇活动减压量的上下限覆盖 | 静态合法字段表、游戏本体/官方 DLC 实例 |
+| `.override_valid_activity_ids` | 城镇活动 ID；至多 10 个字符串，每个最多 64 字符 | 英雄特有。 | 城镇活动名称，如祈祷、喝酒，也包括怪癖锁定、怪癖移除和疾病治疗。 | 静态字段表、游戏本体/官方 DLC 实例 |
+| `.override_stress_removal_amount_low` | 一个数值（苦修者例为 100） | 英雄特有。 | 覆盖城镇活动的减压下限。苦修者的上下限都写 `100`；可用活动另见 `.override_valid_activity_ids`。 | 静态字段表、配置释义、游戏本体/官方 DLC 实例 |
+| `.override_stress_removal_amount_high` | 怪异存储方式，与.override_stress_removal_amount_low覆盖相同存储单元 | 英雄特有。 | 覆盖城镇活动的减压上限，与 `.override_stress_removal_amount_low` 一起使用。苦修者上下限均为 100。 | 静态字段表、配置释义、游戏本体/官方 DLC 实例 |
 
 ## 官方实例
 
@@ -29,6 +29,6 @@ activity_modifier: .override_valid_activity_ids flagellation treatment disease_t
 ## 使用边界
 
 - 字段被静态合法值表收录，只证明它是已知可写字段，不自动证明所有调用环境均有效。
-- 表中写“尚未确认”的行为不得补造成确定结论。
+- 表中写“尚未确认”的行为仍需单独核实。
 - 布尔字段分别按 `true` 与 `false` 理解，不使用“1 or 0：效果”式含混描述。
 - 百分号数字按百分之一解释，例如 `50%` 等于 `0.5`。

@@ -23,7 +23,7 @@ effect: .name "aaa_stun" .target "target" .chance 100% .stun 1 .on_hit true .on_
 
 这条规则描述眩晕 Effect 的常规防红字配套。`.stun 0` 不属于“参数不为 0”的情况。若特殊机制明确要求 AWR 或 `queue false` 眩晕，可以刻意不写 `.queue true`，但需要接受由此产生的红字；不能为了消除红字而擅自改变设计所需时序。
 
-## 加减光 Effect 默认使用 queue true
+## 直接加减光应显式写 .queue true（省略时为 false）
 
 知识库编写者确认（2026-09-20）：Effect 的 `.torch_increase` 与 `.torch_decrease` 若不在 `queue true` 时序执行，会产生红字报错。没有专门的时序设计要求时，两者都应显式写 `.queue true`；省略 `.queue` 默认是 false，不能省略来规避此要求。
 

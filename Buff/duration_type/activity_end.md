@@ -13,13 +13,13 @@ Buff `duration_type`
 - 这是 12 个已知合法 `duration_type` 之一；不要使用合法表以外的值，非法值的引擎结果当前未确认。
 - 与数值字段 `duration` 配合。
 # 语义
-- 英雄的城镇活动结束时，持续时间减 1。
+- 对应英雄参加的城镇设施活动结束；通常按该事件减 1 理解。
 # 作用范围
 - 可写在 Buff 定义的 `duration_type` 中；Effect 使用对应字段 `.buff_duration_type`。
 - Effect 引用 Buff 时，Effect 的 `.duration` / `.buff_duration_type` 会覆盖 Buff 定义中的对应字段。
 # 引擎行为（重要）
-- 正常扣减事件：英雄的城镇活动结束时，持续时间减 1。
-- 这里的城镇活动来自英雄可参与活动的城镇建筑，不是区域建筑（蓝图建筑）。
+- 正常扣减事件：对应英雄参加的城镇设施活动结束；通常按该事件减 1 理解。
+- 不是区域建筑。原版 12 个显式例子都配 in_activity、duration 1；第 293 条另有半永久的旧说，实际扣时待核。活动结束后由 apply_buff 新给的状态另按直至下次任务处理，见专题 14、第 261 条。
 - 持续类型只规定正常扣减事件；`remove_if_not_active`、`remove_on_battle_complete` 和 Buff 源的自动清除仍可能使 Buff 提前消失。
 # 常见错误
 - 把 `round` 当成整轮；`round` 是正常个人回合结束，`after_round` 才是战斗整轮结束。

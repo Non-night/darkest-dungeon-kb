@@ -1,6 +1,16 @@
 {
   "version": "2026-11-05-build-28385",
-  "source": "Review/2026-11-05-Modding-Update/vs_plugin_update_inventory.json",
+  "source": "Mechanics/96-新版Modding更新Buff技能地牢饰品怪癖.md",
+  "effect_value_source": "Mechanics/69-正负穿甲与防御边界.md (Win64 Build 28385)",
+  "effect_value_overrides": {
+    ".damage_type": ["unknown", "trap", "obstacle", "hunger", "attack", "bleed", "healing", "poisoned", "captor", "ddexit", "townexit", "death", "heartattack", "theblood", "effect", "quirkevolutiondeath", "reflect", "riposte", "additionaleffect", "burn"]
+  },
+  "buff_json_examples_source": "com.buffs.json:538-554,878-881,1389-1392",
+  "buff_json_optional_subtypes": {
+    "stress_on_miss": ["STRESS_AMOUNT"],
+    "stress_from_idle_in_town": ["STRESS_AMOUNT"],
+    "damage_reflect_percent": ["reflected_dmg"]
+  },
   "info_boolean_fields": {
     "battle_modifier:": [".ignore_hp_scale"],
     "combat_skill:": [".ai_valid", ".counts_towards_skill_limit", ".skill_visible", ".force_selection"],

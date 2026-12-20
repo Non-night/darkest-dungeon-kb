@@ -9,7 +9,7 @@
 
 新版ignore_stealth支持Rule；选择技能后改变条件时可能保留选择快照，但道具使用会打断技能选中。新增effect_chance、crit_dmg_add/multiply、heal_crit_chance_add/multiply、hp_heal_amount_received、disable_combat_skill见新版专题。
 
-详见[新版字段与修复](96-新版Modding更新Buff技能地牢饰品怪癖.md)及`Sources/modding_update_20261105_remaining.json`。
+详见[新版字段与修复](96-新版Modding更新Buff技能地牢饰品怪癖.md)。
 
 ## 术语范围
 “Effect 简写 Buff”是总称，不能只理解为 `.buff_type` 系列。当前至少包括：
@@ -36,7 +36,7 @@
 
 ## 科学计数法与极大数值的描述边界
 
-知识库编写者于2026-11-08提供Cathelia与无夜22:50–22:51的聊天及三张截图，并确认入库；证据见 `Sources/scientific_notation_20261108.json`，截图已随知识库保存相对路径副本及字节数、SHA-256。这是社区实测转述，不是本轮Agent实机测试。
+以下是知识库编写者于 2026-11-08 提供的社区实测转述，依据为 Cathelia 与无夜的交流和三张截图。
 
 - **直接实例**：截图中的抗性参数片段为 `.death_blow 3.4e38`，说明游戏存在可解析科学计数法的数值写法。截图未包含完整行首、Header或文件路径，不能将其补写成已验证的完整Info、Effect或Buff定义。
 - **社区概括**：Cathelia说明“没溢出float就行”。保留其为社区说明；本次没有逐字段验证所有浮点参数，也没有提供精确浮点端点或超界实验。不能无条件扩展到整数、数字布尔、带百分号的指数形式或所有其他数值字段。
@@ -75,6 +75,10 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 | `resistance` | `stun`、`move`、`poison`、`bleed`、`disease`、`debuff`、`death_blow`、`trap` |
 | `activity_side_effect_chance` | `add_currency`、`remove_currency`、`add_trinket`、`remove_trinket`、`activity_lock`、`apply_buff`、`go_missing` |
 | `disable_combat_skill_attribute` | `heal`、`buff`、`debuff`、`bleed`、`poison`、`stun`、`tag`、`stress`、`move`、`guard`、`daze` |
+| `effect_chance` | 被修饰的 Effect ID |
+| `disable_combat_skill` | 要禁用的技能 ID |
+
+完整 Buff JSON 的 `stat_sub_type` 与这里的简写要区分。原版 `dlc/735730_color_of_madness/shared/buffs/com.buffs.json` 中 `stress_on_miss`、`stress_from_idle_in_town` 写 `STRESS_AMOUNT`（538–554 行），`damage_reflect_percent` 既有空串也有 `reflected_dmg`（878–881、1389–1392 行）。这些是完整定义的合法实例，不能据此要求填写，也不据此扩充简写的候选表。
 
 - 漏写必需副类型的结果当前未确认。
 - 没有明确主副类型关系时，不要自行添加 `.buff_sub_type`。
@@ -82,21 +86,34 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 
 ### `activity_side_effect_chance` 的设施活动副作用
 
-城镇减压／治疗建筑中的常规活动通常持续一周；正常过周后，英雄结束活动并返回名册。但活动可能产生副作用，使英雄不能按通常流程立即恢复可用。`activity_side_effect_chance` 用于修正这类设施活动副作用的发生概率；当前只确认其用途，严格概率公式尚未明确，不得直接断言极端负值或合值小于等于 `0` 必定完全阻止副作用。
+`activity_side_effect_chance` 修正英雄参加城镇活动后某一种附加结果的发生倾向，不直接触发结果。先查 `campaign/town/buildings/<建筑ID>/<建筑ID>.building.json` 的 `data.activities[]`，按活动 `id` 找到 `data.side_effects.results[]` 中与副类型同名的 `type`。天狼轩实测：活动里没有对应项目，单靠 Buff 加不出来。例如原版教堂的冥想 `meditation` 没有 `remove_currency`，即使影响丢钱概率也不会让冥想丢钱（迂回表第 263 条 P4936–4940/X6423–6428）。有定义但 `chance: 0` 与根本没有此项不同，能否用 Buff 打开零权重项还没有对照。
 
-已确认的五个副类型含义如下：
+七种副类型的作用如下。得失货币和饰品四项可对照原版 `shared/buffs/base.buffs.json:8071、8084、8097、8110` 的赌徒怪癖，见整合版 `Buff Types!A60:D66`。
 
 | `stat_sub_type` | 已知含义 |
 |---|---|
 | `add_currency` | 提高设施活动产生“获得货币”这一正面附加结果的发生倾向／概率；只影响该结果是否发生，不影响获得的货币种类或数量。 |
 | `add_trinket` | 提高设施活动产生“获得饰品”这一正面附加结果的发生倾向／概率；只影响该结果是否发生，不影响饰品数量、品质、稀有度或奖励池。 |
+| `remove_currency` | 失去货币的发生倾向；原版 `bad_gambler_gold` 用此项，不是直接扣款。 |
+| `remove_trinket` | 丢失饰品的发生倾向；原版 `bad_gambler_trinket` 用此项，不是直接删除饰品。 |
 | `activity_lock` | 英雄被继续锁在当前设施中，即额外进行一周活动；发生后能否由玩家主动取消活动、令英雄提前返回名册，目前未知。 |
-| `apply_buff` | 活动结束时给英雄施加 Buff；酒馆产生的此类 Buff 大概率是降低精准等负面效果，但具体结果仍由相应活动配置决定。 |
-| `go_missing` | 英雄失踪一周；已知只能等待一周，不能通过其他常规操作使其提前返回。 |
+| `apply_buff` | 活动结束时按 `data[].buff_library_ids` 施加 Buff。既能是减益，也能是增益，具体由该活动的候选数据决定。 |
+| `go_missing` | 英雄暂时失踪，持续时间取自活动结果的 `data[].duration`，不是固定一周。通常需等失踪期结束才能归队。 |
 
-`amount` 确认只修正对应结果的发生概率／权重，不修改结果内容；但其严格数学语义尚未确认。因此 `amount: 0.2` 不得直接断言为“最终概率增加 20 个百分点”或“乘以 20%”，也可能参与权重或其他概率公式。
+`side_effects.chance`、各 `results[].chance` 与结果内的 `data[].chance` 是不同层次。有些结果的 `chance` 大于 1；不能把它们直接当百分比。Buff 的 `amount` 只修正对应项的发生倾向，尚无完整公式，不能把 `0.2` 等同于最终增加 20 个百分点，也不能据极端负值断言彻底禁止。`add_quirk` 虽是原版活动结果，不能据此把它加入本 Buff 的七个可用副类型。见[原版城镇活动对照](../Reference/vanilla_raid_tables.md#教堂与酒馆的失踪时长和酒吧附加结果)。
 
+一个 `in_activity: bar` 用例用极端负值压制 `activity_lock`、`apply_buff`、`go_missing`。原记录提到附加结果还会受冷却制约；天狼轩观察到负面结果能连续两周出现，但“不能连续三周”只是推测（第 263 条 P4940/X6428），不宜据此排固定周序。
 
+**不要借此属性承载自定义文本。** 整合版 `Buff Types!D60` 记作带回城发生崩溃，迂回表第 198 条 P2948/X3915 则明确描述为黑屏而进程未崩溃。两方都认为这套旧写法有风险，不是说赌徒等正常设施副类型也会触发同样问题。
+
+### 活动结果：Buff 持续到下次任务，怪癖先查互斥
+
+这里指**建筑活动结果** `data.side_effects.results[]`，不是城镇事件的加成，也不是在活动开始前就有的 `activity_end` Buff。第 261 条 P4905–4909，士季实测（未记构建）：
+
+- `apply_buff`：给参加活动的英雄。原测改变 Buff 的时长或持续类型都不改变“直至下次任务”的结果。英雄一直留在城镇反复参加活动，可以累积多份。若设 `remove_if_not_active: true` 且条件不成立，日志仍可能播报，英雄身上却留不住 Buff。
+- `add_quirk`：会检查与已有怪癖是否互斥。即使把获得概率设得很高，也不能强行加上相冲突的怪癖。全槽锁定时还观察到日志播报、英雄却没得到新怪癖；这不足以断言内部一定跳过了槽位检查。
+
+例如酒馆 `bar` 的 `add_quirk` 可引用 `alcoholism` 和 `resolution`，二者在怪癖定义中互斥。`apply_buff` 的 `data[]` 则用 `buff_library_ids` 列出要给的 Buff。此处是**结果类型**，不要把 `add_quirk` 当成上节概率 Buff 接受的副类型。
 
 ### 生命比例 Rule 的闭区间阈值
 
@@ -113,9 +130,28 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 
 四种 Rule 取反后都改为不包含临界值的开区间：`hpabove`／`target_hpabove` 取反后为严格小于阈值，`hpbelow`／`target_hpbelow` 取反后为严格大于阈值。不能把取反后的条件写成小于等于或大于等于。
 
+### 最大生命为零和当前生命为零
+
+`hpabove`、`hpbelow` 用当前生命除以最大生命。当前生命为零、上限大于零时比例是 0，仍能正常比较。**最大生命为零**则没有有效比例，这两条自身 Rule 都不激活，取反也不激活；不会把 0/0 当作满血。
+
+由此可以做“仅最大生命为零才增伤”：一条 `always` 持续加 100% 伤害，另一条 `hpabove` 阈值 −1.0 减 100%。只要正常比例不低于 −1，两条抵消；上限为零时仅常驻项生效。正常比例在 0～1 时，也可把抵消项换成 `hpbelow` 且阈值大于 1。两条同作用域、同时存在、数值可加算是前提，不能在 Rule 失效时移除抵消项。
+
+怪物可能在零血不死时出现负血，也可能在最大生命下降后暂时超过新上限，实际比例不一定落在 0～1 内。要据实际可达范围选抵消阈值；不能把负阈值或大于 1 的阈值一律判错。见[上限与当前生命](53-最大生命值变化、当前生命与死门边界.md)。依据：迂回表第 208 条 P3121–3144，构建未注明。该条针对自身 Rule，未提供 `target_hpabove`、`target_hpbelow` 在零上限时的对照。
+
+### 压力 Rule 的临界值和原版填法
+
+|持有英雄的当前压力|不取反|取反|
+|---|---|---|
+|`stress_above`|≥ 阈值|< 阈值|
+|`stress_below`|≤ 阈值|> 阈值|
+
+原版及 DLC 的 `rule_data.float`：`stress_above` 有 50、70、85，`stress_below` 有 40。例如压力恰好 50 时，`stress_above 50` 不取反成立，取反不成立。不要照搬生命比例的 0.5。表中“百分比”的用词不能据以推断修改全局压力上限后的折算方法。怪物没有压力；[心控移至怪物侧的英雄](22-心控机制.md)仍按英雄判定。
+
+生命和压力在临界值上成立，亮度则不成立。依据为迂回表第 209 条 P3147–3159（阿洛实测，构建未注明）和第 138 条 P2101–2102。
+
 ### 亮度 Rule 的开区间与整数状态
 
-当前用户本次补充明确：`lightbelow` 与 `lightabove` 的正向判定都是开区间，亮度临界值不成立；`is_false_rule: true` 取反后才包含临界值，变为闭区间。亮度状态本身只会取整数，因此不能把亮度当成可连续取小数的状态。
+知识库编写者补充明确：`lightbelow` 与 `lightabove` 的正向判定都是开区间，亮度临界值不成立；`is_false_rule: true` 取反后才包含临界值，变为闭区间。亮度状态本身只会取整数，因此不能把亮度当成可连续取小数的状态。
 
 | `rule_type` | `is_false_rule: false`（正向） | `is_false_rule: true`（取反） |
 |---|---|---|
@@ -132,21 +168,23 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 
 ### `random_target_attack_chance` 的单体攻击目标随机化
 
+**先看随机来自技能还是 Buff。** 技能 `.target ?1234` 本身就随机选目标。即使把 `random_target_attack_chance` 设为极大负数，也不会把它改成手动选人。见第 265 条 P4949–4950（KKU、士季）。原版 `blindfire`、`sidearm` 各 5 行技能都使用问号。
+
 `random_target_attack_chance` 只干涉单体攻击技能，AOE 技能不受该 Buff 影响。随机化不会突破技能原本的合法目标集合，也不会把技能导向非法站位或非法阵营：
 
 - 如果技能当前只有敌方 1 号位属于合法目标，那么即使触发随机化，最终仍只能攻击敌方 1 号位，实际目标不会改变。
 - 如果技能存在多个常规合法单体目标，触发后只会从这些合法目标中随机选择。
-
+- 不会因为该 Buff 随机到技能原本不能选择的敌人，也不会随机到英雄侧单位或施术者自身，除非它们本来就是该技能的合法目标；这里的对照讨论的是敌方单体攻击。
 
 随机化判定应发生在技能正式释放、接近伤害面板首次结算的阶段，而不是 AWR Effect 执行阶段。因而在 AWR 时序内才取得 `random_target_attack_chance` Buff，通常已经来不及干涉本次技能，应视为对本次目标随机化无意义。其与首次伤害面板结算的严格先后位置尚未逐帧确认，所以知识库只记录为“接近首次面板结算、早于 AWR 临时修改能够介入的窗口”，不得推断更细的内部调用顺序。
 
-
+多个正负 `random_target_attack_chance` Buff 的数值相互加算；例如 `+0.05` 与临时 `-0.05` 合计为 `0`，可抵消该来源的随机化概率。该类型完成加算后的概率上下限与负数最终行为尚未专项明确，不能继续扩展出未验证的边界公式。
 
 ### `resolve_xp_bonus_percent` 的历练值奖励
 
 - 英雄正常成功完成任务时获得历练值奖励；`resolve_xp_bonus_percent` 修正 Buff 持有者取得的该奖励。
 - 多个同类 Buff 数值相互加算。例如 `amount: 0.1` 与 `amount: 0.2` 合计为历练值获取 `+30%`。
-- 不同任务、难度对应的基础奖励值，以及非整数历练值如何取整，目前未知。
+- 原版普通结算：基础历练值 ×（1＋同类加成之和），最终向上取整。基础值查随机任务的 `resolve_xp_table` 或固定奖励的 `resolve_xp`，不是地区掌控度。见[任务奖励与清丽静视频图 63–69](101-原版副本探索、扎营夜袭与出本结算.md#英雄砺炼值基础奖励与加成)和[原版速查](../Reference/vanilla_raid_tables.md)。
 - 据知识库编写者补充，2026 年 11 月 5 日更新（Build 28385）后，低于 `-100%` 的 `resolve_xp_bonus_percent` 不再使任务结算扣减英雄已有历练值，也不再通过这条路径触发 0 级直接变为 6 级的负溢出。旧版曾记录这类修正可能导致降级，或发生 0 级变 6 级的负溢出。
 
 ### 潜行省略 `.duration` 的对照测试
@@ -159,7 +197,6 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 
 知识库编写者2026-11-08确认：负值的 Buff 型潜行（`stat_type: stealth`）可以抵消 Effect 型潜行。所需 `amount` 阈值推测为 `-1` 或更低，尚未确认，不能据此断言任意负值都能抵消。此处记录抵消表现，不等同于已证明删除或驱散原潜行 Buff，也不是 `ignore_stealth` 的目标选取豁免。
 
-来源：`Sources/negative_stealth_skill_hover_20261108.json`；Agent未自行执行游戏测试。
 
 ### `ignore_stealth`：允许选择潜行目标
 
@@ -201,7 +238,7 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 | 10 点精准 / 10 点闪避 | `0.10` |
 | 100 点精准 / 100 点闪避 | `1` |
 
-因此，设计稿中的“精准 +10%”或“闪避 +10%”都具有真实歧义：既可能表示“固定增加 10 点／10 个百分点”，也可能表示“按当前属性提高 10%”。Info 或 UI 使用百分号不能消除这种歧义。**遇到这类存在合理争议的描述，必须先向用户确认其意图，不能自行选择 `combat_stat_add` 或 `combat_stat_multiply` 后直接写代码。**建议让用户明确写成“精准／闪避增加 N 点”或“当前精准／闪避按比例提高 N%”。
+因此，设计稿中的“精准 +10%”或“闪避 +10%”都具有真实歧义：既可能表示“固定增加 10 点／10 个百分点”，也可能表示“按当前属性提高 10%”。Info 或 UI 使用百分号不能消除这种歧义。**遇到这类存在合理争议的描述，必须先向当前用户确认其意图，不能自行选择 `combat_stat_add` 或 `combat_stat_multiply` 后直接写代码。**建议让当前用户明确写成“精准／闪避增加 N 点”或“当前精准／闪避按比例提高 N%”。
 
 在 `.buff_type combat_stat_add .buff_sub_type attack_rating/defense_rating` 的固定增加语义下，`.buff_amount 0.01` 对应游戏内增加 1 点精准／闪避；若写 `.buff_amount 1`，则对应增加 100 点。此固定点数换算不得套用于 `combat_stat_multiply`。
 
@@ -228,13 +265,32 @@ effect: .name "Stacking Heal 1" .target "target" .curio_result_type "positive" .
 
 ## `.riposte` 相关简写
 
+### 反击三要素、附带 Effect 与反击 Rule
+
+**反击第一要素**指主类型为 `riposte` 的 Buff（`stat_type: riposte`）。要在反击时附带效果，就把 Effect ID 填在这条 Buff 的 `stat_sub_type` 里。不要把这条 Buff 与它带出的 Effect、同名的 `rule_type: riposte` 或反击技能 `riposte_skill:` 混为一谈。
+
+**反击第二要素和第三要素**指两条独立的反击概率，没有固定的编号对应关系。通常直接说受击反击率和闪避反击率，很少单独称哪一条为第二或第三。写成 `combat_stat_add` 时，按反击者是否被命中选择 `stat_sub_type`：
+
+- `riposte_on_hit_chance`：反击者被命中时的反击概率。
+- `riposte_on_miss_chance`：反击者成功闪避时的反击概率。
+
+“第一”是称呼，不表示结算顺序，也不表示开启反击必须带这一项。只用概率项也能开启反击。即使不声明为反击源，`stat_type: riposte` 这条 Buff 仍会脱战消失，不能照搬两条概率 Buff 的持续方式来做跨战斗的附带效果。`.buff_type riposte` 配 `.buff_sub_type` 另有红字但仍可能生效的记录，见专题 19。
+
+- `.riposte_effect` 是开启反击时指定附带效果的写法，不是反击技能定义。一个反击 Buff 只有一个副类型；不同 Effect 各生成一条反击 Buff，可以带出不同的附加效果。同一 Effect ID 同时出现在附带入口和反击技能定义里，反击时只触发一次。
+- `rule_type: riposte` 只限定反击，不按技能 ID 区分。要让这种 Rule 修饰反击流血的施加量，把流血 Effect 写进 `riposte_skill:` 技能本体；由 `.riposte_effect` 或反击第一要素带出的流血不吃该修饰。`skill` Rule 不能直接识别反击，但原攻击技能触发的响应期另算。**减压是例外**：直接写进反击技能也不能靠 `riposte` Rule 修正，见[减压 5 与 30 的对照](32-伤害公式与AWR易伤.md)。
+- `has_buff` 判断反击开启与 `riposte` 判断正在反击不同。前者在原版决斗家使用 `rule_data.string: "riposte"`，不是填 `bsrc_riposte`。整合版 Buff Rules!F90 单列反击源特例，不能据此按任意来源查 Buff。
+
+称呼依据：知识库编写者明确第一要素的所指及另两项不固定编号。整合版 2026.12.14 `Effects!C89` 和迂回表第 305 条 P6016/X7887 都使用“反击第一要素”；后者明确区分了[反击技能本体与第一要素带出的 Effect](04-queue与AWR.md#暴击特效)。
+
+机制依据：整合版 2026.12.14 `Buff Types!B25:E26`、`A87:D87`；迂回表第 108–109 条 P1660–1703（含 KKU/TPN 对照及 P1695 仅用概率项开启反击的例子）、第 175 条 P2641–2644，未注明构建；不同附加效果共存另见 [`.riposte_effect`](../Effect/keyword/Effect.riposte_effect.md)。
+
 ### 开启反击不要求反击技能定义
 
 获得反击 Buff（也即开启反击）无需拥有反击技能定义，但没有 `riposte_skill:` 反击技能定义的角色不会实际触发反击。开启状态与存在可执行的反击技能是两个条件，不能把缺少定义当成无法获得反击 Buff，也不能把获得状态当成已具备实际反击能力。
 
-这是现行行为规则，不应仅因旧版“缺少定义时触发会崩溃”的说法而禁止通用反击饰品或技能赋予反击。该规则不保证其他反击配置错误也安全，不补造没有反击定义时反击附带 Effect／Trigger 的调用表现。
+这是现行行为规则，不应仅因旧版“缺少定义时触发会崩溃”的说法而禁止通用反击饰品或技能赋予反击。缺少反击定义时，反击附带的 Effect／Trigger 怎样执行仍未知。
 
-证据：当前用户于2026-11-03明确要求按上述现行规则表述；迂回表第52条 P1126/X1311记录删除英雄反击定义后赋予反击、挨打不再崩溃的历史对照测试，P1127/X1312转述 MLD 对旧问题修复的结论。具体修复版本及年份未知，原表估计的年份不写成确定日期；非本轮新增实机测试。
+证据：知识库编写者于2026-11-03明确要求按上述现行规则表述；迂回表第52条 P1126/X1311记录删除英雄反击定义后赋予反击、挨打不再崩溃的历史对照测试，P1127/X1312转述 MLD 对旧问题修复的结论。具体修复版本及年份未知，原表估计的年份不写成确定日期。
 
 ### 反击技能定义与持续回合
 

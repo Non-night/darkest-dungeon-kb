@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-数字布尔（合法值：`0`、`1`）
+数字布尔（`0`、`1`）
 # 参数约束
 - 参数为数字布尔；道具使用 Effect 必须写 `.item 1`，不得用 `true` 代替。
 - 道具 ID 与被自动调用的 Effect `.name` 必须同名。例如道具 ID 为 `aaa` 时，使用道具会调用 `.name "aaa"` 的 Effect。
@@ -21,11 +21,9 @@
 # 作用范围
 - 只用于由道具使用流程调用的 Effect；普通技能、饰品 Trigger、spawn 等调用不应仅为模仿格式而添加。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 使用道具时自动调用与道具 ID 同名的 Effect；该 Effect 必须写 `.item 1`。
-- 详见：[Mechanics/39-道具同名Effect调用.md](../../Mechanics/39-道具同名Effect调用.md)
 - 调用关系依赖名称匹配，不应把道具 ID 与 Effect `.name` 写成不同字符串。
 - 当前尚未明确缺少同名 Effect 或漏写 `.item 1` 时的具体失败表现；实现时必须同时满足同名与 `.item 1` 两项要求。
+- 使用道具时自动调用与道具 ID 同名的 Effect；该 Effect 必须写 `.item 1`。
 # 常见错误
 - 只创建道具定义，却没有创建与道具 ID 同名的 Effect。
 - 同名 Effect 中漏写 `.item 1`，或误写为 `.item true`。
@@ -45,8 +43,9 @@ effect: .name "district_laudanum_override" .target "performer" .item 1 .duration
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
+- 整合版 Effects!A101:D101
+- Oni 校对版 Effects!A82
 - 无夜补充：道具使用时调用与道具 ID 同名的 Effect，且该 Effect 必须写 `.item 1`。
 - Sasiji Buff 源类型表：`.item` 对应 `bsrc_item`。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 配置定位：`effects/base.effects.darkest:1926`。
+- 相关专题：[39-道具同名Effect调用](../../Mechanics/39-道具同名Effect调用.md)

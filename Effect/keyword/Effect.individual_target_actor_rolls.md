@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
 - 参数必须为 `true` 或 `false`。
 - 仅当 Effect 的 `.target` 为群体目标时有意义。
@@ -16,22 +16,19 @@
 - `false`
 - `true`
 # 语义
-- `true`：请求按对群 Effect 的最终目标分别判定，实际骰子独立性待核。
-- `false` 或省略：对群 Effect 各目标是否共享骰子尚未确认。
+- Win64 Build 28385：`true` 时，Effect 目标列表首项沿用调用方传入的骰点，后续每一项各取新骰。
+- `false` 或省略：同一次 Effect 的各项目标沿用传入骰点，仍按各自的成功门槛比较。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版扫描未找到直接实例；代码案例来自 Mod，但下方行为来自已收录的专项资料或实测结论，不以 Mod 案例单独作为引擎结论。
-- 详见：[Mechanics/02-target与群攻重复.md](../../Mechanics/02-target与群攻重复.md)
-- `true` 下仍经常观察到多个目标一起成功或一起失败。即使多个 Effect 最终作用于同一单位，也不能依赖共享。
+- 首项按内部目标列表顺序认定。不同 Effect 的后续项即使落在同一个单位上也不保证共享；分别取骰仍可能同成同败。
 - Effect 指向单体目标时，即使调用方技能是 AOE，各技能目标本来就分别判断概率，本字段没有实际作用。
 - 单体技能中 `target` 与 `performer` 的多个 Effect 仍是同一次目标概率的衍生产物，不能因最终 target 字段不同而断言独立。
 - Fire's Edge DLC 新增调用链的概率行为未确认。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 把群攻技能逐目标调用与一次 Effect 的多项目标列表混为一谈。
 # 代码案例
+以下为 Mod 写法示例。行为依据见上文与来源。
 - Mod「Werewolf - New Class」：`effects\werewolf.effects.darkest:112`
 ```darkest
 effect: .name "WW_Roar_Stress" .target performer_group .chance 20% .stress 4 .on_hit true .on_miss true .queue true .individual_target_actor_rolls true
@@ -46,6 +43,7 @@ effect: .name "revenant_whispers_stress_1" .target "target"  .chance 66% .stress
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例回退：原版未找到该字段时，优先从 Workshop `262060` 选择 Mod 实例；Workshop 无实例时再从本地 `mods` 回退选择。
-- 可信度原则：Mod 案例只证明该 Mod 如此书写；已由专项资料或实测记录明确的行为结论可直接作为创作依据，未确认边界仍按未知处理。
+- 整合版 Effects!A222:D222
+- Oni 校对版 Effects!A201
+- 专题 51 的 Win64 Build 28385 核验记录。
+- 相关专题：[02-target与群攻重复](../../Mechanics/02-target与群攻重复.md)、[51-Effect概率骰子共享与隔离](../../Mechanics/51-Effect概率骰子共享与隔离.md)

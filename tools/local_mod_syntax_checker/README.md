@@ -23,9 +23,9 @@ python tools/local_mod_syntax_checker/checker.py --root "<Mod根目录>" --refer
 - Python 与 C# 入口都跳过名称以 `.` 开头的文件和目录，涵盖目标 Mod 与引用目录。诊断和 ID 索引共用此扫描范围。
 - 已知扩展名但不处于标准可扫描目录的文件只报告 `KB-FILE-UNREADABLE-PATH` 信息，不继续做内容语法检查。
 - 路径判断以游戏实际功能目录为准，支持 DLC 直接功能路径 `dlc/<DLC-ID>/effects/...`、DLC 的 `features/<feature>/effects/...`，以及更深层的 `features/<feature>/modes/<mode>/effects/...`；原版根目录的 `modes/<difficulty>/effects/...` 也会被识别（该层用于难度专属配置，并非 DLC 包装层）。这些包装段会被剥离后再判断 `effects/`、`monsters/`、`trinkets/` 等功能路径。
-- 默认引用索引包含游戏本体及 DLC，但不扫描游戏根下其他 Mod。需要解析其他 Mod 的定义时，通过一个或多个 `--reference-root <该依赖 Mod 根目录>` 显式提供；若该 Mod 位于游戏 `mods/` 目录中，也应传入具体 Mod 根目录，不要传整个 `mods/` 目录。
+- 引用索引只读取本次明确提供的目录。引用游戏根时，索引本体和 DLC，不将 `mods/` 下其他 Mod 当作原版；另需依赖时指定单个 Mod 根目录。
 - 怪物定义 ID 另检查长度：大类 ID ≤30 字符，完整小类 ID ≤32 字符；超限分别报告 `KB-MONSTER-BASE-NAME-TOO-LONG` 与 `KB-MONSTER-SUBCLASS-NAME-TOO-LONG`。
-- 工具不写死游戏安装盘符：本地 Mod 路径位于 `steamapps/common/DarkestDungeon` 下时，自动定位其所属游戏根；Steam Workshop Mod 位于 `steamapps/workshop/content/262060/<modID>` 下时，自动定位同一 Steam 库的 `common/DarkestDungeon`。游戏本体、DLC 和依赖 Mod 目录不再固定或自动依赖其他设备路径；需要这些定义时，AGENT 必须在本次运行向当前用户索要目录，并通过 `--reference-root <目录>` 传入。未传入时只检查目标 Mod 与知识库内置规则。
+- 工具不写死游戏安装盘符：本地 Mod 路径位于 `steamapps/common/DarkestDungeon` 下时，自动定位其所属游戏根；Steam Workshop Mod 位于 `steamapps/workshop/content/262060/<modID>` 下时，自动定位同一 Steam 库的 `common/DarkestDungeon`。这一步用于判断可选扩展是否已启用，不会自动把游戏加入引用索引。解析外部定义另用 `--reference-root <目录>`；已有明确路径时不必重复询问。
 - `--strict-references`：保留兼容参数；当前 Effect/Mode/Buff/rarity/颜色等无法解析的空引用已经直接报告为 error。
 - `--json`：输出 Agent 适合直接解析的 JSON。
 
@@ -49,12 +49,18 @@ Python 入口逐项验证已生效的预制功能。它从本地 Mod 或同 Stea
 |---|---|---|
 | `buff_icon` | Buff 的字符串 `buff_icon` | 日志确认全部 Hook 成功启用 |
 | `custom_type_effects` | Buff 和饰品的 `*_type_additional_effect_ids` / `*_type_additional_effects`，支持字符串与字符串数组，检查 Effect 引用 | 日志确认 CollectEffects detour 已安装 |
-| `dd_immune` | 英雄或怪物 Info 的 `immune:`，Buff 的 `immune_kill`、`immune_control`、`immune_capture` 布尔字段 | 本次日志记录免疫 detour 实际命中 |
-| `hero_level_cap` | 英雄 Info 的 `level_cap:`，支持裸整数、`.max`、`.cap`，插件将结果夹到 1～20 | 日志中四处补丁均报告写回成功 |
+| `dd_immune` | 英雄或怪物 Info 的 `immune:`（包括行首旧写法 `// DD_IMMUNE:`），Buff 的 `immune_kill`、`immune_control`、`immune_capture` 布尔字段 | 本次日志记录免疫 detour 实际命中，含 mask 与 swap 值 |
+| `level_up_buff` | 英雄职业 Info 顶层 `level_up_buff:`，可裸写 ID、多 ID、重复 `.id` / `.level`；校验 1～20 级、`.source`（34 个来源名或 0～33）、整数 `.sourcedata`、布尔 `.stack` 与 Buff 引用 | 同一行 `installed:` 后有正数 `rules=N classes=M`。无规则、只扫到配置或日志不完整均不放行 |
+| `hero_aura` | 英雄职业 Info `battle_modifier:` 下的 `.living_other_enemy_buffs` 和 `.living_hero_buff_instance_ids`，每项 1～8 个非空 Buff ID，逐个核对引用 | 本次日志有带数值的 `installed: apply +…`；`enabled=0` 否决，`tray_icons=0` 不等于禁用 Buff。只读到职业配置不放行 |
+| `hero_level_cap`（旧版兼容） | 英雄 Info 的 `level_cap:`，支持裸整数、`.max`、`.cap`，插件将结果夹到 1～20。上游已移除该预制功能，不能靠升级 Buff 插件放行 | 旧插件独立加载且日志中四处补丁均报告写回成功 |
 
-插件通过验证后，相应的 Buff 或饰品条目 JSON 可含注释，尾随逗号仍会报错。静态检查未核对 `CustomTypeEffects.cfg` 的运行时屏蔽列表。
+未确认的插件专属语法是错误，不是检查通过的警告。日志须来自本次启动，普通提示、扫描记录、被引用的成功示例、残缺行或明确失败均不放行。没有可判读的新日志时会保守拒绝，不能据此断言插件一定未安装。`hero_level_cap` 只认同一安装摘要内四处写回成功。静态检查不模拟升级、光环实际目标、图标加载或 `CustomTypeEffects.cfg` 运行时屏蔽列表。
 
-依据 InuiDame 项目根目录的 `预制功能说明 Built-in Features.txt` 与 `README.md`。当前适配范围为 Python 静态检查器。C# 入口仍使用其原有规则。属性上限补丁、崩溃修复和 Spine 二进制行为不属于上表的语法规则。
+英雄扩展只认 `heroes/<职业>/<职业>.info.darkest` 的真实行，不放宽 Art、Override 或怪物升级块。建议分行重写 Header；检查器按每行同名光环参数合计最多 8 个 ID 检查，不推断跨行合并行为。混写原版字段仍单独校验；怪物原有光环不受插件开关影响。插件通过验证后仍检查值、未知参数和引用。
+
+`buff_icon` 只在 `shared/buffs/` 及子目录的 `*.buffs.json` 识别。`shared/buffs/` 子目录或 `trinkets/` 的额外 Buff 配置、`monsters/<职业>/<职业>.info.darkest` 的 `immune:` 可单独检查对应插件字段，不会因此当作原版定义加入引用索引。只有 `buff_icon` / `custom_type_effects` 对应的 Buff 或饰品条目 JSON 才享有注释兼容；尾随逗号仍报错。空白技能类型名报错，空追加列表提示无有效项。
+
+依据 InuiDame 的[预制功能说明](https://github.com/InuiDame/Darkest-Dungeon-DLL-Mod-Loader/blob/99e2f82077afccca6078b32913bbbb5d80fb4860/docs/12-built-in-features.md)与发布记录；目标、图标和版本变化见[独立专题 102](../../Mechanics/102-Inui-DD-Mod-Loader第三方扩展.md)。适配范围为 Python 静态检查器。C# 入口仍使用其原有规则。属性上限补丁、崩溃修复和 Spine 二进制行为不属于上表的语法规则。
 
 ## Build 28385 新版适配
 
@@ -64,6 +70,12 @@ Python 入口逐项验证已生效的预制功能。它从本地 Mod 或同 Stea
 - 守护/移除守护使用 `.force_resist_type` 时，不再误报“不受概率约束”；饰品目标允许 `other_trinket`。删除已过时的部分 Rule 必不能触发攻击附魔诊断，不据此取消仍有实测依据的迷乱/眩晕风险提示。
 - 新饰品 Trigger 数组、扎营 `effect` 的 `sub_type` / `has_description`、事件 `specific_recruit` 参数、怪癖 `evolution_duration_type` 已补基础类型/值域检查。怪癖新单位依原说明为 `combat_end` / `quest_end`。
 - 上述 JSON 专题仍输出 `KB-COVERAGE-PARTIAL`，明确尚未完整验证的结构/组合/运行时行为；无 error 不代表完整游戏验证。追加 props、BGM 和怪癖图片资源的引擎加载效果不属于语法校验。
+
+## 原版 Buff JSON 补充与 Rule 边界
+
+- `stress_on_miss` 和 `stress_from_idle_in_town` 接受 `STRESS_AMOUNT`；`damage_reflect_percent` 接受 `reflected_dmg`，三者继续允许空串。依据 `com.buffs.json:538–554、878–881、1389–1392`，对应。不扩展 Effect 简写或 `.steal_buff_stat_type`。
+- `actorStatus` 可查目标 `dazed`；自身 `is_actor_status` 的同名值暂作待确认提示。`monster_type_count_min` 数量 0 正反均无效，检测不存在用 1 取反。纯文本和忽略 Rule 的特殊 ID 另判。
+- C# 专项规则接受 `has_buff` 的 `riposte` 特例，不把怪物可能达到的负血、超上限阈值判为语法错误。完整 JSON 和简写的不同候选分别检查，未修改外部插件或内置 vendor 快照。
 
 ## VSIX 与 Buff 检查器接入
 
@@ -126,10 +138,12 @@ dotnet tools/local_mod_syntax_checker/bin/Debug/net8.0/LocalModSyntaxChecker.dll
 - 本地化：XML 解析、`english` 基准节点、空 Entry ID、格式参数签名差异、颜色 ID 缺失。
 - 饰品：`trinkets/*.entries.trinkets.json`、`trinkets/*.rarities.trinkets.json` 的目录、顶层数组、饰品 ID、Buff ID、rarity、visual_rarity、award_category；饰品 Buff 和稀有度引用会与扫描到的定义闭包对照。
 - 怪物：`monsters/<大类>/<大类>_<单字符差分>/<同名前缀>.info.darkest|.art.darkest` 的路径、目录名、文件名前缀；允许大写，小类目录名与 info/art 文件名前缀必须包括大小写完全一致，不能先转小写再比较；大类最多 30 字符、完整小类最多 32 字符；小类后缀允许已确认的单个 A-Z 或 0-9；如果大类/小类目录下继续嵌套目录，并在其中或其子目录放置 info/art 文件，则报告错误。
-- Mod 元数据：`project.xml` 的其他常用字段缺失与 XML 错误，以及 Mod 根目录名包含 `error` 的禁用片段。`PublishedFileId` 是首次工坊发布后由上传器回写的项目 ID；自用 Mod 可以始终没有该 ID，计划发布但尚在测试的 Mod 也可以没有。普通静态检查对该字段省略或留空均不报警，不因 `UploadMode` 指向上传就要求预填 ID。
+- Mod 元数据：`project.xml` 的其他常用字段缺失与 XML 错误，以及根目录名含 `error`（不区分大小写）的编译／上传风险；后者是命名检查，不代表每个已编译包都无法加载。`PublishedFileId` 是首次工坊发布后由上传器回写的项目 ID；自用 Mod 可以始终没有该 ID，计划发布但尚在测试的 Mod 也可以没有。普通静态检查对该字段省略或留空均不报警，不因 `UploadMode` 指向上传就要求预填 ID。
 - 诊断来源区分：VSIX 规则、知识库规则、当前用户要求的引用闭包、Buff 专项规则分别写入 `source`，Agent 不应把静态规则误报成实机行为。
 
 未自动化的内容仍包括：运行时 Effect 时序、AWR/queue、目标集合最终行为、游戏内 Entry 消费、`.loc2` 二进制、官方 `localization.exe` 的完整编译器诊断，以及任何需要实机或 app.log 才能确认的行为。
+
+Python 入口另查普通 Buff 已登记的 `*additional_effect_ids` 数组成员引用；空数组本身合法。`clear_buffs_on_rule_active` 未知具名 ID 提醒核对依赖，空字符串是简写 Buff 选择器，不当成缺失 ID。需要查实际合并、条件概率门及技能描述预算时，另用 [成品静态核对](../mod_audit/README.md)。是否必须监听、应清除哪个实例、哪些分支能同时成立等由具体项目脚本验证。
 
 ## 本地化检查边界
 
@@ -160,12 +174,6 @@ Python 工具的 VSIX 规则来自知识库内置副本，对照源为：
 - `info`：VSIX 的建议类诊断；默认不改变退出码。
 - 参数/工具/依赖故障：stderr 说明原因，退出码 `2`。
 
-## 外部源同步
+## 随包规则来源
 
-知识库内已保存 Size-0 模板、VSIX DarkestData.cs 和 BuffGrammarChecker.Core 源码。需要从当前设备刷新时运行：
-
-`powershell
-python tools/sync_external_sources.py
-` 
-
-同步规则：外部源目录/文件不存在则忽略；只比较知识库内已经存在的同相对路径、同文件名文件；发现内容不一致时以外部源覆盖知识库副本；外部新增文件不会导入，知识库已有文件不会因外部缺失而删除。
+静态检查器随包提供本次版本所用的字段表与规则。升级时请整包更新；不要混用不同版本的规则、索引和程序。

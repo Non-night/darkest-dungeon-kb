@@ -48,5 +48,5 @@ combat_skill: .id "skill_id" .level 0 .type "melee" .launch 1234 .target 12
 
 - 字段与固定候选来自静态合法字段表；知识库使用时不依赖任何外部插件或辅助软件。
 - 行为说明优先采用游戏本体/官方 DLC 实例与已有社区文档。
-- 仅有字段形式、没有行为证据时，明确写为“尚未确认”，不得由字段英文名补造机制。
+- 仅有字段形式、没有行为证据时，明确写为“尚未确认”，不要只按字段名推断行为。
 - Fire's Edge 新增的 Info 内容已经并入对应 Header：`mode:.battle_start_effect_ids`、技能的 `.requires_burning` / `.dmg_per_burn_stack` / `.copy_burn_behind`、`death_class:.is_valid_on_burn_dot`。

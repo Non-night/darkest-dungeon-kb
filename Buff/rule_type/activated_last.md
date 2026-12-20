@@ -8,37 +8,30 @@ activated_last
 # 分类
 通用型（条件型）
 # 参数类型
-`rule_type` 固定字符串；配套 `rule_data.float` 为数值，`rule_data.string` 为字符串。
+`rule_type` 是固定字符串，`rule_data.float` 为数值，`rule_data.string` 为字符串。
 # 参数约束
-- 仅英雄侧有效；在轮次开始、速度排序完成后检查英雄侧末位行动点。取反表示不持有该行动点；不适用于怪物侧，也与怪物行动顺序无关。
-- `is_false_rule: true` 只在有效判定范围内翻转普通 `true`／`false`；范围外的 `null` 不会被翻转为 `true`。
+- 无需额外参数，`float` 写 0，`string` 写空字符串。
+- 两个参数槽都要保留，未使用的槽分别写 `0` 和 `""`。
 # 固定值 / 参数候选
-- float 示例：`0`
-- string 示例：通常为空字符串或按规则填写 ID
+- 参数片段：`{"float": 0, "string": ""}`（示例，不是枚举）。
 # 语义
-- 最后行动
-- 马戏团专属buff,经测试在单机模式依然生效，但仅对英雄侧的行动顺序有意义
-- 仅在英雄侧有意义；怪物侧不适用。
-- 从轮次开始，在速度结算完成并对行动点排序后检查：Buff 持有者持有英雄侧行动队列末位的行动点，或当前正处于该行动点时，Rule 成立。
-- 该 Rule 只看英雄侧行动队列，不看怪物行动顺序，也不因怪物先于或晚于英雄行动而改变。
-- 同一英雄拥有两个行动点时，若一个位于英雄侧首位、另一个位于末位，可同时满足 `activated_first` 和 `activated_last`。取反表示不持有对应的末位行动点。
+- 持有英雄行动序列的末个行动点或正在执行该行动点。单刷对照中，天然回合及随后三次额外行动都满足末位（专题 88）。
+- 仅适用于英雄，轮初速度结算并排好行动点后按英雄序列判断。心控英雄仍计入，怪物不计；战斗外两项都不成立。
+- 同一英雄的两个行动点分占首尾时可同时满足 activated_first 和 activated_last，并不证明单刷。取反表示不持有对应的末位行动点。
 # 作用范围
-- `通用型（条件型）` rule；分类决定它在施术、受术或通用条件上下文中的可用性。
-- 当前用户于2026-11-03补充的理论模型：所有 Rule 都有各自的有效判定范围；范围外返回 `null`，无论是否取反均表现为不生效；范围内返回普通 `true` 或 `false`，二者可由 `is_false_rule` 相互翻转。这里的范围是对象、调用方、目标、时序及必要状态所组成的有效判定上下文，不是 `rule_data.float` 的数值阈值。具体范围须逐 Rule、逐调用上下文查证；不能把缺失上下文当作普通 `false`，也不能从本模型补造某条 Rule 的具体范围或声称55条均已逐项实测。
-- 本词条中阈值、ID 或状态的取反关系，均以处于有效判定范围内为前提；分类和参数合法性不能代替具体上下文边界。
+- 通用型（条件型） Rule。检查对象和判定时点见上文；Rule 成立不等于所选 `stat_type` 能在该时点参与结算。
 # 引擎行为（重要）
-- 每一种 Rule 的一次判定都可能返回 `true`、`false` 或 `null`。`null` 表现为不激活；`is_false_rule` 只能翻转普通 `false`，不能把 `null` 翻转为 `true`。具体何时返回 `null` 仍须按该 Rule 的判定目标和调用上下文确认。
-- 语法合法、规则求真、stat_type 能否在该时机生效是三个不同问题。
+- [有效判定范围](../buff_schema.md#rule-的有效判定范围与三值逻辑)：`is_false_rule: true` 翻转普通 `true` 和 `false`；缺少有效判定上下文时为 `null`，取反仍不激活。
 # 常见错误
-- 忘记同时提供 `rule_data.float` 与 `rule_data.string`。
-- 把 `is_false_rule` 取反当成能修复所有 null 上下文。
-- 对只能使用通用型 rule 的 stat_type 配置进攻型/防御型 rule。
+- 混淆 Rule 失效与 Buff 被移除；后者还要核对 `remove_if_not_active`、来源及持续时间。
 # 代码案例
+Rule参数示例，非完整 Buff；尖括号中的引用须替换成项目实际 ID。
+
 ```json
-{"rule_type":"activated_last","is_false_rule":false,"rule_data":{"float":0.0,"string":""}}
+{"rule_type":"activated_last","is_false_rule":false,"rule_data":{"float":0,"string":""}}
 ```
 
 # 来源与可信度
-- 当前知识库的结构化规则表：rule_type、分类和专项值域。
-- 主术语表 `Buff Rules`：社区语义、案例与实测备注。
-- 用户提供的行动队列相关 Buff Rule 专项测试。
+- 整合版 Buff Rules!B82:F82。专题 88。 知识库编写者提供的行动队列相关 Buff Rule 专项测试。
+
+- [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`48`（打标存档第 1325、1327 行，游戏 Build 未核实）。

@@ -20,7 +20,7 @@
 | [`hp_reaction:`](headers/Info.hp_reaction.md) | 按生命比例阈值触发 Effect。 |
 | [`death_reaction:`](headers/Info.death_reaction.md) | 定义死亡时对友方、敌方触发的 Effect。 |
 | [`crit:`](headers/Info.crit.md) | 定义攻击技能暴击时附加调用的 Effect。 |
-| [`additional_effect:`](headers/Info.additional_effect.md) | 声明额外效果对饰品目标/饰品攻击者的有效性。 |
+| [`additional_effect:`](headers/Info.additional_effect.md) | 怪物作为攻击者或目标时，影响英雄饰品 Trigger 的资格。关闭 target 阻止击杀类，不是免疫所有饰品效果。 |
 | [`commonfx:`](headers/Info.commonfx.md) | 定义英雄或怪物共用的表现资源，例如死亡特效。 |
 | [`tag:`](headers/Info.tag.md) | 为英雄或怪物添加标签。 |
 | [`defending_area_pos_offset:`](headers/Info.defending_area_pos_offset.md) | 调整单位被守护区域的位置偏移。 |
@@ -34,13 +34,13 @@
 | [`wave_background:`](headers/Info.wave_background.md) | 定义波次战斗的背景与动画。 |
 | [`stats:`](headers/Info.stats.md) | 定义怪物基础属性和抗性。 |
 | [`skill:`](headers/Info.skill.md) | 定义怪物主动技能。 |
-| [`personality:`](headers/Info.personality.md) | 配置怪物的 personality 参数；当前只确认 `.prefskill` 是合法数字字段，具体用途未知。 |
+| [`personality:`](headers/Info.personality.md) | 怪物偏好参数入口。`.prefskill` 的原版取值有实例，但怎样影响选技没有可靠对照。 |
 | [`loot:`](headers/Info.loot.md) | 定义怪物掉落。 |
 | [`monster_brain:`](headers/Info.monster_brain.md) | 引用怪物 AI（monster brain）ID。 |
 | [`captor_empty:`](headers/Info.captor_empty.md) | 定义捕获者的空载形态及捕获流程。 |
 | [`captor_full:`](headers/Info.captor_full.md) | 定义捕获者的满载形态、释放条件和持续伤害。 |
-| [`life_link:`](headers/Info.life_link.md) | 定义怪物之间的生命关联、掉落和死亡变身有效性。 |
-| [`shared_health:`](headers/Info.shared_health.md) | 用 ID 将怪物加入共享生命组。 |
+| [`life_link:`](headers/Info.life_link.md) | 被绑定怪物死亡时让本怪物连带死亡；不等于共享生命。连带死亡例外和板凳掉落见专题 10。 |
+| [`shared_health:`](headers/Info.shared_health.md) | 用 ID 将怪物加入共享生命组，与 `life_link:` 的死亡联动不同。 |
 | [`shape_shifter:`](headers/Info.shape_shifter.md) | 定义怪物按轮次在多个 class 之间变形。 |
 | [`torchlight_modifier:`](headers/Info.torchlight_modifier.md) | 定义怪物战斗对火光范围的修正。 |
 | [`battle_modifier:`](headers/Info.battle_modifier.md) | 定义怪物在战斗目标、拖延、突袭、召唤站位和常驻 Buff 等方面的规则。 |
@@ -48,14 +48,14 @@
 | [`controller:`](headers/Info.controller.md) | 定义控制者的每回合压力代价及解除控制时的 Effect。 |
 | [`battle_stage:`](headers/Info.battle_stage.md) | 指定怪物所属的战斗阶段 ID。 |
 | [`companion:`](headers/Info.companion.md) | 定义怪物伴生单位、每回合治疗和常驻 Buff。 |
-| [`skill_reaction:`](headers/Info.skill_reaction.md) | 定义怪物受击、击杀或被击杀时触发的 Effect。 |
+| [`skill_reaction:`](headers/Info.skill_reaction.md) | 定义怪物受击或被击杀的反馈。先按字段确定目标，再按 Effect 的 `.target` 核对最终目标。 |
 | [`audio_modifier:`](headers/Info.audio_modifier.md) | 定义怪物战斗音频强度、变体和环境音参数。 |
 | [`spawn:`](headers/Info.spawn.md) | 定义怪物生成时或波次生成时调用的 Effect。 |
 | [`mash_modifier:`](headers/Info.mash_modifier.md) | 调整 infestation mash 死亡流程。 |
 | [`torch_settings:`](headers/Info.torch_settings.md) | 引用火把设置 ID；当前官方配置未找到实例。 |
 | [`kill_quirk:`](headers/Info.kill_quirk.md) | 无字段 Header；资料说明它会终止 Info 文件分析流程，具体用途尚未确认。 |
 | [`tutorial:`](headers/Info.tutorial.md) | 引用怪物相关教程 ID。 |
-| [`wave_spawning:`](headers/Info.wave_spawning.md) | 配置无尽农庄等波次生成场景中的怪物生成属性；当前只确认 `.prefers_front` 是合法布尔字段，具体站位行为未知。 |
+| [`wave_spawning:`](headers/Info.wave_spawning.md) | 怪物波次生成属性。`.prefers_front` 可能与前排偏好有关，实际排位规则未定。 |
 | [`colour_grade:`](headers/Info.colour_grade.md) | 指定怪物战斗使用的调色名称。 |
 
 ## 英雄
@@ -66,8 +66,8 @@
 | [`weapon:`](headers/Info.weapon.md) | 定义英雄各级武器数据。 |
 | [`armour:`](headers/Info.armour.md) | 定义英雄各级护甲数据。 |
 | [`combat_skill:`](headers/Info.combat_skill.md) | 定义英雄主动战斗技能。 |
-| [`combat_move_skill:`](headers/Info.combat_move_skill.md) | 定义英雄的战斗移动技能。 |
-| [`id_index:`](headers/Info.id_index.md) | 定义英雄职业 ID 的索引。 |
+| [`combat_move_skill:`](headers/Info.combat_move_skill.md) | 定义英雄移动槽的技能。是否执行官方移动取决于技能类型，见专题 61。 |
+| [`id_index:`](headers/Info.id_index.md) | 英雄脚步声索引，轻重另用 tag:，不是职业排序。 |
 | [`sorting_index:`](headers/Info.sorting_index.md) | 定义英雄职业排序索引；当前官方配置未找到实例。 |
 | [`generation:`](headers/Info.generation.md) | 定义英雄生成时的怪癖、技能、牌组和事件依赖。 |
 | [`skill_selection:`](headers/Info.skill_selection.md) | 定义英雄可选战斗技能及最大装备数量。 |
@@ -77,7 +77,7 @@
 | [`extra_battle_loot:`](headers/Info.extra_battle_loot.md) | 定义英雄带来的额外战斗掉落。 |
 | [`extra_curio_loot:`](headers/Info.extra_curio_loot.md) | 定义英雄互动奇物时的额外战利品。由该英雄亲自互动任意奇物，且本次互动实际产出战利品时，按 `.code` 引用的 Loot 表额外抽取 `.count` 次。 |
 | [`extra_shard_bonus:`](headers/Info.extra_shard_bonus.md) | 定义英雄带来的额外水晶奖励。 |
-| [`extra_stack_limit:`](headers/Info.extra_stack_limit.md) | 引用英雄可提高堆叠上限的物品 ID。 |
+| [`extra_stack_limit:`](headers/Info.extra_stack_limit.md) | 引用 inventory 下的额外堆叠规则 ID；物品类型、物品 ID 和增加量由该规则定义。 |
 | [`progression:`](headers/Info.progression.md) | 定义英雄是否参与看护者目标。 |
 | [`overstressed_modifier:`](headers/Info.overstressed_modifier.md) | 覆盖英雄爆压时可抽取的美德/折磨及概率。 |
 | [`activity_modifier:`](headers/Info.activity_modifier.md) | 覆盖英雄可参与的城镇活动和减压量。 |
@@ -91,5 +91,5 @@
 |---|---|
 | [`enemy_type:`](headers/Info.enemy_type.md) | 定义怪物类型 ID；英雄职业 Mod 的 corpse 等特殊怪物实体也可使用。一个怪物可以连续写多行 `enemy_type:`，因此可同时属于多个 enemy_type/种族；例如 `.id "aaa"` 与 `.id "bbb"` 表示同时属于 aaa 和 bbb。 |
 | [`initiative:`](headers/Info.initiative.md) | 定义怪物每轮行动点数量及行动提示显示；英雄职业 Mod 的 corpse 等特殊怪物实体也可使用。 |
-| [`death_class:`](headers/Info.death_class.md) | 定义怪物死亡变身/尸体 class 及其触发条件；英雄职业 Mod 中仅用于 corpse 等特殊怪物实体。 |
+| [`death_class:`](headers/Info.death_class.md) | 怪物死亡后原位切换形态（包括生成尸体），不执行新形态的 spawn 列表。检查致死条件与变大后的空位；英雄职业 Mod 中仅用于尸体等怪物实体。 |
 | [`life_time:`](headers/Info.life_time.md) | 定义怪物实体的存活轮次限制和掉落检查；英雄职业 Mod 中仅用于 corpse 等特殊怪物实体。 |

@@ -7,57 +7,106 @@
 
 ## 已确认结论
 
-同 ID 的 `skill` 分行可使用新版精简写法：首行提供完整参数，后续行提供新增或覆盖字段。已观察到的字段包括 `level`、`valid_modes`、公共 Effect 和子模式 Effect。
+同 ID 的技能可分行。英雄用 `combat_skill:`，怪物用 `skill:`。首行提供必要字段，后续只补充或覆盖有变化的内容，例如公共 Effect、模式列表或模式差分。英雄各等级的首行目标要求见[专题 37](37-技能同ID分行与无等级共用分行.md)。迂回表第 37 条 P918–927/X1075–1084 明确怪物也可用精简分行。
+
+**英雄普通技能每个公共 `.effect` 建议最多写 8 个 ID，更多就分行。** 这是兼容写法和现行检查器的标准，不是对 Build 28385 实际结算上限的判定。关于第 9–16 项，见[英雄普通技能单行公共效果容量](#英雄普通技能单行公共效果容量)。怪物 `skill:`、移动槽 `combat_move_skill:`、反击 `riposte_skill:` 的公共字段仍按原有 8 项限制处理。每个模式的 `.<mode_id>_effects` 最多 6 项。以上均指**一个字段**，不是同技能各分行合并后的总数，也不适用于 `spawn: .effects`。
+
+静态表把每个引用 ID 的 `max_length` 记作 64。整合版 `Info & Art!D24、E25:E26` 写作“不大于等于64个字符”（D24 多一个“于”），尚未确认刚好 64 是否可用。兼容写法和检查器的计数方式见下文“未知边界”。旧称“技能分行写法溢出”容易误解，不能把字段项数限制解释成一分行就溢出。依据：迂回表第 40 条 P1012、P1016，Info 技能字段表。
+
+### 只有一个模式也要声明可用模式
+
+**英雄没定义 `mode:`，技能不必声明模式。只要定义了模式，哪怕只有一个，也要给各技能列出可用模式。** 第 189 条 P2785–2793 记录阿洛定位的单模式问题：漏写 `.valid_modes` 可导致禁用技能不生效。原表后续补测明确多模式也要写。这包括为了脱战返回或外部甄别才建一个模式、平时并不切模式的英雄。
+
+可以用合规的无等级共用行给各等级补相同的模式集合，不要求同一个技能的每个分行都重复声明。**但含模式差分的行不能借别行的声明**，见下节。移动槽另论显示：无论放移动还是普通技能，战斗内都会显示该槽，不能靠 `.valid_modes` 隐藏；是否可用见[专题 61](61-官方移动按钮与技能定义组合.md)。
+
+20 份英雄 Info 中定义模式的是`abomination` 和 `duelist`，两者各 7 个普通技能及 1 个移动槽技能都列了可用模式。其余 18 份没有模式。此处按技能 ID 汇总，不用于推断单模式 Bug 的触发率。
 
 ### 模式差分的同行 `valid_modes` 前置条件
 
-知识库编写者补充（2026-09-29）：已知技能的模式差分必须依附于同一行存在的可用模式定义。若某字段写成 `.<mode_id>_effects`，则该行必须写有 `.valid_modes`，且其中必须包含对应的 `<mode_id>`；否则该模式差分视为没有写入，不应按可用模式 Effect 处理。
+`.<mode_id>_effects` 只读**本行**声明的可用模式。行内没有 `.valid_modes` 或未列出对应 ID，差分就不生效。仅在同技能的另一行声明该模式也不行（知识库编写者 2026-09-29 确认）。单行最多 4 个模式。多个模式分别传参，原版 `abomination` 的变身技能使用 `.valid_modes human beast`。
+
+同一时序层先执行公共 `.effect`，再执行模式差分，二者在文件里的顺序不改变这个先后，见[专题 04](04-queue与AWR.md)。
+
+下面是分行片段，不包含技能主行、模式和 Effect 定义。假定在各自的调用场景中单独使用，不是把三条一起追加：
 
 ```text
-// 有效：同行声明了 aaa，并提供 aaa 的模式 Effect
-skill: .id "example" .valid_modes "aaa" .aaa_effects "example_mode_effect"
-
-// 无效：没有同行 valid_modes，aaa 差分视为未写
-skill: .id "example" .aaa_effects "example_mode_effect"
-
-// 无效：同行 valid_modes 没有 aaa，aaa 差分视为未写
-skill: .id "example" .valid_modes "bbb" .aaa_effects "example_mode_effect"
+// 本行已列出 aaa，差分有效
+combat_skill: .id "example" .valid_modes aaa .aaa_effects "example_mode_effect"
+// 缺少本行声明，差分无效
+combat_skill: .id "example" .aaa_effects "example_mode_effect"
+// 本行只声明 bbb，aaa 差分无效
+combat_skill: .id "example" .valid_modes bbb .aaa_effects "example_mode_effect"
 ```
 
-这里的“同行”指同一条最终被解析的技能定义行／分行组合中，实际提供该模式差分的那一行；等级分行、无等级共用分行及字段覆盖仍需按对应 Header 的分行继承规则逐项核对，不要把另一条无关技能行的 `.valid_modes` 借来满足条件。
+英雄 `combat_skill:` 的各等级若允许相同模式，且没有必须逐级写入的模式差分，就把 `.valid_modes` 放到等级行下方的无等级共用行。**写 `.<mode_id>_effects` 的行必须同时写 `.valid_modes` 并包含对应模式**；即使各等级模式集合相同，也不能把这些行所需的模式声明全部抽走。
 
-`valid_modes` 也可以作为无等级共用分行内容使用：如果所有技能等级允许的模式集合完全相同，应在所有等级行之后只写一次不带 `.level` 的同 ID `skill:` 行；只有模式集合随等级变化时，才在各等级行分别书写。这样可以避免无意义的逐级重复，不改变 `.valid_modes` 单行最多 4 个模式的既有边界。
+模式列表随等级变化时，可按下面的片段分级写；`m0` 等为模式 ID，`base` 和 `upgrade` 为预先定义的 Effect ID：
 
-```text
-skill: .id "example" .level 1 .valid_modes "0 1" .effect "base"
-skill: .id "example" .level 2 .valid_modes "2 3" .effect "upgrade"
+```darkest
+combat_skill: .id "example" .level 1 .target 34 .valid_modes m0 m1 .effect "base"
+combat_skill: .id "example" .level 2 .target 34 .valid_modes m2 m3 .effect "upgrade"
 ```
 
-单行 `valid_modes` 实测上限为 4 个模式，超过 4 个应继续分行。第二行哪些字段继承、哪些覆盖，必须按对应 Header 和原版实例逐字段确认，不能笼统假定未重复字段全部继承。
+**自身技能的数字模式名陷阱**：模式名含数字时，空 `.target` 紧接 `.skill1_effects` 可能把模式名中的数字误当作技能目标。可写 `.target .valid_modes skill1 .skill1_effects ExampleEffect`，或在自身技能中省略空 `.target`。不要把省略规则套到非自身目标。来源：迂回表第 180 条，龘的测试 P2679–2686/X3552–3560。
 
 ## 未知边界
 
-怪物技能也观察到同类写法，但不同 Header 的解析和重复参数优先级尚未完全测完。
+**模式名和 Effect 引用名的长度分开检查。** `mode: .id` 在局外人表 `Sheet1!C144` 中是 32 字符，字段静态表给 64。检查器对 `mode: .id` 和技能的 `.valid_modes` 都按单个模式名判：33–64 警告，超过 64 报错。公共 `.effect` 和动态 `.<mode_id>_effects` 的单个引用名则是刚好 64 警告，超过 64 报错。两者都按剔除空白后的 UTF-16 代码单元计数，不能当作引擎的字节上限。要兼容现有资料，用短 ASCII 名，模式名不超过 32、Effect ID 不超过 63。静态检查分别按单行可用模式 4、单个公共字段 8、每个模式差分字段 6 项计数，不能用缩短名称换取更多项数。
+
+单机文件中最长的模式名为 17；工坊样本里有超过 32 的定义，但不能从定义本身得出加载时是否截断。原版和工坊样本里都没找到按检查器口径刚好 64 的技能 Effect 引用。怪物也可分行，但不要直接套用英雄按 `.level` 分级的首行要求，见 技能分行对照。
+
+## 英雄普通技能单行公共效果容量
+
+**按 8 项编写；反馈能读入 16 项；第 9–16 项能否全部结算仍待实测。** 判断对象是英雄普通技能 `combat_skill:` 一行中的**一个**公共 `.effect`，各 ID 短、互不相同且均有有效定义。
+
+- **旧资料与检查器**：迂回表第 40 条和 Info 字段表记 8 项，历史游戏 Build 未核实。检查器仍以 8 项为界。需要更多引用，按[专题 37](37-技能同ID分行与无等级共用分行.md)追加同 ID 分行；不能用多行合计超过 8 项证明单字段容量。
+- **读取层反馈**：Windows Steam 单机 Build 28385 下，读取并加入公共列表均可到第 16 项，第 17 项超出此次读取范围。反馈没有给出施放结果。不能据此把 16 写成实战上限，也不能认定第 9 项必定被丢弃。
+- **原版配置**：同版单机本体与 DLC 的 20 份英雄 Info 共 618 个此类字段，最多写了 5 项。原版实例不足以裁定 8 和 16。这个问题与 `.buff_ids`、`.valid_modes`、模式差分、怪物、移动槽、反击及特殊反馈的容量分开。
+
+### 怎样验证第 9、16、17 项
+
+下表是**待测方案**，六组均无实战结果。每组从没有标记的独立测试起点开始，只启用该组，排除相关覆盖。将小丑 `inspiring_tune` 五级的公共列表分别替换成同一组，每级仍只有一个 `.effect`。各组都定义 17 对独立的 `K7X01` 至 `K7X17` 与同号 Buff `K7B01` 至 `K7B17`，只改本次引用哪些 ID。按本机原版五级重算，最长一行 302 个 ASCII 字符，不触及 [Info 单行 511 字符限制](../Info/README.md)。
+
+| 组别 | 单个字段中的编号（含首尾） | 要区分的问题 |
+|---|---|---|
+| A08 | 01–08 | 先确认 8 个标记齐全；不齐先查版本、加载、状态干扰和保存时点。 |
+| B09 | 01–09 | 若 A08 正常且 9 个全在，就能排除本例只结算 8 项，但不能由此定为 16。 |
+| C16 | 01–16 | 查前 16 个标记能否同时保留。 |
+| D17 | 01–17 | 查是否只缺末项；若 17 个全在，就是读取反馈的反例。 |
+| E08 | 09–16 | 把后八项移到前八位，区分定义失效与位置或执行限制。 |
+| F01 | 17 | 单独验证末项本身有效。 |
+
+小丑站 3 或 4 位，对有压力的队友施放一次。标记由 `.target performer` 施给小丑自己。等结算完、仍在战斗中且小丑尚未再次行动时，读取小丑 `actor.buff_group` 的完整标记 ID 集合，别按面板数值、图标数或文件能否加载来数。**C16 全齐、D17 只缺 17、F01 单独成功**，才支持此场景的 16 项边界。若 B09 缺 09 而 E08 能得到 09，只能先定位到位置或后续执行环节，不能直接判定读取止于 8。
+
+## 模式差分字段与技能关键字的前缀冲突
+
+**先看展开后的字段名。** 如果模式 ID 是 `critical`，技能上的差分就叫 `.critical_effects`，开头与 `.crit` 冲突。无夜的第 304 条实测（P6003–6007，构建未记）中，`.critical_effects` 和 `.criticalV2_effects` 存在时技能面板不显示暴击修正；注释掉这两行后，保留技能 ID `justice_critical`、`.crit 9%` 和原模式列表，面板恢复 `+9.0%`（X7866–7869）。
+
+这不是说名字中间有 `crit` 就必定出错。**要改的是冲突的模式 ID 及全部引用**，包括模式声明、`.valid_modes`、`.<mode_id>_effects`、切模式和读取该模式的 Rule；只改技能 ID 或给 Effect 名加引号解决不了字段前缀。仍要保留本行的 `.valid_modes`。
+
+原表另提醒 `.atk`、`.dmg` 也有类似风险。静态检查器对四种技能 Header 的已有字段一律按不区分大小写的前缀检查（`VSIX-INFO-DYNAMIC-EFFECT-PREFIX`），这是命名规避规则，不是说每个前缀都做过上述实测。它也不同于下节的 **Effect ID 和模式 ID 完全同名**。
 
 ## 模式名与 Effect ID 冲突
 
 社区实测发现，**不要直接把 Effect 的 ID 命名为模式名**。当技能引用与模式名完全相同的 Effect 时，即使技能的 `.valid_modes` 未包含该模式，技能也可能被无条件视为处于该模式下，导致模式限制失效；该现象与 `.target` 是否省略、引用是否加引号、使用公共 Effect 还是子模式 Effect，以及 32/64 位主程序无关。
 
-```text
-// 不安全：Effect ID 与模式名完全相同
-effect: .name "Rajang_E" .set_mode Rajang_E
-skill: .id "Rajang_SK5" .valid_modes Rajang_Pre .effect Rajang_E
+以下是迂回表第 240 条 P4372–4435/X5717–5788 的对照片段。两组分开看，假定已定义两个模式，省略无关字段。
 
-// 安全命名：避免与任何模式名完全相同
-effect: .name "set_mode_Rajang_E" .set_mode Rajang_E
-skill: .id "Rajang_SK5" .valid_modes Rajang_Pre .effect set_mode_Rajang_E
+```text
+// 错例：技能本应只在 Rajang_Pre 下出现，却在 Rajang_E 下也可见
+effect: .name "Rajang_E" .target performer .set_mode Rajang_E .chance 100% .on_hit true .on_miss true .has_description false .apply_once true
+combat_skill: .id "Rajang_SK5" .level 0 .launch 4321 .target .valid_modes Rajang_Pre .Rajang_Pre_effects Rajang_E
+
+// 改 Effect ID 及引用，实际要切入的模式仍是 Rajang_E
+effect: .name "set_mode_Rajang_E" .target performer .set_mode Rajang_E .chance 100% .on_hit true .on_miss true .has_description false .apply_once true
+combat_skill: .id "Rajang_SK5" .level 0 .launch 4321 .target .valid_modes Rajang_Pre .Rajang_Pre_effects set_mode_Rajang_E
 ```
 
 创作时应为模式切换 Effect 使用不会与任一模式 ID 完全相同的专用命名。该结论来自特定版本黑箱测试；其他会触发模式解析的 ID 碰撞形式尚未穷举。
 
 ## 按敌方状态切换技能打点
 
-来源：2026-12-09 无夜与 Cathelia 的设计讨论及知识库编写者当日澄清。切模式成功后，技能栏会立即刷新，换入技能的合法打点随之生效；这不等于真变身的英雄外观也会及时刷新，尚无可核对的外观测试记录。下列三套完整设计未整套实测。
+来源：2026-12-09 无夜与 Cathelia 的设计讨论及知识库编写者当日澄清。切模式成功后，技能栏会立即刷新，换入技能的合法打点随之生效；不要由技能栏刷新推断外观一定立即更新。回合开始附魔切模式已有 combat 动画跟随切换的记录，见[专题 92](92-附魔自附魔时序与 AWR 边界.md)；点击无动画翻页的站姿可能延迟，见[专题 76](76-无动画友方技能与skill-instant限制.md)。下列三套完整设计未整套实测。
 
 - 回合开始检测敌方全体，将符合指定状态的单位换算为站位集合并回传，切到对应的假变身模式，开放只覆盖这些站位的技能版本。枚举的是站位组合：四个二值站位理论上有 15 种非空组合，另处理无可用目标的情况。限制在选目标时生效，不靠压低命中率，因此不受保底命中影响；若需要排除尸体，也必须在生成打点时排除。大体型占多格时须核对合法打点；如果同一行动中状态或站位会因道具、续动技能等再变，应重算或限制这些操作。
 - **以技能不可升级为前提。** 否则每个打点版本都要单独升级，工会 UI 也无法合理容纳。可以让可升级的前置技能带出该技能，并施加带限制的 Buff，只改变该技能的数值或代码层 Effect，不是升级其实际等级，也不是更换美术特效。

@@ -7367,7 +7367,7 @@
           "false"
         ],
         "notes": [
-          "2026-11-17：true设置N=8，false／省略不写N；per_line独立、后应用覆盖。来源Sources/skill_tooltip_research_20261117.json；不外推其他Header。"
+          "2026-11-17：true设置N=8，false／省略不写N；per_line独立、后应用覆盖。见专题 100 的 condense 对照。"
         ],
         "source_rows": [
           {
@@ -9454,7 +9454,7 @@
     ".is_crit_valid": {
       "argument": "true or false",
       "description": "可以暴击（不写则默认可以暴击），false为不允许技能暴击",
-      "usage": "仅指伤害暴击。治疗暴击为定值，不受任何影响。",
+      "usage": "仅指伤害暴击。2026-11-05 更新勘误：普通攻击暴击率不影响治疗暴击，施术者的 heal_crit_chance_add 和 heal_crit_chance_multiply 能修正治疗暴击率。",
       "row": 23
     },
     ".effect": {
@@ -9526,7 +9526,7 @@
     ".can_crit_heal": {
       "argument": "true or false",
       "description": "治疗可以暴击，不写默认可暴击（true）",
-      "usage": "单体治疗暴击率为12%，群体治疗暴击率为5%，治疗暴击率取决于治疗源类型，不享受技能暴击率，不受任何外部影响",
+      "usage": "仅控制是否允许治疗暴击。英雄单体治疗技能基础暴击率为 12%，群体为 5%；普通攻击暴击率不参与。2026-11-05 更新勘误：另计施术者的 heal_crit_chance_add 和 heal_crit_chance_multiply 修正。",
       "row": 35
     },
     ".generation_guaranteed": {

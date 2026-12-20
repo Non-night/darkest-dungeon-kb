@@ -1,4 +1,4 @@
-﻿namespace BuffGrammarChecker.Core;
+namespace BuffGrammarChecker.Core;
 
 public enum ValidationSeverity
 {

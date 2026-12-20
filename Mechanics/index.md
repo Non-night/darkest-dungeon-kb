@@ -39,7 +39,7 @@
 - [88-activated_first与activated_last边界](88-activated_first与activated_last边界.md)
 - [89-道具Effect调用时序与位移扰乱边界](89-道具Effect调用时序与位移扰乱边界.md)
 - [91-target_enemy_rank站位检测语义](91-target_enemy_rank站位检测语义.md)
-- [92-附魔自附魔时序与 AWR 边界](92-附魔自附魔时序与 AWR 边界.md)
+- [92-附魔自附魔时序与 AWR 边界](92-附魔自附魔时序与%20AWR%20边界.md)
 
 ## 概率、抗性与逻辑门
 
@@ -70,7 +70,7 @@
 - [68-角色面板固定值与百分比顺序](68-角色面板固定值与百分比顺序.md)
 - [70-恐惧流血腐蚀的解除控制](70-恐惧流血腐蚀的解除控制.md)
 - [72-skill-rule时效与全场范围](72-skill-rule时效与全场范围.md)
-- [93-Buff rule存档内ID与rule_type对照](93-Buff rule存档内ID与rule_type对照.md)
+- [93-Buff rule存档内ID与rule_type对照](93-Buff%20rule存档内ID与rule_type对照.md)
 
 ## 怪物、召唤、行动与死亡
 
@@ -101,7 +101,7 @@
 - [86-模式定向守护的触发与边界](86-模式定向守护的触发与边界.md)
 - [87-actout的raid_limit任务级限制](87-actout的raid_limit任务级限制.md)
 - [90-怪物推拉与size0站位边界](90-怪物推拉与size0站位边界.md)
-- [94-怪物AI原表全量记录与补充说明](94-怪物AI原表全量记录与补充说明.md)
+- [94-怪物 AI 机制与原版配置对照](94-怪物AI原表全量记录与补充说明.md)
 
 ## 文件结构、对象定义与加载
 

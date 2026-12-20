@@ -18,7 +18,7 @@
 | [.attack_rating_add](keyword/Effect.attack_rating_add.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.attack_rating_multiply](keyword/Effect.attack_rating_multiply.md) | Buff/战斗属性 | 否 | — | Mod 回退 | 1 |
 | [.bark](keyword/Effect.bark.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.bonus_action_next_turn](keyword/Effect.bonus_action_next_turn.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
+| [.bonus_action_next_turn](keyword/Effect.bonus_action_next_turn.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.buff_amount](keyword/Effect.buff_amount.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.buff_duration_type](keyword/Effect.buff_duration_type.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.buff_ids](keyword/Effect.buff_ids.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -26,7 +26,7 @@
 | [.buff_source_type](keyword/Effect.buff_source_type.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.buff_sub_type](keyword/Effect.buff_sub_type.md) | Buff/战斗属性 | 是 | — | Mod 回退 | 3 |
 | [.buff_type](keyword/Effect.buff_type.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.can_apply_on_corpse](keyword/Effect.can_apply_on_corpse.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 2 |
+| [.can_apply_on_corpse](keyword/Effect.can_apply_on_corpse.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 2 |
 | [.can_apply_on_death](keyword/Effect.can_apply_on_death.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.can_crit_heal](keyword/Effect.can_crit_heal.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.capture](keyword/Effect.capture.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -41,18 +41,18 @@
 | [.clearvirtue](keyword/Effect.clearvirtue.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
 | [.combat_stat_buff](keyword/Effect.combat_stat_buff.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.control](keyword/Effect.control.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.controlled_burn_amount](keyword/Effect.controlled_burn_amount.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 3 |
-| [.controlled_burn_duration](keyword/Effect.controlled_burn_duration.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 3 |
+| [.controlled_burn_amount](keyword/Effect.controlled_burn_amount.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
+| [.controlled_burn_duration](keyword/Effect.controlled_burn_duration.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.crit_chance_add](keyword/Effect.crit_chance_add.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.crit_chance_multiply](keyword/Effect.crit_chance_multiply.md) | Buff/战斗属性 | 否 | — | 未找到 | 0 |
 | [.crit_doesnt_apply_to_roll](keyword/Effect.crit_doesnt_apply_to_roll.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.cure](keyword/Effect.cure.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.cure_bleed](keyword/Effect.cure_bleed.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
-| [.cure_burn](keyword/Effect.cure_burn.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
+| [.cure_burn](keyword/Effect.cure_burn.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.cure_disease](keyword/Effect.cure_disease.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
-| [.cure_mortality](keyword/Effect.cure_mortality.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.cure_mortality](keyword/Effect.cure_mortality.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.cure_poison](keyword/Effect.cure_poison.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 2 |
-| [.cure_quirk_tags](keyword/Effect.cure_quirk_tags.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.cure_quirk_tags](keyword/Effect.cure_quirk_tags.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.curio](keyword/Effect.curio.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.curio_result_type](keyword/Effect.curio_result_type.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.damage_high_add](keyword/Effect.damage_high_add.md) | Buff/战斗属性 | 否 | — | 游戏本体/官方 DLC | 1 |
@@ -65,25 +65,25 @@
 | [.daze](keyword/Effect.daze.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
 | [.defense_rating_add](keyword/Effect.defense_rating_add.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.defense_rating_multiply](keyword/Effect.defense_rating_multiply.md) | Buff/战斗属性 | 否 | — | 未找到 | 0 |
-| [.description_tooltip_id](keyword/Effect.description_tooltip_id.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.destroy_trinket](keyword/Effect.destroy_trinket.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
+| [.description_tooltip_id](keyword/Effect.description_tooltip_id.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.destroy_trinket](keyword/Effect.destroy_trinket.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.disease](keyword/Effect.disease.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.dot_irresistible](keyword/Effect.dot_irresistible.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 3 |
+| [.dot_irresistible](keyword/Effect.dot_irresistible.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.dotBleed](keyword/Effect.dotBleed.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.dotBurn](keyword/Effect.dotBurn.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 3 |
+| [.dotBurn](keyword/Effect.dotBurn.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.dotHpHeal](keyword/Effect.dotHpHeal.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.dotPoison](keyword/Effect.dotPoison.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.dotShuffle](keyword/Effect.dotShuffle.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.dotSource](keyword/Effect.dotSource.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.dotStress](keyword/Effect.dotStress.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.duration](keyword/Effect.duration.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.force_resist_type](keyword/Effect.force_resist_type.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.gain_loot](keyword/Effect.gain_loot.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.gain_random_quirk_negative](keyword/Effect.gain_random_quirk_negative.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.gain_random_quirk_positive_percentage](keyword/Effect.gain_random_quirk_positive_percentage.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.gain_random_trinket](keyword/Effect.gain_random_trinket.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.gain_trinket](keyword/Effect.gain_trinket.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.guaranteed_town_event](keyword/Effect.guaranteed_town_event.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
+| [.force_resist_type](keyword/Effect.force_resist_type.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.gain_loot](keyword/Effect.gain_loot.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.gain_random_quirk_negative](keyword/Effect.gain_random_quirk_negative.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.gain_random_quirk_positive_percentage](keyword/Effect.gain_random_quirk_positive_percentage.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.gain_random_trinket](keyword/Effect.gain_random_trinket.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.gain_trinket](keyword/Effect.gain_trinket.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.guaranteed_town_event](keyword/Effect.guaranteed_town_event.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.guard](keyword/Effect.guard.md) | Buff/战斗属性 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.has_description](keyword/Effect.has_description.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.heal](keyword/Effect.heal.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -91,13 +91,13 @@
 | [.healstress](keyword/Effect.healstress.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.health_damage](keyword/Effect.health_damage.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.health_damage_blocks](keyword/Effect.health_damage_blocks.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.health_damage_percent](keyword/Effect.health_damage_percent.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.health_damage_percent](keyword/Effect.health_damage_percent.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.immobilize](keyword/Effect.immobilize.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 2 |
 | [.individual_target_actor_rolls](keyword/Effect.individual_target_actor_rolls.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
 | [.initiative_change](keyword/Effect.initiative_change.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.instant_shuffle](keyword/Effect.instant_shuffle.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
-| [.is_in_inventory](keyword/Effect.is_in_inventory.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.is_trigger_effect](keyword/Effect.is_trigger_effect.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 3 |
+| [.is_in_inventory](keyword/Effect.is_in_inventory.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.is_trigger_effect](keyword/Effect.is_trigger_effect.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.item](keyword/Effect.item.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.keyStatus](keyword/Effect.keyStatus.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.kill](keyword/Effect.kill.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -117,11 +117,11 @@
 | [.rank_target](keyword/Effect.rank_target.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.refreshes_skill_uses](keyword/Effect.refreshes_skill_uses.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.remove_vampire](keyword/Effect.remove_vampire.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
-| [.requires_bsrc](keyword/Effect.requires_bsrc.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.requires_burning_target](keyword/Effect.requires_burning_target.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.requires_kill_target](keyword/Effect.requires_kill_target.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.requires_not_burning_target](keyword/Effect.requires_not_burning_target.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.requires_status](keyword/Effect.requires_status.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.requires_bsrc](keyword/Effect.requires_bsrc.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.requires_burning_target](keyword/Effect.requires_burning_target.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.requires_kill_target](keyword/Effect.requires_kill_target.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.requires_not_burning_target](keyword/Effect.requires_not_burning_target.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.requires_status](keyword/Effect.requires_status.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.riposte](keyword/Effect.riposte.md) | 反击 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.riposte_effect](keyword/Effect.riposte_effect.md) | 反击 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.riposte_on_hit_chance_add](keyword/Effect.riposte_on_hit_chance_add.md) | 反击 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -139,7 +139,7 @@
 | [.set_monster_class_reset_buffs](keyword/Effect.set_monster_class_reset_buffs.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.set_monster_class_reset_hp](keyword/Effect.set_monster_class_reset_hp.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.set_monster_class_reset_scale](keyword/Effect.set_monster_class_reset_scale.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.set_trigger_limit](keyword/Effect.set_trigger_limit.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.set_trigger_limit](keyword/Effect.set_trigger_limit.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.shuffleparty](keyword/Effect.shuffleparty.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.shuffletarget](keyword/Effect.shuffletarget.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.skill_instant](keyword/Effect.skill_instant.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
@@ -162,18 +162,18 @@
 | [.summon_monsters](keyword/Effect.summon_monsters.md) | 召唤 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.summon_rank_is_previous_monster_class](keyword/Effect.summon_rank_is_previous_monster_class.md) | 召唤 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.summon_ranks](keyword/Effect.summon_ranks.md) | 召唤 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.suppress_bark](keyword/Effect.suppress_bark.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.suppress_resist_popup](keyword/Effect.suppress_resist_popup.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.suppress_zero_heal_popup](keyword/Effect.suppress_zero_heal_popup.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
+| [.suppress_bark](keyword/Effect.suppress_bark.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.suppress_resist_popup](keyword/Effect.suppress_resist_popup.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.suppress_zero_heal_popup](keyword/Effect.suppress_zero_heal_popup.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
 | [.swap_source_and_target](keyword/Effect.swap_source_and_target.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 2 |
 | [.tag](keyword/Effect.tag.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.target](keyword/Effect.target.md) | 核心流程 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.torch_decrease](keyword/Effect.torch_decrease.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
 | [.torch_increase](keyword/Effect.torch_increase.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 3 |
-| [.trigger_limit_maximum_decrease](keyword/Effect.trigger_limit_maximum_decrease.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.trigger_limit_maximum_increase](keyword/Effect.trigger_limit_maximum_increase.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
-| [.trigger_limit_minimum_decrease](keyword/Effect.trigger_limit_minimum_decrease.md) | 扩展/专项字段 | 否 | — | 未找到 | 0 |
-| [.trigger_limit_minimum_increase](keyword/Effect.trigger_limit_minimum_increase.md) | 扩展/专项字段 | 否 | — | 游戏本体/官方 DLC | 1 |
+| [.trigger_limit_maximum_decrease](keyword/Effect.trigger_limit_maximum_decrease.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.trigger_limit_maximum_increase](keyword/Effect.trigger_limit_maximum_increase.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
+| [.trigger_limit_minimum_decrease](keyword/Effect.trigger_limit_minimum_decrease.md) | 扩展/专项字段 | 是 | — | 未找到 | 0 |
+| [.trigger_limit_minimum_increase](keyword/Effect.trigger_limit_minimum_increase.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |
 | [.uncontrol](keyword/Effect.uncontrol.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
 | [.undaze](keyword/Effect.undaze.md) | 扩展/专项字段 | 是 | — | Mod 回退 | 3 |
 | [.unimmobilize](keyword/Effect.unimmobilize.md) | 扩展/专项字段 | 是 | — | 游戏本体/官方 DLC | 1 |

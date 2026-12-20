@@ -23,9 +23,9 @@ shared\buffs\aaa.buffs.json
 2. 它在何种事件或更新点进行成立／失效判定；
 3. Rule 不成立时是仅停用统计效果、触发 `remove_if_not_active` 移除，还是影响某个追加 Effect 的调用；
 4. 该 Buff 的调用方、目标、来源与时序是否为这个 Rule 提供了必要上下文。
-若 Rule 的语义或判定时点没有专项证据，必须明确写为未确认，不能根据 Buff 最终表现倒推出完整 Rule 机制。解析已有 Mod 时，作者描述、字段名和实际调用链可能不一致；必须核对实际文件、字段、引用关系和足够相关的原版／官方 DLC／测试证据后再作解释。发现用词偏差时，应基于证据明确纠正，不能顺着描述补造机制。
+若 Rule 的语义或判定时点没有专项证据，必须明确写为未确认，不能根据 Buff 最终表现倒推出完整 Rule 机制。解析已有 Mod 时，作者描述、字段名和实际调用链可能不一致；必须核对实际文件、字段、引用关系和足够相关的原版／官方 DLC／测试证据后再作解释。发现用词偏差时，应基于证据明确纠正，不能顺着描述臆定机制。
 ### Rule 的有效判定范围与三值逻辑
-当前用户于2026-11-03补充的理论模型：所有 Rule 都有各自的有效判定范围；范围外返回 `null`，无论是否取反均表现为不生效；范围内返回普通 `true` 或 `false`，二者可由 `is_false_rule` 相互翻转。这里的范围是对象、调用方、目标、时序及必要状态所组成的有效判定上下文，不是 `rule_data.float` 的数值阈值。具体范围须逐 Rule、逐调用上下文查证；不能把缺失上下文当作普通 `false`，也不能从本模型补造某条 Rule 的具体范围或声称55条均已逐项实测。
+知识库编写者于2026-11-03补充的理论模型：所有 Rule 都有各自的有效判定范围；范围外返回 `null`，无论是否取反均表现为不生效；范围内返回普通 `true` 或 `false`，二者可由 `is_false_rule` 相互翻转。这里的范围是对象、调用方、目标、时序及必要状态所组成的有效判定上下文，不是 `rule_data.float` 的数值阈值。具体范围须逐 Rule、逐调用上下文查证；不能把缺失上下文当作普通 `false`。该模型并非对 55 条 Rule 的逐项实测结果。
 
 | 原始判定 | 不取反 | 取反 |
 |---|---|---|
@@ -37,7 +37,7 @@ shared\buffs\aaa.buffs.json
 
 ### 单个 Buff 只能写一个 Rule
 知识库编写者补充（2026-09-22）：每个 Buff 定义只能有一个 `rule_type`，没有把两个 Rule 直接并列写入同一个 Buff 的简单写法。`rule_type`、`is_false_rule` 与 `rule_data` 描述的是这一条 Rule；不能在一个 Buff 中追加第二套独立 Rule，期待引擎自动把它们按 AND、OR 或其他组合逻辑处理。
-如果设计需要多个条件，只能按具体调用链组合多个 Buff、ID 定向驱散、条件清理、Rule 触发后的追加 Effect、二段驱散或其他已确认机制，近似伪造所需效果。多个 Buff 的组合不自动等于严格的 AND/OR：必须逐个核对施加对象、判定时点、来源、清理顺序、Rule 失效行为和可能的残留。不能仅因为两个 Buff 各自有一个 Rule，就宣称已经得到一个可靠的双 Rule Buff。
+如果设计需要多个条件，只能按具体调用链组合多个 Buff、ID 定向驱散、条件清理、Rule 触发后的追加 Effect、二段驱散或其他已确认机制，近似实现所需效果。多个 Buff 的组合不自动等于严格的 AND/OR：必须逐个核对施加对象、判定时点、来源、清理顺序、Rule 失效行为和可能的残留。不能仅因为两个 Buff 各自有一个 Rule，就宣称已经得到一个可靠的双 Rule Buff。
 ### 进攻型（施术）Rule 的目标判定
 - 进攻型 Rule 的 Buff 位于施术者身上；Rule 生效时检查被修饰操作的受术者／目标状态，不是检查 Buff 持有者自身的状态。
 - `actorStatus` 的检查对象由被修饰的属性决定：技能层的百分比加伤、穿甲等属性读取技能目标；腐蚀概率等依靠具体 Effect 结算的属性读取该 Effect 的最终目标。技能目标和 Effect 目标不能混为一谈。
@@ -59,9 +59,9 @@ shared\buffs\aaa.buffs.json
 ### `has_description` 的创作默认规则
 - 对具有明显玩家可读意义的 Buff（例如常规眩晕抗性增加、减压量增加等），默认必须写 `"has_description": true`，让游戏显示其自动生成的效果描述。
 - 只有主要承担内部寄存器、逻辑门或清理流程、且不需要作为技能描述自定义文本显示的辅助 Buff（例如数值极大的寄存器／逻辑门 Buff、会瞬间清除自身的清理 Buff 等），才可按辅助用途默认写 `false`。
-- 用于技能描述自定义文本的 Effect／Buff 必须保留 `has_description: true` 或可见默认；写 `false` 会使该自定义文本不显示在技能描述中。
-- 用户明确要求隐藏某个有实际意义的 Buff 描述时，才可覆盖上述默认规则写 `false`；不得仅因 Buff 是由技能、饰品或其他系统施加，就自动隐藏描述。
-- 这是面向代码生成的创作规范；`has_description` 的字段值域仍只有字符布尔 `true`／`false`，具体显示效果以游戏版本和调用上下文为准。
+- 战斗技能用 Buff 承载自定义文字时，保留引出它的 Effect 与 Buff 两层描述。Effect 自身的 `.description_tooltip_id` 是另一条路径，`.has_description false` 仍可显示正文。详见专题 16、35。
+- 当前用户明确要求隐藏某个有实际意义的 Buff 描述时，才可覆盖上述默认规则写 `false`；不得仅因 Buff 是由技能、饰品或其他系统施加，就自动隐藏描述。
+- 这是面向代码生成的创作规范；Buff JSON 的 `has_description` 应写布尔值 `true`／`false`，具体显示效果以游戏版本和调用上下文为准。
 ```json
 {
   "id": "mod_unique_buff_id",
@@ -80,33 +80,36 @@ shared\buffs\aaa.buffs.json
 }
 ```
 ### `remove_if_not_active` 的默认创作规则
-- 指定 Rule 的读档／重启移除：`monster_type_count_min` Buff 写 `remove_if_not_active: true` 时，读档会使其消失，即使场上仍满足条件；原表也明确类比 `has_quirk` 配置该字段为 `true` 时的重启消失现象。用于两 Buff 抵消时，若抵消项消失而 `always` 项保留，组合净效果会被破坏。本项仅覆盖上述指定 Rule 与 `true` 配置，不推广到全部 Rule，也不据此保证 `false` 配置永不消失；不把它解释为持续时间正常到期。证据：迂回表第33条 P898/X1050，当前用户于2026-11-03确认按此边界补入；非本轮新增实机测试。
+- 英雄身上的 `has_quirk`、`in_mode`、`monster_type_count_min` Buff 若写 `remove_if_not_active: true`，即使保存时条件满足，读档仍会丢失。迂回表第 33 条 P898、第 150 条 P2329–2341；这是提前移除，不是时长到期。
 - 默认写法是 `"remove_if_not_active": false`。
 - 知识库编写者于2026-11-07补充：Buff 定义省略 `remove_if_not_active` 时会产生红字报错，但不一定因此失效；当前观察为大概率仍能正常生效。该表现不能替代显式填写字段，也不能据此推断所有 Buff 类型、Rule 或调用方式都稳定可用。
 - `true` 的含义是：Rule 不成立时直接移除该 Buff；它不是“条件不满足时暂时停用，条件恢复后自动回来”。因此它会改变 Buff 的存在性和真实存续时间，并可能使 Buff 在设计预期之前永久消失。
 - 只有设计明确要求“条件一失效就移除”，或者某个特定 `stat_type` 已有明确证据表明必须依靠 `true` 才能让 Rule 控制其存在时，才可写为 `true`。
 - 已知例外包括 Buff 型流血、腐蚀、愈合、恐惧、扰乱：这些类型只有在 `remove_if_not_active: true` 时，Rule 才实际控制其存在；具体边界应继续读取对应 `Buff/stat_type` 词条。
-- 静态怪癖／饰品提供的 DOT 另有原表观察：`remove_if_not_active: false` 时，Rule 不成立也仍触发其 DOT，等效 `always`；静态 DOT 转移后还可能不自行重现。此观察限原表所述调用，当前版本未确认；详见 `Mechanics/66-负数DOT与不可治愈边界.md`。
+- 兼容旧脱机版时，饰品 `entries[].buffs` 的静态 Buff 要写 `false`，包括静态 DOT。第 164 条写 `true` 有饰品刷不出的记录。饰品 Trigger 临时施加的 Buff 不套此限制（专题 47）。
 - 静态怪癖/饰品提供的 DOT 是另一个需单独检查的调用方式：原表第112条观察到，写 `remove_if_not_active: false` 时，即使 Rule 不成立，该静态 DOT 仍会触发，等效 `always`；转移后还可能不自动重现。该观察限原表所述静态 DOT 来源，当前版本未确认，不推广到所有 DOT Buff；完整边界见 `Mechanics/66-负数DOT与不可治愈边界.md`。
-- 静态饰品 Buff 等调用场合还可能对 `true` 有额外风险。不得因为看到其他案例使用了 `true` 就机械照抄，必须先确认调用方式和所需移除语义。
 - 即使该字段为 `false`，Buff 仍可能因持续时间到期、`remove_on_battle_complete`、Buff 源自动清除、ID 定向驱散或其他机制提前消失。
 ### 条件必写或按设计填写
 - `duration` 与 `duration_type`：需要在 Buff 自身规定持续时间时配套填写；若由引用它的 Effect 统一覆盖，可不在 Buff 中重复定义。
-- `description_tooltip_id`：需要自定义提示文本时填写；应同时检查本地化 ID。它即使在 `has_description: false` 时也能强制显示自定义描述。
-- `attack_additional_effect_ids`：需要附魔 Buff 在攻击时追加调用 Effect 时填写；自附魔的 AWR/queue 时序、一次性清理和 `skill_instant` 替代路径见 [附魔、自附魔与 AWR / queue 时序边界](../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
+- `description_tooltip_id`：需要自定义提示文本时填写；应同时检查本地化 ID。普通饰品、套装等界面即使写 `has_description: false` 也仍可显示新版正文，具体入口见下文。
+- `attack_additional_effect_ids`：需要附魔 Buff 在攻击时追加调用 Effect 时填写；自附魔的 AWR/queue 时序、一次性清理和 `skill_instant` 替代路径见 [附魔、自附魔与 AWR / queue 时序边界](../Mechanics/92-附魔自附魔时序与%20AWR%20边界.md)。
 - `consume_on_rule_active`：仅在已确认可用的未取反 `riposte` Rule 组合中使用；不能把它当成通用 Rule 消耗字段。
 - `clear_buffs_on_rule_active`：需要 ID 定向驱散时填写 Buff ID 数组。
 ### 其他可选字段
 `remove_on_battle_complete`、`fx`、`suppress_apply_poptext`、`force_positive`，以及上述只有特定机制需要时才填写的字段。可选表示“按设计决定是否出现”，不表示可以忽略其配套条件、值域或已知风险。
+### `fx` 与 BuffFX 动画
+- `fx` 是可选的字符串中缀。庭院的 `CC_countess_egg_hatch_buff_0` 写 `"fx": "swarm"`，对应受术者的 `monsters/countess/fx/countess.sprite.swarm` 素材组（`.skel`、`.atlas`、`.png`）。不同于在施术者处找 ActorDot。
+- 同一目标已有同一 BuffFX 时叠加不重播 `onset`；最后一层消失进入 `release`。退场未完就从零重施，旧退场播完才补入场，等待中新 Buff 消失则不补。两个特效相互干扰见[专题 76](../Mechanics/76-无动画友方技能与skill-instant限制.md#两个-bufffx-同时退场重播跳过和卡住的分界)。
 ### `description_tooltip_id`
 - 参数类型：单个字符串。
-- 引用自定义 Buff 提示文本的本地化 ID，以自定义文本替换自动生成的 Buff 描述；即使 `has_description` 为 `false`，也会强制显示该自定义描述。
-- 本地化 XML 中应定义同名 ID，并使用 `buff_tooltip_` 前缀。
+- 引用本地化 ID 替换自动生成的 Buff 描述。普通饰品、套装实测：`has_description: false` 可隐藏旧进化型文字，新版 `description_tooltip_id` 仍显示。扎营还要分内外层，技能文字载体保留两层显示，见专题 16、35、100（F96、F103、F161）。
+- 本地化 XML 中定义完全同名的 ID；沿用原版的 `buff_tooltip_` 前缀。
 - 既有固定自定义文本中的字面百分号可写单个 `%`；这不否认 `%d` 等数值占位符的支持，含占位符文本的字面百分号规则见下方未知边界。
-- 知识库编写者2026-10-28修正：新写法 `description_tooltip_id` 的本地化文本支持 `%d` 之类的数值占位符，取值使用对应 Buff 的 `amount`，且可像打折／进化写法一样堆叠显示。此前否认可引用或堆叠 Buff 数值的结论已撤回，不再作为当前规则。本条是知识库编写者明确修正，非本轮新增实机测试。
+- 知识库编写者2026-10-28修正：新写法 `description_tooltip_id` 的本地化文本支持 `%d` 之类的数值占位符，取值使用对应 Buff 的 `amount`，且可像打折／进化写法一样堆叠显示。此前否认可引用或堆叠 Buff 数值的结论已撤回，不再作为当前规则。本条是知识库编写者明确修正。
 - 副本中英雄／怪物 Buff 栏详情，在 Buff 原本能合并的前提下：本新写法不带附魔时，纯文本不合并，`%d`／`%d%%` 计数文本可合并；文本 Buff 自身携带附魔时不合并。暂按所有附魔类型处理，非逐类实测。暴击源可与技能源合并并覆盖其普通图标，事件源与技能源不合并；不要求原本图标相同，特殊源内部仍按自身规则且本次未测。其他界面不作结论。需合并纯文本可用不携带附魔的折扣型／进化型，需逐条显示可直接在附魔 Buff 上写文本。证据与全部限定见 [副本 Buff 栏详情的自定义文本合并与附魔边界](../Mechanics/16-loc与loc2本地化覆盖优先级.md)。
+- 副本 Buff 栏正精准计数（Steam Win64 Build 28385 实测）：`combat_stat_add.attack_rating` 的新版自定义文本用 `+%d` 显示正数；`%+d` 在此处原样显示。加号是字面字符，数值可能变号时不要固定加号。原版格式和技能应用项另查[专题 16](../Mechanics/16-loc与loc2本地化覆盖优先级.md)。
 - 不承诺任意printf参数或全部stat_type：具名技能combat_stat_add.attack_rating自定义 `%d` 使用roundf(100×amount)，含数值格式串的字面百分号样本用 `%%`；纯文本单%及其他消费者另论。技能.buff_ids应用描述读全局Buff定义amount，非角色当前叠层；不撤回Buff栏可合并显示的旧证据。全部参数／合并条件仍未穷尽。
-- 2026-11-17技能应用描述专项证据：现代Buff项保留255个UTF-8字节（不含NUL）；同类别instant纯文本项为 `(P[:255]+SPACE)[:255]`；旧打折／进化正文先127后加SPACE。历史256／128不再作为所有消费者的硬边界，当前饰品及Buff栏未由此次研究重测。模式名63、模式汇总255、公共／最终511是其他独立阶段。详见 [技能描述专题](../Mechanics/100-技能描述容量拼接排版与面板战斗可见性.md)。
+- 2026-11-17技能应用描述专项证据：现代Buff项保留255个UTF-8字节（不含NUL）；同类别instant纯文本项为 `(P[:255]+SPACE)[:255]`；旧打折／进化正文先127后加SPACE。历史256／128不再作为所有消费者的硬边界，后续研究确认：普通饰品现代项 255 字节、旧打折／进化正文 127 字节且不加尾空格；Buff 栏正文与真实计时后缀共用 255 字节。模式名63、模式汇总255、公共／最终511是其他独立阶段。详见 [技能描述专题](../Mechanics/100-技能描述容量拼接排版与面板战斗可见性.md)。
 - Rule 不可能直接控制 `description_tooltip_id` 对应自定义文本是否显示；Rule 与文本 Entry 的消费没有已确认的条件绑定接口。`has_description` 也是静态配置，不是 Rule 显示开关。
 `DarkestDungeon\dlc\4964110_fires_edge\features\runaway\shared\buffs\runaway.buffs.json:50`
 ```json
@@ -119,7 +122,7 @@ shared\buffs\aaa.buffs.json
 
 这不表示各类型的触发条件、时序和目标语义相同；仍须分别遵循对应类型的规则。例如友方技能附魔没有独立 AWR 时序，不能因为与攻击附魔位于同一个 Buff 就取得攻击附魔的 AWR 语义。该判断不是任意附魔组合均已验证兼容，也未确认不同类型同时满足条件时的调用顺序、去重或共享概率。
 
-证据：`Sources/buff_multiple_additional_effect_types_20261108.json`。字段各自存在不等于已实测确认同一 Buff 中的组合行为。
+字段各自存在不等于已实测确认同一 Buff 中的组合行为。
 
 - 参数类型：Effect ID 字符串数组。
 - 持有该 Buff 的单位进行攻击时，在命中或未命中结算中调用数组引用的 Effect。
@@ -155,7 +158,7 @@ shared\buffs\aaa.buffs.json
 ### `force_positive`
 - 参数类型：布尔值。
 - 知识库编写者确认（2026-09-20）：在可见来源下，原本显示为减益的同类 Buff 写 `force_positive: true` 后进入增益图标，并与同类增益数值合并显示。例如 +15% 暴击与 -5% 暴击原本分属两个图标，给负值 Buff 设置该字段后增益图标显示 +10%，该负值 Buff 不再产生减益图标。
-- 大多数可见 Buff 通常按正负分图标，但不是无例外规则：`torch_increase_percent`、`torch_decrease_percent` 默认无论数值都视为减益；`bsrc_never_again`（余生不回源）下同类 Buff 自动合并正负数值。
+- 大多数可见 Buff 通常按正负分图标，但不是无例外规则：按实测表，`torch_increase_percent` 的负值、零值与 `torch_decrease_percent` 的正值均为增益，见[分类表](stat_type_amount_classification.md)；`bsrc_never_again`（余生不回源）下同类 Buff 自动合并正负数值。
 - 这里只确认图标及同类数值的显示合并，不表示 amount 改变正负，也不证明 Buff 实例、Rule、持续时间或清除条件合并。跨来源、不同 Rule／副类型的完整合并条件未明确，不能据此推断驱散行为。详见 [Buff 源与图标](../Mechanics/15-Buff源与真驱散.md)。
 - 写为 `true` 时，强制将该 Buff 在 Buff 栏、提示文本和施加气泡中视为增益；该字段描述的是显示分类，不表示会改写 `amount` 或 Buff 的实际机制。
 `DarkestDungeon\dlc\4964110_fires_edge\features\duelist\shared\buffs\duelist.buffs.json:744`
@@ -181,10 +184,10 @@ shared\buffs\aaa.buffs.json
 ]
 ```
 ## Effect 覆盖
-Effect 通过 `.buff_ids` 引用 Buff 时，Effect 的 `.duration` 和 `.buff_duration_type` 分别覆盖 Buff 定义中的 `duration` 和 `duration_type`；Effect 未填写对应字段时，才使用 Buff 定义中的对应字段。
+Effect 通过 `.buff_ids` 引用 Buff 时，Effect 的 `.duration` 和 `.buff_duration_type` 分别覆盖 Buff 定义中的 `duration` 和 `duration_type`；省略时先查 Buff 定义和调用入口的默认计时。具名普通 Buff 仅 JSON 写非正时长、Effect 省略的样本回退到 `after_turn / 3`。半永久推荐 `till_removed`；Effect 写 `none` 只按小回合，不能照搬 JSON 的 `none`。
 推测 `.buff_is_clear_debuff_valid` 也会覆盖 Buff 定义中的 `is_clear_debuff_valid`，但该覆盖关系尚未确认。创作时不要在 Effect 与 Buff 中填写互相冲突的值。
 ## rule_data
-`float` 与 `string` 都是必需字段，即便某条 rule 不使用其中之一，也建议分别填 `0.0` 与空字符串。
+`rule_data` 的 `float` 与 `string` 两个字段都要写。不使用的数值槽填 `0.0`，字符串槽填 `""`。
 ```json
 {
   "buffs": [
@@ -199,7 +202,9 @@ Effect 通过 `.buff_ids` 引用 Buff 时，Effect 的 `.duration` 和 `.buff_du
       "duration": 1.0,
       "duration_type": "round",
       "remove_on_battle_complete": true,
-      "is_clear_debuff_valid": false
+      "remove_if_not_active": false,
+      "is_clear_debuff_valid": false,
+      "has_description": true
     }
   ]
 }
@@ -211,37 +216,83 @@ Effect 通过 `.buff_ids` 引用 Buff 时，Effect 的 `.duration` 和 `.buff_du
 本页主要覆盖第 1 层和部分第 2 层。第 3 层应采用原版证据或已有测试记录中的明确结论；明确结论无需重复测试，未确认边界应避免依赖或另行验证。
 
 ## 新版 Buff 触发器、force_negative（2026-11-05）
-这些字段属于Buff定义，参数为Effect ID字符串数组；可附条件。下表是文档字段速查，不能把饰品的_additional_effects拼法替换到Buff中。来源：新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json
+
+Buff 的附魔字段以 `_additional_effect_ids` 结尾，值是 Effect ID 字符串数组，可附条件。饰品 Trigger 用 `_additional_effects`，不能混写。下表据新版功能文档 B052–B062 和下列专项记录整理。
+
 | 字段 | 条件与边界 |
 |---|---|
-| `attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `friendly_additional_effect_ids` | 反击属于攻击类技能，因此不会触发本附魔。与友方技能及友方技能饰品Trigger一样，不存在独立AWR；写AWR视同普通queue false。来源：Sources/friendly_enchantment_no_awr_20261106.json。 |
-| `move_skill_additional_effect_ids` | 仅在战斗中触发。 |
-| `attack_crit_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `melee_attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `ranged_attack_additional_effect_ids` | 与饰品对应项不同，Buff版本也支持反击；知识库编写者2026-11-11补充：这些攻击/暴击/近战/远程附魔均可在反击中触发并引出真正AWR，若需限定反击上下文可配合反击Rule。反击附魔及反击暴击附魔中的AWR则按queue false处理。来源：Sources/riposte_turn_start_enchantment_awr_20261106.json。 |
-| `riposte_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `riposte_crit_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `on_dodge_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_all_heroes_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `was_hit_all_monsters_additional_effect_ids` | 此组heroes=友方，monsters=敌方。 |
-| `kill_performer_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `kill_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `kill_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `riposte_kill_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `was_killed_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。死亡单位同时是performer和target。 |
-| `was_killed_all_heroes_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `was_killed_all_monsters_additional_effect_ids` | 此组heroes=英雄，monsters=怪物，按字面阵营。 |
-| `quest_start_additional_effect_ids` | 支持条件。YuriRoseHime 于 2026-12-03 实测，重启游戏后读回仍在进行的任务时，此附魔会再次触发。详见 Mechanics/96-新版Modding更新Buff技能地牢饰品怪癖.md。 |
-| `combat_start_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `turn_start_additional_effect_ids` | 个人回合开始触发。2026-11-24更正：反击不会触发本附魔，见 Sources/riposte_turn_start_enchantment_awr_20261106.json。与act_out的相对时序待测，已确认早于流血／腐蚀结算。2026-11-10更正：新引出的回合开始附魔不能在当前回合触发，旧无限式基础撤回；可跨回合递推，或同回合预写分支用effect_chance控制开启。修正写法仍可能称无限式，不代表真实无限调用。来源：Sources/kaze_infinite_enchantment_chain_20261106.json。与流血/腐蚀/愈合等其他回合开始阶段的完整顺序仍按各自记录核对。 |
-| `turn_end_additional_effect_ids` | 推测反击不会触发本附魔，待实测。个人回合结束附魔先触发，再扣减小回合型round/after_turn Buff持续时间；1回合附魔及抑制Buff此时仍有效。严格顺序及类型组合已实测，时序分离未测。2026-11-11补充：所讨论结束方式中仅撤退失败不触发，移动或跳过仍可触发；不同于饰品turn_end_additional_effects在移动、跳过及撤退失败均不触发。完整目标及与其他Trigger排序不由本条确认。来源：Sources/turn_end_additional_before_duration_20261108.json；Sources/turn_end_trigger_and_ad_last_operation_20261111.json。 |
-| `round_end_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
-| `battle_finished_successfully_additional_effect_ids` | 支持条件；完整目标与跨trigger排序未提供。 |
+| `attack_additional_effect_ids` | 攻击时触发。反击中也能触发，可引出 AWR。 |
+| `friendly_additional_effect_ids` | 友方技能触发。区分两个 queue，写 AWR 视同 `queue false`。反击是攻击技能，不触发本项。 |
+| `move_skill_additional_effect_ids` | 战斗中使用移动技能时触发。 |
+| `attack_crit_additional_effect_ids` | 攻击暴击时触发，包括反击暴击；可引出 AWR。 |
+| `melee_attack_additional_effect_ids` | 近战攻击时触发，包括近战反击；可引出 AWR。 |
+| `ranged_attack_additional_effect_ids` | 远程攻击时触发，包括远程反击；可引出 AWR。 |
+| `riposte_additional_effect_ids` | 反击触发。写 AWR 实际按 `queue false`。 |
+| `riposte_crit_additional_effect_ids` | 反击暴击触发。写 AWR 实际按 `queue false`。 |
+| `on_dodge_additional_effect_ids` | 闪避时触发。与 `attacking_monster_type` 组合有未触发报告，见下文。 |
+| `was_hit_additional_effect_ids` | 受击时触发。推断得出（Steam Win64 Build 28385）：`performer` 是受击英雄，默认目标 `target` 是攻击他的怪物。与 `attacking_monster_type` 组合有未触发报告，见下文。 |
+| `was_hit_all_heroes_additional_effect_ids` | 受击类的 `heroes` 指友方，不固定指英雄。 |
+| `was_hit_all_monsters_additional_effect_ids` | 受击类的 `monsters` 指敌方，不固定指怪物。 |
+| `kill_performer_additional_effect_ids` | 击杀者触发。文和实测：搭配 `monsterType` Rule 时无法触发，见下文。 |
+| `kill_all_heroes_additional_effect_ids` | 击杀类的 `heroes` 指英雄阵营。 |
+| `kill_all_monsters_additional_effect_ids` | 击杀类的 `monsters` 指怪物阵营。 |
+| `riposte_kill_additional_effect_ids` | 反击击杀触发。 |
+| `was_killed_additional_effect_ids` | 死亡时触发，死亡单位既是 `performer` 也是 `target`。 |
+| `was_killed_all_heroes_additional_effect_ids` | 死亡类的 `heroes` 指英雄阵营。 |
+| `was_killed_all_monsters_additional_effect_ids` | 死亡类的 `monsters` 指怪物阵营。 |
+| `quest_start_additional_effect_ids` | 任务开始时触发。重启游戏后读回进行中的任务会再触发一次，见下文。 |
+| `combat_start_additional_effect_ids` | 战斗开始时触发，晚于模式战斗开始效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。 |
+| `turn_start_additional_effect_ids` | 个人回合开始时触发，早于愈合、流血、腐蚀；与 `act_out` 的先后待测。反击不触发。新引出的回合开始附魔下回合才有机会触发。 |
+| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。移动、跳过仍触发，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
+| `round_end_additional_effect_ids` | 整轮结束时触发，早于 `after_round` 扣减。 |
+| `battle_finished_successfully_additional_effect_ids` | 战斗成功结束时触发。需要撤退时也清理的效果须另查撤退路径。 |
+
+- 反击中，攻击、攻击暴击、近战和远程附魔可引出真正的 AWR。若只允许反击，配合反击 Rule。反击附魔和反击暴击附魔自身写的 AWR 则落在 `queue false`。饰品对应的四类进攻 Trigger 也有反击时错误引出 AWR 的实测，但不引出它们的普通 queue，见[饰品专题](../Mechanics/48-饰品AdditionalEffects触发与顺序.md#反击与攻击类-trigger-的异常边界)。
+- 回合开始的先后由新版文档 B059–B060 和迂回表第 55 条分别给出，详见[持续时间与结算](../Mechanics/17-Buff持续时间类型与实际清除.md)。旧“无限式”不能在同一回合连锁触发；可以跨回合递推，或用 `effect_chance` 控制预先写好的同回合分支。
+- `round` 和 `after_turn` 的同一时序内先后及组合均有实测；时序分离未测。轮次结束、模式先后、自驱散与触发边界见[附魔时序](../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
+
+### 死亡附魔与战后掉落
+
+**逍逍客实测：英雄侧的三种死亡附魔直接调用 `.gain_loot`，均未见对应掉落。**
+
+测试涉及 `was_killed_additional_effect_ids`、`was_killed_all_heroes_additional_effect_ids`、`was_killed_all_monsters_additional_effect_ids`，目标写法试过 `.target performer` 和 `.target target`。死亡后有明显卡顿。卡顿本身不能证明已经抽表。
+
+这次测试只涉及死亡附魔，不代表击杀附魔或饰品 Trigger 的结果。水月测到能正常结算的是[战斗成功结束时的效果](../Mechanics/19-Effect性质不够确定.md)，与死亡时直接调用不同。
+
+来源：逍逍客 16:04:49–16:09:27 的聊天记录，游戏 Build 未核实。
+
+### 任务开始附魔在重启读档时重触发
+
+据知识库编写者转述，YuriRoseHime 于 2026-12-03 实测：重启游戏后读回进行中的任务，`quest_start_additional_effect_ids` 会再次触发。具体构建号、测试配置和其他读档方式的表现待核。
+
+- 想在读档时补回会消失的 Buff，可让这个附魔的 Effect 在需要时重新施加。前提是承载附魔的 Buff 在读档时有效，并能避免给仍存在的目标 Buff 重复叠加。
+- 想让某个 Effect 每次任务只生效一次，可考虑用 `effect_chance` 阻断重放。需验证抑制状态能跨重启保留、读档时早于附魔生效、能修饰对应 Effect，并在下次任务开始前清除。
+
+两种写法均来自测试后的讨论，具体实现待专项实测。
+
+### `monsterType` 与击杀附魔
+
+文和实测，Buff 使用 `rule_type: "monsterType"` 时，击杀附魔 `kill_performer_additional_effect_ids` 无法触发。记录范围限于文和测试的击杀附魔组合。具体测试配置和失效原因尚未确认。知识库编写者于 2026-11-24 转述。
+
+### 普通受击附魔的施术者与默认目标
+
+**推断得出｜Steam Win64 Build 28385。** 怪物 A 攻击并命中英雄 B，B 身上的 `was_hit_additional_effect_ids` 引出 Effect 时，按受击英雄的视角选目标：
+
+- `.target performer` 选受击英雄 B（附魔持有者），`.target performer_group` 选英雄全队。
+- `.target target` 选发起攻击的怪物 A，`.target target_group` 选怪物全队。
+
+“默认目标”指附魔传给 Effect 的 `target`，不是说可以省略 `.target`。如写 `.swap_source_and_target true`，先选定目标，再逐个交换施受。见 [Effect 目标映射](../Effect/keyword/Effect.target.md)。
+
+[饰品受击 Trigger](../Mechanics/48-饰品AdditionalEffects触发与顺序.md#was_hit_additional_effects被命中-trigger) 的施受关系有代码表明文依据。新版功能文档 B052–B053、B056 将普通受击列为对应的 Buff 触发器，未单列其施受关系；这里据此类推。上述两个 `_group` 是普通受击附魔内的 Effect 选人方式，不是另两种 `was_hit_all_*` 受击入口。是否满足 `attacking_monster_type` 是另一个问题，见下节。
+
+### 被某类怪物攻击 Rule 与闪避、受击附魔（待复测）
+
+VIN 于 2026 年 11 月 19 日报告，在“被某类怪物攻击”条件下测试闪避和受击触发器，两者均未观察到生效。按现有字段对照，疑似为 `attacking_monster_type` 分别搭配 `on_dodge_additional_effect_ids` 和 `was_hit_additional_effect_ids`。测试配置、版本、条件和 Effect 是否通过无条件对照均待核对，适用范围目前限于该次社区观察。
+
 
 ### 战斗开始切换英雄模式（2026-11-05）
-Buff 的 `combat_start_additional_effect_ids` 和饰品战斗开始时效果若对英雄侧切模式，必须完整遵守[战斗开始切模式流程](../Mechanics/28-spawn、生命反馈与size0执行链.md)，否则崩溃；实际切模式 size-0 必须在自身 Spawn 中自加行动点，再触发自身生命反馈切模式。
-来源：知识库编写者2026-11-05补充；`Sources/guard_start_triggers_20261105.json`；Agent未自行实测。
+Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知识库编写者2026-11-08修正：须先在模式战斗开始效果中召唤 size-0，由其在自身 Spawn 通过 Effect 自加行动点（不能用 `.bonus_action_next_turn true`、天然回合或召唤自带行动点代替），再由自身生命反馈实际引出任一 Effect，以打通临时通路。**反馈输出不必是切模式；通路已打通后，战斗开始附魔可直接切模式。** 没有打通时会在战斗开始崩溃。通路只保持到存档重启，各可能切模式的模式均须配置前置流程；因此推荐在模式战斗开始原流程里直接完成切模式。
 
-`force_negative: true`把Buff显示为减益，与force_positive方向相反；不改写amount。两字段同时填写时优先级未知。
+饰品战斗开始效果的原有前置流程要求保留，不因 Buff 附魔这组实测而自动扩充其直接调用边界。完整加动条件、存档生命周期及来源见[战斗开始切模式流程](../Mechanics/28-spawn、生命反馈与size0执行链.md)。
+
+`force_negative: true` 强制按减益显示，不改变 `amount`。`force_positive` 则强制按增益显示。两者同时为真时的优先级未知。

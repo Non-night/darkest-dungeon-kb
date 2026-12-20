@@ -8,24 +8,22 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
-- 参数类型为字符布尔；使用 `true` 或 `false`；用于饰品 Trigger 引用的 Effect。默认值为 `false`。
+- 用于饰品 Trigger 所引用的 Effect；布尔值 `true` 或 `false`。默认值有争议：整合版写 `false`，无夜译注写 `true`。
 # 固定值 / 参数候选
 - `false`
 - `true`
 # 语义
-- 饰品轮次结束 Trigger（`round_end_additional_effects`）：`true` 只在副本背包中触发，装备时不触发。
-- 同一入口写 `false` 或省略时，背包中和装备时均能触发；不能用 `false` 限定为仅装备触发。
+- **背包触发条件待测。** 轮次结束 `round_end_additional_effects` 的新旧结论冲突，尤其要重测显式 `false` 能否阻止背包触发。省略、显式 `false` 和显式 `true` 必须分开看。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
-- 2026-12-11 知识库编写者实测。要限制饰品轮次结束 Effect 仅在装备时触发，可用饰品静态 Buff 的 `round_end_additional_effect_ids`。详见[测试过程](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md#饰品轮次结束-trigger-的-is_in_inventory)。
+- 2026-12-11 轮末旧测：省略和显式 `false` 的背包组 30/30 出现标记，装备组自身 Buff 配对也生效；单条 `true` 仅背包组出现标记。此组需重做，不作现行定论。
+- 复测范围仅为轮次结束及 2026-11-05 新增的移动技能、任务开始、战斗开始、个人回合开始。战斗胜利暂不排测。见[专题 48 的冲突与对照方案](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md#饰品轮次结束-trigger-的-is_in_inventory)。
+- 如只需装备时的轮末效果，可用饰品静态 Buff 的 `round_end_additional_effect_ids`；这是独立的附魔入口。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 把显式 `false` 当成可靠的「仅装备触发」开关，或把旧测的「轮末背包必触发」推广到其他 Trigger。
 # 代码案例
 - 官方 DLC `4964110_fires_edge`：`DarkestDungeon\dlc\4964110_fires_edge\features\runaway\effects\runaway.effects.darkest:126`
 ```darkest
@@ -33,6 +31,7 @@ effect: .name "On Round End If in Inventory Random Monster Burn"  .target "targe
 ```
 
 # 来源与可信度
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- Fire’s Edge Modding Features 无夜译注表（原写法来源；行为以轮末对照实测为准）。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 2026.12.14 `Effects!A251:D251` 与 Fire’s Edge 无夜译注 `Effects!A18:B18`；旧 Trigger 见译注 `Trinkets!A18:B18、A21:B21`。
+- 2026-12-11 知识库编写者轮末对照；2026-12-16 知识库编写者转述逍逍客实测并确认存在冲突。新增入口清单见新版文档 B117–B118。
+- 配置定位：`dlc/4964110_fires_edge/features/runaway/effects/runaway.effects.darkest:126`。
+- 相关专题：[48-饰品AdditionalEffects触发与顺序](../../Mechanics/48-饰品AdditionalEffects触发与顺序.md)

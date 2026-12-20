@@ -8,25 +8,20 @@
 # 分类
 扩展/专项字段
 # 参数类型
-字符布尔（合法值：`true`、`false`）
+字符布尔（`true`、`false`）
 # 参数约束
-- 当前知识库收录下列 2 个固定候选值；生成代码时应优先使用这些原样值。
-- 社区术语表原文使用了错误拼写 `.set_monster_class_clear_initiative`；知识库已规范化到 `.set_monster_class_clear_initative`。创作代码时不得使用错误拼写。
-- `initative` 虽不是标准英语拼法，却是游戏原版字段名；不要擅自改成 `initiative`。
+- 沿用官方拼写 `initative`。`.set_monster_class_clear_initiative` 是旧表误拼。
 # 固定值 / 参数候选
 - `false`
 - `true`
 # 语义
-- 合法参数为 `true`、`false`（字符布尔）；不得改用 `0`/`1`。字段控制：变身后是否重置行动点（参考男爵的表演开始技能）
+- 控制 set 变身时是否清除行动点。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
+- 该字段针对行动点。若要控制变身时清除 AI 技能冷却，另用 `.set_monster_class_clear_monster_brain_cooldowns`。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
-- 照抄社区术语表中的 `.set_monster_class_clear_initiative`；该拼写不是原版字段。
+- 擅自将官方拼写 `initative` 改为 `initiative`。
 # 代码案例
 - 官方 DLC `580100_crimson_court`：`DarkestDungeon\dlc\580100_crimson_court\features\crimson_court\effects\crimson_court.effects.darkest:281`
 ```darkest
@@ -42,7 +37,8 @@ effect: .name "Cocoon Swap 1-3 baron" .target "performer" .chance 100% .set_mons
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 纠错结论：原版游戏文件的直接写法优先于社区表对英文拼写的非原样修订。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A192:D192
+- 整合版 Effects!A186:D194，各项的实例以本字段配置定位为准。
+- 配置定位：`dlc/580100_crimson_court/features/crimson_court/effects/crimson_court.effects.darkest:281`。
+- 原表写作 `.set_monster_class_clear_initiative`，请用原版拼写 `.set_monster_class_clear_initative`。
+- 相关专题：[28-spawn、生命反馈与size0执行链](../../Mechanics/28-spawn、生命反馈与size0执行链.md)、[11-已知词表与实现冲突](../../Mechanics/11-已知词表与实现冲突.md)

@@ -8,32 +8,28 @@ transfer_buff_from_attacker_chance
 # 分类
 Buff `stat_type`
 # 参数类型
-固定字符串；配套 `amount` 为数值，`stat_sub_type` 为字符串。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-- 该类型没有副类型；JSON 中字段仍必须存在，并写为空字符串 `""`。
-- 可用 rule 分类仍应结合具体 stat_sub_type 和引擎上下文判断。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-- 无固定副类型候选。
+- `""`（空字符串）。
 # 语义
-- 被攻击时，自动触发“从攻击者身上转移增益到自身”这种效果的概率
+- 受攻击或反击时，持有者从攻击者身上偷取 `bsrc_skill` 源增益的概率。
 ## 存档数字 ID 与 amount 默认分类
 - 存档 `stat_type` 数字 ID：`74`。
 - `amount` 正值：减益；负值：增益；零值：增益。
-- 这是默认增益/减益分类，不直接说明效果对游戏玩家有益或有害；Buff 型 DOT 的分类边界见[完整数字 ID 与 amount 分类表](../stat_type_amount_classification.md)。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-- `.buff_type transfer_buff_from_attacker_chance` 与 buffs.json 的 `"stat_type":"transfer_buff_from_attacker_chance"` 对应。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 暂无额外社区备注。
+- 不是主动偷取。属性本身正值减益，负值、零值增益。攻击者在 AWR 抑制目标偷取增益的实测与清理见[专题 15](../../Mechanics/15-Buff源与真驱散.md#受击时被动偷取与-awr-抑制)。
 # 常见错误
-- 百分比型 amount 忘记使用小数（例如 30% 常写作 `0.3`）。
-- 固定加减与倍率乘除顺序不同，极端负值可能出现反向增长等异常结果。
-- `stat_sub_type` 缺失、误拼或错误地填写了不属于该主类型的值。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
-```json
-{"stat_type":"transfer_buff_from_attacker_chance","stat_sub_type":"","amount":0.1}
-```
+属性参数示例，非完整 Buff；尖括号中的引用须替换成项目实际 ID。
 
+```json
+{"stat_type":"transfer_buff_from_attacker_chance","stat_sub_type":"","amount":0.5}
+```
 # 来源与可信度
-- 当前知识库的结构化字段表：主类型及主副类型关系。
-- `Sources/buff_stat_type_amount_classification.tsv`：存档主类型数字 ID 与 amount 正、负、零的默认增益/减益分类；Buff 型 DOT 不归入这两类。
-- 主术语表 `Buff Types`：社区语义、运算与边界备注。
+- 整合版 Buff Types!A143:E144。专题 15；迂回表第 227 条 P3943–3964。

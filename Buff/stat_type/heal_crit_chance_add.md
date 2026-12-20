@@ -6,24 +6,29 @@
 
 heal_crit_chance_add
 # 分类
-Buff `stat_type`；新版文档新增
+Buff `stat_type`；2026-11-05 新增
 # 参数类型
-stat_type为字符串；amount为数值；具体范围未提供。
+`stat_type`、`stat_sub_type` 为字符串，`amount` 为数值。
 # 参数约束
-stat_sub_type：文档未定义副类型，不补造固定候选。
+- 保留 `stat_sub_type` 字段，填 `""`。
 # 固定值 / 参数候选
-不补造文档未提供的枚举、amount开关阈值或存档数字ID。
+- `""`（空字符串）。
 # 语义
-固定修改施术者治疗暴击率，不等同于普通攻击暴击率。
+- 按固定值加减施术者的治疗暴击率，不等同于普通攻击暴击率。
+## 存档数字 ID 与 amount 默认分类
+- 新版说明未列出该主类的存档数字 ID 和默认增减益分类。
+- [默认分类与来源对照](../stat_type_amount_classification.md)不等同于实际利害或施加时的抗性判定。
 # 作用范围
-Buff定义；按实际施术者/持有者上下文核对。
+- 本页说明完整 Buff 定义。Effect 简写的主副类型另按[简写规则](../../Mechanics/14-Effect数值参数与简写Buff.md)核对。
 # 引擎行为（重要）
-- 新版功能文档2026-11-05；Sources/modding_update_20261105_remaining.json
-- 仅有文档语法与语义；未提供完整可运行实例。
-- 未提供新增存档数字ID或默认amount增减益分类。
+- 治疗源给出基础暴击率；`.can_crit_heal false` 则禁止该逻辑 Effect 的直接治疗暴击。AD 中注意治疗暴击与另一条 AD 减压同时触发的卡死，见[专题 27](../../Mechanics/27-治疗源与真吸血.md#ad-治疗暴击与减压同时发生的回合卡死)。
 # 常见错误
-不要把缺失的存档数字ID、amount分类或完整计算顺序补成确定事实。
+- 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
 # 代码案例
-仅文档字段片段，不提供未经验证的完整Buff或amount示例。
+只示意主副类型；完整定义还须填写数值 `amount`、Rule 等字段。
+
+```json
+{"stat_type":"heal_crit_chance_add","stat_sub_type":""}
+```
 # 来源与可信度
-Sources/modding_update_20261105_remaining.json；新版社区资料，后续社区实测修正见相应记录。本轮未新增实机测试。
+- 整合版 Buff Types!A154:E155。专题 27、32、96。

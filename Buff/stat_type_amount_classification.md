@@ -5,13 +5,13 @@
 <!-- /KB_IDENTITY_TERMS_V1 -->
 
 
-此页完整呈现知识库编写者于 2026-09-23 提供的 Buff stat_type 数值分类表，并记录其补充解释。分类直接见下表，无需另行读取原始 TSV；本页不包含 Buff 存档 ID 原表。
+此页收录知识库编写者于 2026-09-23 提供的 `buff_stat_type_amount_classification.tsv` 全表。无夜的 CSV 与六版整合表补充了两格缺失的负值分类；ID 41、71、72 的四处口述差异按实测表取默认值，旧说明见[专题 15](../Mechanics/15-Buff源与真驱散.md)。原始副本保存在。
 
 表格列出的 ID 是存档中 `stat_type` 主类对应的数字 ID。正值、负值、零值三列记录各主类 `amount` 对应的默认增益/减益分类。此分类记录游戏默认的 Buff/减益类别，不等于效果一定对游戏玩家有益或有害，也不替代 `force_positive` 等明确覆盖或 `stat_type` 的特殊规则；驱散适用性与实际效果仍须按各 Buff 机制判断。
 
 特别注意：这里说 Buff 型 DOT 不划定为增益或减益，是指此表按 `amount` 符号记录的默认分类；它与 DOT 在施加时按减益施加率/抵抗规则结算不是同一个问题。Buff 型 DOT 的施加流程仍按对应 DOT 词条记录的减益判定机制处理，不能因为表中不分类就推断它不受减益规则影响。
 
-六种 Buff 型 DOT 主类 `hp_dot_bleed`、`hp_dot_poison`、`hp_dot_heal`、`stress_dot`、`shuffle_dot`、`hp_dot_burn` 不划为增益或减益；源表对应分类单元为空。它们的 DOT 数值为正或负不应被解释成普通 Buff/减益显示分类。其他 stat_type 的单元格若源表留空，仍标记为未填写/未知，不擅自推定。
+六种 Buff 型 DOT 主类 `hp_dot_bleed`、`hp_dot_poison`、`hp_dot_heal`、`stress_dot`、`shuffle_dot`、`hp_dot_burn` 不划为增益或减益；源表对应分类单元为空。它们的 DOT 数值为正或负不应被解释成普通 Buff/减益显示分类。其余空格只有在其他来源明确填写时才补入。
 
 | 存档数字 ID | `stat_type` | `amount` 正值 | `amount` 负值 | `amount` 零值 |
 |---:|---|---|---|---|
@@ -24,7 +24,7 @@
 | 7 | `hp_heal_percent` | 增益 | 减益 | 减益 |
 | 8 | `hp_heal_received_percent` | 增益 | 减益 | 减益 |
 | 9 | `stress_dmg_percent` | 增益 | 减益 | 减益 |
-| 10 | `stress_heal_percent` | 增益 | 源表未填写（未知，不推定） | 减益 |
+| 10 | `stress_heal_percent` | 增益 | 减益（CSV 与整合表补充） | 减益 |
 | 11 | `resistance` | 增益 | 减益 | 减益 |
 | 12 | `poison_chance` | 增益 | 减益 | 减益 |
 | 13 | `bleed_chance` | 增益 | 减益 | 减益 |
@@ -84,7 +84,7 @@
 | 67 | `hp_heal_dot_amount_percent` | 增益 | 减益 | 减益 |
 | 68 | `hp_heal_dot_amount_received_percent` | 增益 | 减益 | 减益 |
 | 69 | `hp_heal_dot_duration_percent` | 增益 | 减益 | 减益 |
-| 70 | `hp_heal_dot_duration_received_percent` | 增益 | 源表未填写（未知，不推定） | 减益 |
+| 70 | `hp_heal_dot_duration_received_percent` | 增益 | 减益（CSV 与整合表补充） | 减益 |
 | 71 | `torch_decrease_percent` | 增益 | 减益 | 减益 |
 | 72 | `torch_increase_percent` | 减益 | 增益 | 增益 |
 | 73 | `ignore_stealth` | 增益 | 减益 | 减益 |
@@ -109,16 +109,16 @@
 | 92 | `hp_dot_burn_decay_percent` | 减益 | 增益 | 增益 |
 | 93 | `cure_burn_chance` | 增益 | 减益 | 减益 |
 | 94 | `cure_burn_received_chance` | 增益 | 减益 | 减益 |
-| None | `crit_dmg_add` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `crit_dmg_multiply` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `disable_combat_skill` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `effect_chance` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `heal_crit_chance_add` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `heal_crit_chance_multiply` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
-| None | `hp_heal_amount_received` | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） | 源表未填写（未知，不推定） |
+| 未知 | `crit_dmg_add` | 未提供 | 未提供 | 未提供 |
+| 未知 | `crit_dmg_multiply` | 未提供 | 未提供 | 未提供 |
+| 未知 | `disable_combat_skill` | 未提供 | 未提供 | 未提供 |
+| 未知 | `effect_chance` | 未提供 | 未提供 | 未提供 |
+| 未知 | `heal_crit_chance_add` | 未提供 | 未提供 | 未提供 |
+| 未知 | `heal_crit_chance_multiply` | 未提供 | 未提供 | 未提供 |
+| 未知 | `hp_heal_amount_received` | 未提供 | 未提供 | 未提供 |
 
 ## 来源与范围
 
 此页完整呈现知识库编写者于 2026-09-23 提供的 Buff stat_type 数值分类表，并记录其补充解释。分类直接见下表，无需另行读取原始 TSV；本页不包含 Buff 存档 ID 原表。
-- 历史TSV覆盖94个主类、数字ID 1–94；新增7个文档主类数字ID未知（None），不补造。构建校验历史ID完整性及新增白名单。
-- 除知识库编写者在本页明确说明的 Buff 型 DOT 例外外，不从文件名或空白字段额外推导。
+- 历史TSV覆盖94个主类、数字ID 1–94；新版文档新增 7 个主类，未列数字 ID 和默认分类。
+- 交叉核对。

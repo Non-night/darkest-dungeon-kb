@@ -7,29 +7,30 @@
 
 ## 证据入口与版本默认值
 
-本专题根据 darkest_audio_framework 音效工程随附教程及配置对照整理。公开知识库提供使用说明，不附工程、Bank、WAV、原始 XML 或本地证据快照。实际操作须另行准备有权使用的音效工程与资源。
+本专题根据 darkest_audio_framework 音效工程随附教程及配置对照整理。公开知识库提供使用说明，不附工程、Bank、WAV、原始 XML。实际操作须另行准备有权使用的音效工程与资源。
 
 教程署名 Kevin Regamey / Power Up Audio，教程内容位于 MODDERS_READ_ME_FIRST 中各事件的 Properties Pane。这里记录该框架的配置方式，不保证任意第三方工程均与其一致。
 
-历史教程 `01_intro` 指定 FMOD Studio **1.06.07**。知识库编写者于2026-11-08在维护会话修正：最旧版本已不是必须要求，但因长期历史要求，仍将1.06.07作为默认／参考版本。这条修正不等于任意新版构建的 Bank 均兼容，也没有给出完整兼容版本清单。旧教程的菜单和目录是该工程环境的步骤；新版操作须核对对应版本，不能把现代 Unity/Unreal 接入步骤直接当成地牢规则。
+**FMOD Studio 1.06.07 是默认参考版本，不是唯一可用版本。** 旧教程 `01_intro` 指定了这个版本；知识库编写者于 2026-11-08 澄清，现已不强制使用它。能否使用其他版本取决于 Bank 兼容性。下文菜单和输出位置按旧工程说明，Unity／Unreal 的接入步骤不适用于本游戏。
 
 ## 框架示例与部署边界
 
-历史整理采用 hero_zzz 示例核对事件、素材引用与 Bank 成员关系。公开版不提供该工程或构建产物，不应按知识库内部归档路径寻找文件。另行准备框架后，应复制到独立工作目录，保留原框架的事件、Mixer、VCA、Snapshot 等依赖，只部署自己需要且有权分发的内容。静态引用闭合不等于已通过 FMOD 重建或游戏播放验证。
+历史整理采用教学示例核对事件、素材引用与 Bank 成员关系。公开版不提供该工程或构建产物。另行准备框架后，应复制到独立工作目录，保留原框架的事件、Mixer、VCA、Snapshot 等依赖，只部署自己需要且有权分发的内容。静态引用闭合不等于已通过 FMOD 重建或游戏播放验证。
+
 
 ## 自制声音：新事件、Bank 与 Mixer 的制作顺序
 
 1. 在自制声音路线中，为新增或替换的素材创建新的 FMOD 事件。教程 `04_integration_intro` 明确指出，仅往既有 `event:/char/ally/vestal_divine_grace` 事件塞入新音频并构建，并不是此 Mod 接入方案；应新建事件，再配置游戏期望路径到新事件 GUID 的映射。单纯复用原版已有事件声音的路线见下方社区教程，不要求再造事件或Bank。
 2. 按 `02_creating_sounds_in_fmod`，右键新事件，使用 `Assign to Bank` → `New Bank...`，将事件分配到自有 Bank。音频素材、事件、Bank 是不同对象；只导入 WAV 不等于完成事件和 Bank 接入。
 3. 使用 Mixer（旧版快捷键 `Ctrl+2`），参照同类事件的 Mixer Routing 安置新事件。教程明确指出这关系到声音是否遵从游戏的各类音量滑块。不要为所有类型臆造一个通用总线名；以实际工程同类事件路由为证据。
-4. 需要时在 Banks 页签选择 Bank，调整播放质量。采样率、声道、压缩格式的地牢通用硬性要求，本次来源未给出，不能补写猜测值。
+4. 需要时在 Banks 页签选择 Bank，调整播放质量。教程没有规定所有地牢音频必须采用相同的采样率、声道或压缩格式。
 5. 按 `05_bank_prep_and_placement` 执行 `File` → `Build...`，该旧工程的输出目录为 `Build\Desktop\`。应确认事件确已分配给本次构建的 Bank，并检查构建产物；XML 成员关系及 Bank 文件存在不等于实机播放已验证。
 
-证据：`tutorials[]` 的 `02_creating_sounds_in_fmod`、`04_integration_intro`、`05_bank_prep_and_placement`，各 Event 对象的 `property[@name='note']/value`。上述是教程步骤，不是 Agent 自行游戏实测。
+上述步骤依据框架随附的声音制作、事件接入与 Bank 构建教程整理，适用于该教程所述工程流程。
 
 ## 游戏期望路径与新事件 GUID 的映射
 
-教程 `03_code_and_fmod_communication` 说明：新英雄、怪物或地牢会有引擎自动寻找的事件；新英雄 `zzz` 的示意前缀为 `/char/ally/zzz_*`，举例 `event:/char/ally/zzz_test1`。它没有定义所有技能、命中／未命中、脚步或动画时间轴的完整命名算法。不能由此断言任意 `.id` 或 `.anim` 都自动按某个公式播放。
+教程 `03_code_and_fmod_communication` 说明：新英雄、怪物或地牢会有引擎自动寻找的事件；新英雄 职业 ID 以 `example` 为例，示意前缀为 `/char/ally/example_*`，举例 `event:/char/ally/example_skill`。它没有定义所有技能、命中／未命中、脚步或动画时间轴的完整命名算法。不能由此断言任意 `.id` 或 `.anim` 都自动按某个公式播放。
 
 教程 `04_integration_intro` 与 `06_guids` 明确：新事件可以放在与默认事件不同的层级位置，游戏通过默认路径到新事件 GUID 的覆盖关系接入。FMOD 自动给新建事件分配 GUID；右键**事件**执行 `Copy GUID`，不要把 Bank GUID 或音频素材 GUID 填入 `guid_override`。
 
@@ -37,11 +38,10 @@
 
 ## 不同模式使用不同技能音效
 
-知识库编写者于2026-11-12在维护会话明确补充：“技能音效可以在不同模式不同，event id后面加上_模式id即可”。技能需要按模式区分音效时，在原技能事件路径末尾追加 `_<模式ID>`，得到对应模式的 `event_id`，再分别映射到要播放的真实FMOD事件GUID。普通英雄战斗技能的模式路径为 `event:/char/ally/<职业ID>_<技能ID>_<模式ID>`；这里的模式ID使用实际模式内部ID，不使用显示名。此格式由已收录的普通英雄技能基础路径和本次模式后缀规则组合得到。
+普通英雄技能按模式区分音效时，在基础 `event_id` 末尾追加 `_<模式ID>`，即 `event:/char/ally/<职业ID>_<技能ID>_<模式ID>`。模式 ID 取内部 ID，不取显示名。这个路径由普通英雄技能基础路径和知识库编写者在 2026-11-12 确认的模式后缀组成。
 
-模式后缀加在JSON中的 `event_id` 路径上，不加到 `guid_override` 或Bank文件名上；不同模式可分别指向不同音效事件，仍沿用既有Bank分配、Mixer路由和部署流程。来源：`Sources/audio_integration_20261108.json` 的 `mode_skill_audio_clarification`，证据为知识库编写者明确说明，非本轮Agent实机验证。
+模式后缀追加到 JSON 中的 `event_id`，不追加到 `guid_override` 或 Bank 文件名。普通英雄技能的未命中路径为 `event:/char/ally/<职业ID>_<技能ID>_miss_<模式ID>`，即 `_miss` 在模式后缀之前。该顺序由知识库编写者于 2026-11-12 确认。缺少模式事件时的回退，以及这一后缀是否适用于扎营和道具，仍未确认。
 
-未命中分支使用 `<原技能事件路径>_miss_<模式ID>`，即 `_miss` 在模式后缀之前。普通英雄对应 `event:/char/ally/<职业ID>_<技能ID>_miss_<模式ID>`。当前用户随后明确补充该顺序，并提供Ambertley于11-12 21:32的聊天截图作为社区案例：`event:/char/ally/Roland_riposte1_Roland_mode_A` 与 `event:/char/ally/Roland_riposte1_miss_Roland_mode_A`，其他模式同样按此排列。截图副本见 `Sources/audio_evidence/20261112_mode_skill_audio.png`。截图中不同模式指向同一GUID，只佐证配置写法，不把它说成不同模式已播放不同声音的实测。缺少模式专用事件时的回退行为，以及扎营／道具事件是否沿用此后缀，本次未说明。原社区教程未证明模式规则的限制仍是其来源边界，不影响本次独立补充的已确认结论。
 
 ## campaign 配置、文件位置与路径差异
 
@@ -52,70 +52,85 @@
 | `.campaign.load_order.json` | `load_order`，路径字符串数组 | 在开始 campaign 时加载所列 Bank |
 | `.campaign.guid_overrides.json` | `event_guid_overrides`，对象数组 | 通过 `event_id`、`guid_override` 将默认路径映射到新事件 |
 
-两份 JSON 的字段结构由配套文件直接印证。教程 `08_json_prep_and_placement` 要求把它们放在 `DarkestDungeon\audio`，`05_bank_prep_and_placement` 要求 Bank 放在 `DarkestDungeon\audio\secondary_banks`。这些是原教程写法，不授权 Agent 直接改游戏安装目录。用于独立目标 Mod 时，遵循目标 Mod 的 `audio\` 布局，按真实部署位置同步配置路径；Mod 加载边界同时见专题24和33。
+配套文件可核对两份 JSON 的结构。教程 `08_json_prep_and_placement` 把配置放在 `DarkestDungeon\audio`，`05_bank_prep_and_placement` 把 Bank 放在其 `secondary_banks` 下。做独立 Mod 时，按目标 Mod 根目录下的 `audio` 布局部署；不需要改写游戏本体。另见专题 24、33。
 
-**AUD-PATH-01（已澄清：构建输出与游戏部署分层）：**知识库编写者于2026-11-08在维护会话明确纠正：材料／工程的输出位置不代表已经接入游戏；真正接入游戏时，Bank 必须放在目标音频目录的 `secondary_banks` 内，即 `audio\secondary_banks\<bank>.bank`，`load_order` 对应填写 `secondary_banks/<bank>.bank`。随附 JSON 的 `mod_banks/hero_zzz.bank` 原文作为历史材料保留，不将其当作游戏支持任意 Bank 子目录的证据，也不再把这个问题悬置为部署目录二选一。工程 `Build\Desktop\hero_zzz.bank` 只是构建产物位置；将其部署到游戏或目标 Mod 是另一步。这里没有授权修改材料或游戏文件。
+**构建与部署（AUD-PATH-01）。** 工程的 `Build/Desktop/example_hero.bank` 是构建产物。接入游戏时，把 Bank 放到目标目录的 `audio/secondary_banks/<bank>.bank`，在 `load_order` 中填写相对音频目录的 `secondary_banks/<bank>.bank`。随附 JSON 的 `mod_banks/example_hero.bank` 只是原材料中的旧路径，不表示游戏支持任意子目录。依据：知识库编写者 2026-11-08 澄清。
 
-两类 campaign 配置是官方教程要求的方案组成；不应继续一概写为“好像要成对”。不过教程未证明每个作用域都必须成对、两文件前缀必须相同、已有 Bank 复用时必须重复声明，或缺文件的确切报错。作为生成规范可采用相同 Mod 自有前缀，不能把该保守规范冒称引擎硬性要求。
+本教程的自制 Bank 方案需要两类 campaign 配置。建议使用相同的 Mod 自有前缀，便于管理；教程没规定前缀必须相同，也没说明缺文件时的具体报错。不要据此要求所有作用域的配置一律成对，或在复用已加载的原版事件时重复声明 Bank。
 
-## zzz 示例映射的静态闭包
+## 覆盖同一音效与 heroes Bank 命名
 
-随附 JSON 覆盖十字军的六个技能事件及相应 `_miss` 事件，共十二项；这些 GUID 在工程中逐项对应到 `zzz_test1` 至 `zzz_test6` 及其 `_miss` 事件。十二个事件的 `relationship[@name='banks']` 均包含 `hero_zzz` 的 Bank GUID `{aa824c52-ee06-4963-a82a-458ee89e9536}`。因此，“十字军默认路径 → zzz 新事件”是演示替换，不是名称不一致错误。读取实际 XML 和 JSON 关系，不能只看教程08的“zzz示例”文字猜测覆盖对象。
+**先查是否加载，再查谁覆盖谁。** `load_order` 让 Bank 可用，`guid_overrides` 才是把事件路径指到 GUID。前缀可自定，紧贴两种文件结尾的作用域中缀不能随意换。
 
-| 检查项 | 已核对值与边界 |
+| 问题 | 规则与例子 |
 |---|---|
-| 默认路径 | `event:/char/ally/crusader_smite` |
-| 新事件 | `zzz_test1`，Event 对象 GUID `{655cec79-c502-47a9-b9a4-c4b13cfc2067}` |
-| Bank 定义 | `Banks/hero_zzz {aa824c52-ee06-4963-a82a-458ee89e9536}.bank`，这是工程 XML 定义，不是构建后的二进制 |
-| 构建产物 | `Build/Desktop/hero_zzz.bank`，本次检查大小289760字节；SHA-256在证据快照 `built_bank` 中 |
-| 输出与部署 | 随附 `mod_banks/hero_zzz.bank` 保留为材料原文；实际游戏接入须部署到 `audio\secondary_banks` 并使用 `secondary_banks/hero_zzz.bank`，见已澄清的 AUD-PATH-01 |
-| 验证范围 | JSON映射、XML事件、Bank成员关系及构建文件存在；未反编译验证二进制Bank内容，未执行游戏播放测试 |
+| 另一个 Mod 已映射同一 `event_id` | 第 183 条 P2701–2714：两个不同前缀的映射文件使用**同一中缀**，高优先级覆盖低优先级。低优先级文件为 `AAA.raid.guid_overrides.json` 时，高优先级用 `BBB.raid.guid_overrides.json` 可以覆盖，改成 `BBB.campaign.guid_overrides.json` 则不能替代那条 raid 映射。 |
+| 多个场合都要改 | 分别检查各场合的作用域。九封建议重要音效在涉及的中缀各放一份，避免只覆盖其中一种。第 183 条 P2716–2723 列 `campaign`、`raid`、`heroes`、`app`。这是该条列过的用法，并非穷举或必须四份。其他作用域参见[专题 33](33-英雄美术资源部署与识别边界.md)。 |
+| `*.heroes.load_order.json` 不加载 Bank | 第 256 条 P4773–4781：引用的文件名应为 `hero_<英雄职业ID>.bank`，例如 `secondary_banks/hero_vestal.bank`。不符合时原测未载入，后续事件映射找不到对应声音。此命名要求不适用于 `raid`、`campaign` 的加载列表，也不是对 `guid_overrides` 文件前缀的要求。 |
 
-本表是已核对的来源案例，不是建议新 Mod 复用十字军路径、示例 GUID 或原有 Bank。需要新增或替换自己的技能时，必须先确定游戏实际调用路径，再使用自己创建的事件 GUID 与实际构建产物。这里不提供声称可直接运行的虚构技能配置。
+本体和官方单机 DLC 的 6 份 `heroes.load_order.json` 共引用 20 个 Bank，均按上述格式命名。另见 `dungeon`、`narration`、`system`、`town`、`wave_dungeon` 等加载列表中缀。加载列表中出现某中缀不等于已经证实对应的事件映射生效。跨 Mod 优先级与命名测试未记构建。
+
+## 示例映射的核对方法
+
+已核对的教学示例将六个普通技能事件及相应六个未命中事件映射到新事件，并确认这些事件属于对应的次级 Bank。默认调用路径与新事件名称可以不同。
+
+制作时逐项核对默认路径、事件 GUID、Bank 成员关系、构建产物和加载路径。工程定义文件与构建后的 Bank 是不同对象。静态引用闭合不能证明实际播放、混音或版本兼容性。
+
+
+## 反查原版事件、GUID 与 Bank
+
+复用原声时，先查**要借用的源事件**，再填**要覆盖的调用路径**。用[原版音效速查](../Reference/vanilla_audio.md)或 `python tools/kb_query.py --audio "event:/char/ally/crusader_smite"`。按完整路径或 GUID 查对象及全部 Bank；按 Bank 查其中的具名对象和对应加载表。表里没有的自制路径不因此无效。
+
+1. 区分对象。`event:/` 是事件，`snapshot:/` 是混音快照，`bank:/` 是 Bank。`guid_override` 填要复用的**事件** GUID，不能拿快照、Bank 或单条采样的 GUID 代替。`event_id` 仍写游戏要调用的路径。
+2. 核对实际分支。正常、`_miss` 和模式差分分别查；同技能不同分支可能不在同一 Bank。一个事件也可能同时收在多个 Bank，列表不是要求全部加载。先查预期场合已有的 `*.load_order.json` 和前置依赖，再决定是否需要补载。加载表中的中缀是配置线索，不证明对应场合一定播放、只能在该场合播放，或多个 Bank 的先后优先级。
+3. 区分源资源和覆盖入口。查原版怪物声音会遇到 `_vo_aggro`、`_vo_death` 资源；[专题 33](33-英雄美术资源部署与识别边界.md#怪物大类的召唤与死亡音效事件-id)记录的是怪物大类覆盖用的 `_aggro`、`_death`。不能仅按资源名改写覆盖入口，也不要与通用 `summon_enemy`、`death_enemy` 混用。旁白配置的 `audio_event` 可从 `/vo/…` 对照 `event:/vo/…`，原拼写有差异时保留两者。
+4. 目录只能证明静态收录关系，不能凭名字断定循环、凭空白参数列断定无参数。例如随附工程的 `alchemy_table` 定义了 `item_index` 与 `result_category`，`darkest_hallway` 有 `LoopRegion`。工程的参数和循环区域也不等于游戏必然传入某值或按某种方式循环。
+
+原版事件及 Bank 的收录关系见[原版音效速查](../Reference/vanilla_audio.md)。教学工程中的参数和循环区域仅用于说明编辑方式，不据此推断所有原版事件的运行表现。
 
 ## 接入排查与仍未知的边界
 
 按依赖顺序检查：游戏是否真的会调用目标路径 → 映射是否使用正确的事件 GUID → 事件是否分配到本次构建的 Bank → 部署文件是否与 `load_order` 路径一致 → campaign 配置是否位于目标 Mod 的音频目录 → Mixer 路由是否符合相应音量控制。该顺序是由教程依赖整理的排查建议，不声称证明引擎内部加载顺序。教程将 campaign Bank 加载定位于开始 campaign 时，不能预设运行中热更新或重建 Bank 后无需重新加载。
 
-仍未知：其他作用域精确定义；多个 Mod 的事件冲突优先级；同名文件合并规则；缺失／错误 GUID 和 Bank 的错误行为；Bank 列表顺序；所有技能及脚步的事件命名；Spine 时间轴到音频的完整绑定；新版 FMOD 的完整兼容版本集合。已有怪物大类 `_aggro`／`_death` 和 size-0 空白音效结论继续见专题33，不能被这里的未知清单降级。
+普通英雄战斗技能（含模式与未命中）、扎营技能、普通物品的路径见本专题；怪物大类 `_aggro`／`_death` 和 size0 空白音效见专题 33。脚步声 `id_index: .index` 的职业对照见[原版速查](../RAG/vanilla_content.jsonl)，索引与轻重标签见[专题 31](31-英雄标签、同队限制、死门与技能选择.md)。尚未核清的是其余特殊调用及脚步的完整命名、Spine 时间轴绑定、各作用域的具体加载时机、同名配置文件是合并还是整份替换、同一文件内重复路径及 Bank 列表顺序、缺失或错误 GUID／Bank 的行为，以及全部兼容版本。
 
-## 证据账本与未采纳教程
+## 教程与配置对照的适用范围
 
-| 账本ID | 结论及定位 | 等级、状态及示例资格 |
+| 条目 | 结论及定位 | 等级、状态及示例资格 |
 |---|---|---|
-| AUD-I01 | 历史1.06.07默认与非强制修正：`tutorials[01_intro].note`；`version_clarification` | 历史官方资料＋知识库编写者确认；已确认；不认证任意新版 |
+| AUD-I01 | 历史1.06.07默认与非强制修正：教程 01 及版本补充 | 历史官方资料＋知识库编写者确认；已确认；不认证任意新版 |
 | AUD-I02 | 新事件、分配Bank、Mixer和质量：教程02、04 | 官方随附资料；已确认教程流程；不等于实机实测 |
 | AUD-I03 | Build及输出目录：教程05 | 官方随附资料；限该旧工程；具体产物存在已静态核对 |
 | AUD-I04 | 自动GUID与Copy GUID：教程06，十二个Event对象 | 官方随附资料＋语法事实；已确认；不得填Bank GUID |
-| AUD-I05 | 默认路径与新事件层级可分离：教程03、04、06 | 官方随附资料；已确认；任意技能命名算法未确认 |
+| AUD-I05 | 默认路径与新事件层级可分离：教程03、04、06 | 官方随附资料；已确认；这几段教程未定义所有技能命名规则 |
 | AUD-I06 | campaign两份JSON、文件后缀及职责：教程07、08与配套JSON | 官方随附资料＋语法事实；已确认教程方案；不推广所有作用域 |
-| AUD-I07 | 十二项十字军到zzz映射及Bank归属：`example_events[]` | 工程静态案例；已确认XML引用；参考用途，非实机正确证明 |
-| AUD-PATH-01 | 材料输出位置不等于部署位置：教程05、配套JSON和2026-11-08维护会话纠正 | 知识库编写者确认；已澄清；游戏接入Bank必须在audio/secondary_banks |
+| AUD-I07 | 十二项技能事件映射及 Bank 归属：工程示例 | 工程静态案例；已确认XML引用；参考用途，非实机正确证明 |
+| AUD-PATH-01 | 材料输出位置不等于部署位置：教程05、配套JSON和2026-11-08 补充 | 知识库编写者确认；已澄清；游戏接入Bank必须在audio/secondary_banks |
 
-首次摄入时 Nexus 返回403、FMOD只取得页面外壳，未据此采纳未读正文。2026-11-08后续通过浏览器读到两者正文，见下列新增段落及证据快照 `web_tutorial_review`。B站视频尚未完成音轨／逐段审阅，只登记已见页面与画面。既有工作簿审计的待审变化与本次音频摄入无关，不因本次补充刷新审计基线。
+Nexus 和 FMOD 教程已于 2026-11-08 核对正文，详见下文。B 站视频仅登记页面及已见画面，未依据未经核对的旁白补充规则。
 
 ## 社区教程：复用原版声音与英雄技能事件命名
 
-来源：Nexus `https://www.nexusmods.com/darkestdungeon/mods/593`，Seta nagato，2018-03-01，标题 `Tutorial - Implementing sounds to your skills (manually)`；2026-11-08通过浏览器读到全部文字正文，18张正文原图已于2026-11-08逐张核对（独立图库封面不在此范围）。证据等级为**社区资料**，不是新的游戏实测。它针对复用已有声音，区别于随附工程中新建事件／Bank的路线：已有事件仍需其所在Bank可用，然后将新职业技能期望路径映射到原有事件GUID。并非每次接入都要新建音频事件或复制原版Bank进Mod。
+来源：Nexus `https://www.nexusmods.com/darkestdungeon/mods/593`，Seta nagato，2018-03-01，标题 `Tutorial - Implementing sounds to your skills (manually)`；2026-11-08 核对全文及 18 张正文原图（独立图库封面不在此范围）。证据等级为**社区资料**，不是新的游戏实测。它针对复用已有声音，区别于随附工程中新建事件／Bank的路线：已有事件仍需其所在Bank可用，然后将新职业技能期望路径映射到原有事件GUID。并非每次接入都要新建音频事件或复制原版Bank进Mod。
 
 - 在 `Starting with loading the sound of the skill Dank Meme` 中，先用原版 `base.heroes.load_order.json` 查所需英雄Bank；示例复用 `secondary_banks/hero_vestal.bank`。不要凭显示名猜Bank归属。
 - 在 `Adding the sound for the skill Dank Meme` 中，作者按职业ID与 `combat_skill` 的技能ID组成普通英雄技能事件路径 `event:/char/ally/<职业ID>_<技能ID>`，未命中分支追加 `_miss`。例子是 `event:/char/ally/meme_lord_dank_meme`。这是普通英雄技能接入的社区规则；模式后缀另由知识库编写者补充，见“不同模式使用不同技能音效”；反击、脚步、ActorDot与Spine时间轴等特殊调用不由本教程证明。
 - 查得已有事件GUID后，用它覆盖新技能的期望事件；正常分支与 `_miss` 分别核对。作者在一条 `_miss` 说明里漏写示例后缀，不能复制该笔误，也不将其“治疗不会失败”的旁述升级为通用引擎规则。
 - 在 `Doing the same for Mlg trick shot but with enemies sounds` 中，作者提醒：应取技能ID，不取 `.fx` 动画名；示例恰好同名只是偶合。怪物声音可能在共享Bank，不能由出现场景推定归属。作者曾用加载一批Bank兜底，本库不将它推荐为默认做法；只加载已定位的必要依赖，不采纳其加载成本可忽略的泛化说法。
 
-原图补充核对：`593-1519907311-131784963.png` 与 `593-1519907828-921088579.png` 展示路径数组及 `secondary_banks/hero_vestal.bank`；`593-1519911472-938939770.png` 展示正常与 `_miss` 两条映射均已填入事件GUID。中间步骤图中的全零GUID只是待填写占位，不能当成可运行的静音配置。末四张图展示从 `skeleton_arbalist_A.art.darkest` 的技能 `.id "crossbow_shot"` 查到目录中的 `event:/char/enemy/skeleton_arbalist_crossbow_shot` 及 `_miss`，用于给英雄复用怪物声音。这只证明该教程的来源查找案例，不把英雄侧 `ally` 目标路径改成 `enemy`，也不推广为所有怪物事件的命名规则。18张原图精确文件名及分组定位保存在证据快照 `AUD-W07.figure_review`。
+社区教程展示了路径数组、`secondary_banks/hero_vestal.bank` 和普通／未命中两条映射。全零 GUID 只是待填写占位，不能作为可运行的静音配置。教程另展示从 `skeleton_arbalist_A.art.darkest` 的技能 `.id "crossbow_shot"` 查到目录中的 `event:/char/enemy/skeleton_arbalist_crossbow_shot` 及 `_miss`，用于给英雄复用怪物声音。这只证明该教程的来源查找案例，不把英雄侧 `ally` 目标路径改成 `enemy`，也不推广为所有怪物事件的命名规则。
 
 教程末尾关于任填 `PublishedFileId` 的旧建议与现有知识库规则不一致，未采纳。音频资料只用于其覆盖到的音频机制，不覆盖专题24及本地化规则。原版Bank查表实例已在维护时读取 `DarkestDungeon\audio\base.heroes.load_order.json`，证实 `hero_vestal.bank` 路径；未凭文中对骷髅弩手的叙述认证当前所有版本的敌人Bank分配。
 
 ## FMOD 官方教程：制作概念、构建产物与游戏部署
 
-来源：FMOD Studio User Manual **2.03.15（2026-09-21）**，浏览器2026-11-08已读 Quick Start 全文及 Getting Events into Your Game 全文。定位与链接见证据快照 `web_tutorial_review`；这是FMOD版本限定的官方资料，不自动认证地牢的新版支持范围。
+来源：FMOD Studio User Manual **2.03.15（2026-09-21）**，2026-11-08 核对 Quick Start 和 Getting Events into Your Game 两章全文。这是FMOD版本限定的官方资料，不自动认证地牢的新版支持范围。
 
 `Quick Start Tutorial` 的第5～16步演示创建事件、导入素材、建立音轨与multi instrument、加入播放列表及试听；multi instrument可以从列表随机选择素材。因此“多个路径映射同一事件GUID”不等于每次播放同一个采样。第17～29步演示参数和音高自动化；参数存在不代表地牢会为自定义参数赋值。第30～32步演示分配Bank、Build与默认 `Build/Desktop` 输出。这是通用教学示例，不能据其分配Master Bank的简化步骤要求地牢Mod替换主Bank。
 
 `Getting Events into Your Game` 第8.1节明确：普通事件未分配Bank就不会因一次Build自动进入产物；8.1.1另有referenced event的默认随父事件入Bank规则，不把普通事件结论误写成没有例外。8.3区分当前平台Build、所有平台Build和单个Bank构建。
 
-第8.4节明确构建输出目录可设置；`.bank`为运行时产物，且启用拆分构建时可能另有 `.assets.bank`／`.streams.bank`。因此不能只看工程文件存在便判定已部署，或把单一 `.bank` 视为任何设置下都完整。拆分构建在地牢中的接入能力本次未验证，不能直接生成该方案。
+第 8.4 节：可自定构建输出目录，运行时用的是 `.bank` 而非工程文件。启用拆分构建还可能生成 `.assets.bank`／`.streams.bank`，只复制一份 `.bank` 可能缺资源。未核实地牢能否加载拆分产物，交付时先用已验证的构建方式。
 
 同节区分主Bank的工程路由数据与 `.strings.bank` 的名称／路径／GUID查询信息；缺strings时可按GUID查找是FMOD通用说明，不等于地牢Mod要复制或覆盖自己的 `Master.bank`、`Master.strings.bank`。原版运行时已有的主Bank依赖不能随意替换。
 
@@ -137,10 +152,9 @@
 
 地牢随附教程02直接说明Mixer位置关系到声音是否服从游戏音量滑块；`AUD-OP01`的Mixing 9.1.1、9.1.2、9.2、9.6补充拖动路由、视图与VCA操作。不要把FMOD里的Master Bus、单个事件的音量推子、游戏设置中的总音量滑块混为同一对象；调低单个事件不会自动建立游戏控制关系。新建Group Bus／VCA也不会自行让地牢代码控制它。
 
-**接入排查建议（非本次实机测试）：**以同一条音效比较游戏音效分类滑块及总音量滑块调低、调到零和恢复后的变化；若只有原声变化，优先比对自制事件与原版同类事件的路由及既有VCA归属。若带混响Send，还要检查Return Bus的去向，避免复制信号走到受控分组之外。FMOD的Send会复制信号，前级Send可能不受后级推子／Mute影响；只看主路径不足以排除尾音残留。依据：`AUD-OP01`，Mixing 9.3、9.7。这个检查不替代已收录结论，也不表示本次已启动游戏验证。
+**接入排查建议：**以同一条音效比较游戏音效分类滑块及总音量滑块调低、调到零和恢复后的变化；若只有原声变化，优先比对自制事件与原版同类事件的路由及既有VCA归属。若带混响Send，还要检查Return Bus的去向，避免复制信号走到受控分组之外。FMOD的Send会复制信号，前级Send可能不受后级推子／Mute影响；只看主路径不足以排除尾音残留。依据：`AUD-OP01`，Mixing 9.3、9.7。这是排查步骤，不是实测结果。
 
-教程阅读进度和视频抽查时间点保留在 `Sources/audio_integration_20261108.json`，正文以可执行操作、适用范围和必要边界为主。FMOD现代界面操作来源为2.04.00，不因此认证该版本构建的Bank兼容地牢；仍以1.06.07为默认参考版本。
-
+本节现代界面操作参考 FMOD Studio 2.04.00，不据此认证该版本构建的 Bank 与游戏兼容。旧工程仍以 1.06.07 为参考版本，实际兼容范围待核。
 
 
 ## 扎营技能与道具使用音效的事件路径（AUD-CAMP-ITEM-01）
@@ -156,6 +170,6 @@ FMOD 映射配置使用完整事件路径：扎营技能为 `event:/camp/skill/<
 
 接入仍使用 `audio\<自有前缀>.campaign.guid_overrides.json` 的 `event_guid_overrides`，每项填写游戏期望的 `event_id` 和真实新事件 `guid_override`；新事件自身在 FMOD 中的文件夹可以不同。Bank 放 `audio\secondary_banks`，由配套 `.campaign.load_order.json` 加载；不要改原版事件或部署自制 Master Bank。继续沿用专题前述已确认的 GUID／Bank 构建与部署规则。
 
-Mixer 路由也按原版同类事件选择：本次快照中三个扎营事件共享既有输出总线 `{adfa4f91-c65f-4fdc-8735-679dfcf0707d}`，三个物品事件共享另一既有输出总线 `{a4f11e9d-d837-4cc4-bd44-66ba3d8cb66b}`。这些 GUID 只定位所核对模板的既有对象；不能在别的工程新造同名／同 GUID 总线后声称已接上游戏音量控制。
+已核对的三个扎营事件共用一条既有输出总线，三个物品事件共用另一条。制作时应参照原工程同类事件的既有路由。新建同名总线不能证明已经接入游戏音量控制。
 
-**边界：**本轮未实测扎营、道具播放、声音重叠、音量滑块或事件缺失行为；没有认证所有物品类型及奇物交互、消耗失败、治疗派生事件。普通物品路径不能推导 `_miss` 等后缀。当前用户本次 Mod 要求“战斗只播放命中音效，未命中故意留空”，属于项目设计选择，不是知识库通用要求，不能据此要求其他 Mod 静音或省略未命中事件。
+**边界：**静态核对不涵盖实际播放、声音重叠、音量调节或事件缺失时的行为，也未覆盖所有物品类型、奇物交互、消耗失败和治疗派生事件。普通物品路径不能推导 `_miss` 等后缀。

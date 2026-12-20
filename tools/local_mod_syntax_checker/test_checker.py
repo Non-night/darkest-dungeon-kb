@@ -13,6 +13,275 @@ PROJECT = Path(__file__).with_name("checker.py")
 
 
 class InuiExtensionTests(unittest.TestCase):
+    def test_complete_inui_success_records_only(self):
+        from inui_extensions import confirmed_log
+        samples = {
+            "buff_icon": "All hooks installed and enabled successfully.",
+            "level_up_buff": "installed: hook +0x123 rules=2 classes=1",
+            "hero_aura": "installed: apply +1234",
+            "custom_type_effects": "CollectEffects detour installed at +479470",
+            "dd_immune": "[DIAG] immune detour hit: mask=0x7 swap=0",
+            "hero_level_cap": "installed:" + " writeback=true" * 4,
+        }
+        for plugin, line in samples.items():
+            with self.subTest(plugin=plugin):
+                self.assertTrue(confirmed_log(plugin, line))
+                self.assertTrue(confirmed_log(plugin, "[12:05:01.002] [INFO] " + line))
+                for bad in ("[WARN] expected " + line, "not " + line, line + "\n[FAIL]", line + "\nenabled=0", line + "\n[ERROR] install failed"):
+                    self.assertFalse(confirmed_log(plugin, bad), bad)
+                for other, record in samples.items():
+                    if other != plugin:
+                        self.assertFalse(confirmed_log(plugin, record), record)
+        for plugin, line in [
+            ("level_up_buff", "installed: rules=1 classes=1.5"),
+            ("level_up_buff", "installed: rules=0 rules=2 classes=1"),
+            ("level_up_buff", "installed: example rules=2 classes=1"),
+            ("hero_aura", "installed: apply +123?"),
+            ("hero_aura", "installed: apply +1234 disabled=1"),
+            ("level_up_buff", "installed: failed=1 rules=1 classes=1"),
+            ("hero_level_cap", "installed: example" + " writeback=true" * 4),
+            ("dd_immune", "[DIAG] immune detour hit:"),
+            ("dd_immune", "[DIAG] immune detour hit: mask=0x7 swap="),
+            ("custom_type_effects", "CollectEffects detour installed"),
+            ("hero_level_cap", "installed:\n" + "writeback=true\n" * 4),
+        ]:
+            self.assertFalse(confirmed_log(plugin, line), line)
+
+    def test_conflicting_or_ambiguous_status_vetoes_success(self):
+        from inui_extensions import confirmed_log
+        success = 'installed: apply +123'
+        for state in ('disabled=0x1', 'failed=01', 'FAILURES=0x0001', 'enabled=0x00',
+                      'active=00', 'error=unknown', 'success=', 'installed=off', 'writeback=false',
+                      'disabled', '[INFO] failed', 'disabled=0 enabled=0', 'failed=00.1'):
+            with self.subTest(state=state):
+                self.assertFalse(confirmed_log('hero_aura', success + '\n' + state))
+                self.assertFalse(confirmed_log('hero_aura', state + '\n' + success))
+        for state in ('disabled=0x00', 'failed=00', 'errors=false', 'enabled=1 active=0X01'):
+            self.assertTrue(confirmed_log('hero_aura', state + '\n' + success))
+        self.assertFalse(confirmed_log('hero_aura', success+' disabled=0x1'))
+        self.assertFalse(confirmed_log('level_up_buff', 'installed: failed=01 rules=2 classes=1'))
+
+    def test_inui_mixed_native_fields_and_reference_root_isolation(self):
+        from unittest.mock import patch
+        from checker import Checker
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp) / 'DarkestDungeon'
+            mod = game / 'mods/sample'
+            hero = mod / 'heroes/a'; hero.mkdir(parents=True)
+            other = game / 'mods/other/shared/buffs'; other.mkdir(parents=True)
+            (other / 'test.buffs.json').write_text('{"buffs":[{"id":"missing"}]}', encoding='utf8')
+            (hero / 'a.info.darkest').write_text(
+                'level_up_buff: a\n'
+                'battle_modifier: .ignore_hp_scale true .living_other_enemy_buffs a\n'
+                'battle_modifier: .living_hero_buff_instance_ids a .ignore_hp_scale false\n'
+                'battle_modifier: .living_other_enemy_buffs a .ignore_hp_scale broken\n'
+                'battle_modifier: .living_other_enemy_buffs a a a a a .living_other_enemy_buffs a a a a\n'
+                'level_up_buff: missing\n', encoding='utf8')
+            (hero / 'wrong.info.darkest').write_text('immune: kill\nlevel_cap: 7', encoding='utf8')
+            with patch('inui_extensions.detect', return_value={'hero_aura','level_up_buff','dd_immune','hero_level_cap'}):
+                for refs in ([], [game], [game, other.parents[1]], [other.parents[1], game]):
+                    c = Checker(mod, refs)
+                    c.buff_ids.add('a')
+                    errors = [(d.line, d.code) for d in c.run() if d.severity == 'error']
+                    expected = [(4, 'KB-UPDATE-INFO-ARGUMENT'), (5, 'INUI-INFO-INVALID')]
+                    if len(refs) < 2:expected.append((6, 'KB-REF-BUFF-NOT-FOUND'))
+                    self.assertEqual(errors, expected + [(1,'INUI-INFO-PATH'),(2,'INUI-INFO-PATH')])
+
+    def test_inui_unverified_json_is_not_a_successful_scan(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); buffs = root / 'shared/buffs'; buffs.mkdir(parents=True)
+            trinkets = root / 'trinkets'; trinkets.mkdir()
+            data = {'id':'probe','stat_type':'hp_dot_heal','stat_sub_type':'','amount':1,'rule_type':'always',
+                    'is_false_rule':False,'rule_data':{'float':0,'string':''}, 'buff_icon':'test','immune_kill':True,
+                    'arc_type_additional_effect_ids': ['exists'], 'other_typo':1}
+            (buffs/'a.buffs.json').write_text(json.dumps({'buffs':[data]}), encoding='utf8')
+            (trinkets/'a.entries.trinkets.json').write_text(json.dumps({'entries':[{'id':'item','arc_type_additional_effects':'exists'}]}),encoding='utf8')
+            for features, n in [(set(),4),({'hero_aura','level_up_buff'},4),({'dd_immune'},3),({'custom_type_effects'},2),({'dd_immune','custom_type_effects','buff_icon'},0)]:
+                with patch('inui_extensions.detect',return_value=features):
+                    c = Checker(root, []); c.effect_ids.add('exists'); ds = c.run()
+                    self.assertEqual([d.code for d in ds if d.severity=='error'], ['INUI-FEATURE-NOT-VERIFIED']*n)
+                    self.assertTrue(any(d.code=='BUFF-UNKNOWN_FIELD' and d.severity=='warning' and 'other_typo' in d.message for d in ds))
+
+    def test_sidecar_scope_and_type_names(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); buffs=root/'shared/buffs'; nested=buffs/'more'; nested.mkdir(parents=True)
+            payload='{"buffs":[{"id":"side", "buff_icon":"ok"}]}'
+            (nested/'a.buffs.json').write_text('/* comment */'+payload, encoding='utf8')
+            (buffs/'unrelated.json').write_text(payload, encoding='utf8')
+            (nested/'empty.buffs.json').write_text('{"buffs":[{"id":"b", "  _type_additional_effect_ids":[], "arc_type_additional_effects":[]}]}',encoding='utf8')
+            with patch('inui_extensions.detect',return_value={'buff_icon','custom_type_effects'}):
+                c=Checker(root, []); ds=c.run()
+                self.assertNotIn('side',c.buff_ids)
+                self.assertFalse([d for d in ds if d.file.endswith('/a.buffs.json') and d.severity=='error'])
+                self.assertTrue(any(d.code=='INUI-BUFF-PATH' and d.file.endswith('unrelated.json') for d in ds))
+                self.assertTrue(any(d.code=='INUI-TYPE-EFFECT-INVALID' for d in ds))
+                self.assertTrue(any(d.code=='INUI-TYPE-EFFECT-EMPTY' and d.severity=='warning' for d in ds))
+
+    def test_immune_monster_plugin_does_not_enable_a_native_layout(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); folder = root/'monsters/test'; folder.mkdir(parents=True)
+            (folder/'test.info.darkest').write_text('immune: kill, .capture 1\nimmune: .control false\nmode: .id fake',encoding='utf8')
+            (folder/'other.info.darkest').write_text('immune: kill',encoding='utf8')
+            with patch('inui_extensions.detect', return_value={'dd_immune'}):
+                c=Checker(root, []); ds=c.run()
+                self.assertEqual([d.code for d in ds if d.severity == 'error'], ['INUI-INFO-PATH'])
+                self.assertNotIn('fake', c.mode_ids)
+                self.assertEqual(sum(d.code == 'INUI-INFO-SIDECAR' for d in ds), 2)
+            with patch('inui_extensions.detect', return_value={'hero_aura'}):
+                self.assertEqual(sum(d.code == 'VSIX-INFO-UNKNOWN-HEADER' and d.severity=='error' for d in Checker(root, []).run()),3)
+
+    def test_legacy_immune_comment_is_a_plugin_directive(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for path in ('heroes/a/a.info.darkest', 'monsters/b/b.info.darkest'):
+                file=root/path; file.parent.mkdir(parents=True)
+                file.write_text(' // DD_IMMUNE: kill, .capture 0\n// DD_IMMUNE: .bad true\n// ordinary comment DD_IMMUNE: none\n',encoding='utf8')
+            for active, lines in [(set(),[1,2,1,2]), ({'dd_immune'},[2,2])]:
+                with patch('inui_extensions.detect', return_value=active):
+                    ds=Checker(root,[]).run()
+                self.assertEqual([d.line for d in ds if d.severity=='error'],lines)
+                self.assertFalse(any(d.code=='VSIX-INFO-INLINE-COMMENT' for d in ds))
+
+    def test_legacy_immune_preserves_native_context_and_inline_checks(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); file=root/'heroes/a/a.info.darkest'; file.parent.mkdir(parents=True)
+            file.write_text('battle_modifier:\n// DD_IMMUNE: kill\n.ignore_hp_scale true\n'
+                            '// DD_IMMUNE: control // trailing\n',encoding='utf8')
+            with patch('inui_extensions.detect',return_value={'dd_immune'}):
+                ds=Checker(root,[]).run()
+            self.assertEqual([(d.line,d.code) for d in ds if d.severity=='error'],[(4,'VSIX-INFO-INLINE-COMMENT')])
+
+    def test_plugin_only_buff_shape_is_checked(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); folder=root/'shared/buffs/sub'; folder.mkdir(parents=True)
+            b={'id':'b','buff_icon':'example'}
+            for data,expected in [({'buffs':b},'BUFF-MISSING-BUFFS'),({'buffs':[b,42]},'BUFF-ITEM-NOT-OBJECT'),
+                                  ({'buffs':[{'x':b}]},'INUI-BUFF-STRUCTURE'),
+                                  ({'buffs':[b,{'x':[b]}]},'INUI-BUFF-STRUCTURE'),
+                                  ({'buffs':[b],'extra':b},'INUI-BUFF-STRUCTURE')]:
+                (folder/'a.buffs.json').write_text(json.dumps(data),encoding='utf8')
+                with patch('inui_extensions.detect',return_value={'buff_icon'}):
+                    ds=Checker(root,[]).run()
+                self.assertEqual([d.code for d in ds if d.severity=='error'],[expected])
+
+    def test_nested_extension_does_not_hide_behind_a_valid_item(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); buff=root/'shared/buffs'; buff.mkdir(parents=True)
+            trinkets=root/'trinkets'; trinkets.mkdir()
+            item={'id':'b','stat_type':'hp_dot_heal','stat_sub_type':'','amount':1,'rule_type':'always',
+                  'is_false_rule':False,'rule_data':{'float':0,'string':'','immune_kill':True},'buff_icon':'ok'}
+            (buff/'a.buffs.json').write_text(json.dumps({'buffs':[item], 'buff_icon':'no'}),encoding='utf8')
+            effects={'arc_type_additional_effect_ids':['effect']}
+            (trinkets/'a.entries.trinkets.json').write_text(json.dumps({'entries':[{'id':'t',**effects,'x':effects}]}),encoding='utf8')
+            with patch('inui_extensions.detect',return_value={'buff_icon','dd_immune','custom_type_effects'}):
+                c=Checker(root,[]);c.effect_ids.add('effect');ds=c.run()
+            errs=[d for d in ds if d.severity=='error']
+            self.assertEqual([d.code for d in errs],['INUI-BUFF-STRUCTURE']*2+['INUI-TRINKET-STRUCTURE'])
+            self.assertTrue(any('$.buffs[0].rule_data.immune_kill' in d.message for d in errs))
+
+    def test_new_inui_features_require_positive_current_session_evidence(self):
+        from inui_extensions import active_features
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp).resolve()
+            exe = game / "_windows/win64/Darkest.exe"
+            proxy = exe.with_name("dbghelp.dll")
+            plugin_dir = game / "mods/DD Mod Lib"
+            log_dir = game / "DDModLoader/log"
+            plugin_dir.mkdir(parents=True); log_dir.mkdir(parents=True)
+            for name, content in {
+                "level_up_buff": "installed: rules=2 classes=1\n",
+                "hero_aura": "installed: apply +1234\n",
+            }.items():
+                (plugin_dir / f"{name}.dll").touch()
+                (log_dir / f"{name}.log").write_text(content, encoding="utf-8")
+            session = dict(executable=str(exe), started=0,
+                          modules=[str(proxy), str(plugin_dir / "level_up_buff.dll"), str(plugin_dir / "hero_aura.dll")])
+            self.assertEqual(active_features(game, [session]), {"level_up_buff", "hero_aura"})
+            self.assertEqual(active_features(game, [dict(session, modules=session["modules"][:-1])]), {"level_up_buff"})
+            self.assertFalse(active_features(game, [dict(session, modules=session["modules"][1:])]))
+            self.assertFalse(active_features(game, [dict(session, started=9_999_999_999_999)]))
+            self.assertFalse(active_features(game, [dict(session, executable=str(game / "another/win64/Darkest.exe"))]))
+            self.assertFalse(active_features(game, [session, session]))
+            (log_dir / "level_up_buff.log").write_text("installed: rules=0 classes=1\n", encoding="utf-8")
+            self.assertEqual(active_features(game, [session]), {"hero_aura"})
+            (game / "DDModLoader/cfg").mkdir(parents=True)
+            (game / "DDModLoader/cfg/hero_aura.cfg").write_text("enabled=0\n", encoding="utf-8")
+            self.assertEqual(active_features(game, [session]), set())
+            (game / "DDModLoader/cfg/hero_aura.cfg").write_text("enabled=1\ntray_icons=0\n", encoding="utf-8")
+            self.assertEqual(active_features(game, [session]), {"hero_aura"})
+            for level_log, aura_log in (
+                ("no level_up_buff blocks found", "hero aura from info: class=probe"),
+                ("installed: rules=2\nclasses=3", "installed: apply +"),
+                ("installed: rules=1 classes=0", "not installed: apply +234"),
+                ("installed: rules=1 classes=2\n[FAIL]", "installed: apply +0x123\nIncompatible game version"),
+                ("not installed: rules=2 classes=2", "installed: apply +0x123\nenabled=0"),
+            ):
+                with self.subTest(level=level_log, aura=aura_log):
+                    (log_dir / "level_up_buff.log").write_text(level_log, encoding="utf-8")
+                    (log_dir / "hero_aura.log").write_text(aura_log, encoding="utf-8")
+                    self.assertFalse(active_features(game, [session]))
+
+    def test_new_features_check_grammar_and_buff_references(self):
+        from unittest.mock import patch
+        from checker import Checker
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            hero = root / "heroes/probe"; hero.mkdir(parents=True)
+            f = hero / "probe.info.darkest"
+            valid = [
+                'level_up_buff: a',
+                'level_up_buff: .id "a" "b with spaces" .level 1 .level 20 .source BSRC_TOWN_EVENT .stack true',
+                'level_up_buff: .id a .source 0 .id a .source 33 .sourcedata -7 .stack false',
+                'battle_modifier: .living_other_enemy_buffs ' + 'a ' * 8 + '.living_hero_buff_instance_ids "b with spaces"',
+                'battle_modifier: .living_hero_buff_instance_ids a',
+            ]
+            invalid = ['level_up_buff: ' + v for v in (
+                '', '.id', '.id ""', '.id a .id', '.id a .unknown 3', '.id a .level 0', '.id a .level 21',
+                '.level 2 .id a', '.id a .source 34', '.id a .source nope', '.id a .source combat_end',
+                '.id a .source -1', '.id a .sourcedata 1.5', '.id a .stack', '.id a .stack 1', '.id a .level 2 3',
+            )] + ['battle_modifier: .living_other_enemy_buffs ' + 'a ' * 9,
+                  'battle_modifier: .living_hero_buff_instance_ids',
+                  'battle_modifier: .living_other_enemy_buffs a .bogus a']
+            missing = ['level_up_buff: .id missing', 'battle_modifier: .living_other_enemy_buffs missing']
+            f.write_text('\n'.join(valid + invalid + missing), encoding='utf-8')
+            with patch('inui_extensions.detect', return_value={'hero_aura', 'level_up_buff'}):
+                c = Checker(root, [])
+                c.buff_ids.update({'a', 'b with spaces'})
+                self.assertEqual(len(c.inui_sources), 34)
+                errors = [(d.line, d.code) for d in c.run() if d.severity == 'error']
+            self.assertEqual(errors, [(i, 'INUI-INFO-INVALID') for i in range(len(valid)+1, len(valid)+len(invalid)+1)]
+                             + [(len(valid)+len(invalid)+i, 'KB-REF-BUFF-NOT-FOUND') for i in (1, 2)])
+
+    def test_hero_extensions_do_not_leak_to_other_files_or_monsters(self):
+        from unittest.mock import patch
+        from checker import Checker
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            hero = root / 'heroes/probe'; hero.mkdir(parents=True)
+            monster = root / 'monsters/test/B'; monster.mkdir(parents=True)
+            for file in ('probe.art.darkest', 'wrong.info.darkest', 'probe.override.darkest'):
+                (hero / file).write_text('level_up_buff: a\nbattle_modifier: .living_other_enemy_buffs a', encoding='utf-8')
+            (monster / 'test_B.info.darkest').write_text('level_up_buff: a\nbattle_modifier: .living_other_enemy_buffs a', encoding='utf-8')
+            with patch('inui_extensions.detect', return_value={'hero_aura', 'level_up_buff'}):
+                diagnostics = Checker(root, []).run()
+            self.assertEqual(sum(d.code == 'INUI-INFO-PATH' for d in diagnostics), 6)
+            self.assertEqual([d.line for d in diagnostics if d.code == 'VSIX-INFO-UNKNOWN-HEADER'], [1])
+            self.assertFalse(any('monsters/' in d.file and d.line == 2 and d.severity == 'error' for d in diagnostics))
+
     def test_current_session_requires_matching_loaded_modules_and_success(self):
         from inui_extensions import active_features
         with tempfile.TemporaryDirectory() as temp:
@@ -91,10 +360,33 @@ class InuiExtensionTests(unittest.TestCase):
             with patch("inui_extensions.detect", return_value=set()):
                 diagnostics = Checker(root, []).run()
             self.assertEqual([d.line for d in diagnostics if d.code == "VSIX-INFO-UNKNOWN-HEADER"], [1, 2, 3])
-            self.assertTrue(any(d.code == "BUFF-UNKNOWN_FIELD" and "buff_icon" in d.message for d in diagnostics))
+            self.assertTrue(any(d.code == "INUI-FEATURE-NOT-VERIFIED" and d.severity == "error" and "buff_icon" in d.message for d in diagnostics))
 
 
 class CheckerIntegrationTests(unittest.TestCase):
+    def test_inui_level_up_and_hero_aura_are_independent_gated_headers(self):
+        from unittest.mock import patch
+        from checker import Checker
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            hero = root / "heroes/probe"; hero.mkdir(parents=True)
+            (hero / "probe.info.darkest").write_text(
+                'level_up_buff: .id "probe_buff" .level 2 .source town_event .stack false\n'
+                'battle_modifier: .living_hero_buff_instance_ids "probe_buff"\n', encoding="utf-8")
+            buffs = root / "shared/buffs"; buffs.mkdir(parents=True)
+            (buffs / "probe.buffs.json").write_text(json.dumps({"buffs": [{"id": "probe_buff", "stat_type": "combat_stat_add", "stat_sub_type": "damage_low", "amount": 1, "rule_type": "always"}]}), encoding="utf-8")
+            with patch("inui_extensions.detect", return_value=set()):
+                codes = {d.code for d in Checker(root, []).run()}
+                self.assertIn("VSIX-INFO-UNKNOWN-HEADER", codes)
+                self.assertIn("VSIX-INFO-INVALID-KEYWORD", codes)
+            with patch("inui_extensions.detect", return_value={"level_up_buff", "hero_aura"}):
+                diagnostics = Checker(root, []).run()
+                self.assertFalse([d for d in diagnostics if d.severity == "error" and d.file.endswith('.info.darkest')])
+            for plugin, bad_line in (("level_up_buff", 2), ("hero_aura", 1)):
+                with patch("inui_extensions.detect", return_value={plugin}):
+                    diagnostics = Checker(root, []).run()
+                    self.assertEqual([d.line for d in diagnostics if d.severity == "error" and d.file.endswith('.info.darkest')], [bad_line])
+
     def test_project_workshop_id_is_optional_in_every_upload_mode(self) -> None:
         with tempfile.TemporaryDirectory(prefix="dd-project-metadata-") as temp:
             root = Path(temp)
@@ -295,6 +587,23 @@ spawn: .effects "{long_id}"
             # This static boolean field ends with _effects but is not a mode-specific Effect list.
             self.assertFalse(any(item["code"] == "KB-REF-MODE-NOT-FOUND" and "condensed_tooltip" in item["message"] for item in result["diagnostics"]))
 
+    def test_named_buff_hooks_and_clear_references(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "shared/buffs").mkdir(parents=True)
+            (root / "effects").mkdir()
+            (root / "effects/x.effects.darkest").write_text('effect: .name "exists" .target performer', encoding="utf-8")
+            buff = dict(id="A", stat_type="attack_rating", stat_sub_type="", amount=1,
+                        rule_type="always", is_false_rule=False, rule_data={"float": 0, "string": ""},
+                        attack_additional_effect_ids=[], was_hit_additional_effect_ids=["exists", "missing"],
+                        clear_buffs_on_rule_active=["", "A", "external"])
+            (root / "shared/buffs/t.buffs.json").write_text(json.dumps({"buffs": [buff]}), encoding="utf-8")
+            _, result = self.run_checker(root)
+            for code, word in [("KB-REF-EFFECT-NOT-FOUND", "missing"), ("KB-CLEAR-ID-UNRESOLVED", "external")]:
+                messages = [d["message"] for d in result["diagnostics"] if d["code"] == code]
+                self.assertEqual(len(messages), 1, messages)
+                self.assertIn(word, messages[0])
+
     def test_localization_literal_percent_and_format_arguments(self) -> None:
         with tempfile.TemporaryDirectory(prefix="dd-syntax-percent-") as temp:
             root = Path(temp)
@@ -359,6 +668,7 @@ spawn: .effects "{long_id}"
             (ref_dlc / "effects" / "external.effects.darkest").write_text(
                 'effect: .name "MISSING" .target performer\n'
                 'effect: .name "EF_MISSING" .target performer\n'
+                'effect: .name "BUFF_EFFECT_MISSING" .target performer\n'
                 f'effect: .name "{long_id}" .target performer\n'
                 , encoding="utf-8"
             )
@@ -533,21 +843,31 @@ skill_reaction: .was_killed_effects "E"
 
 
     def test_empty_effect_reference_resolves_against_game_root(self) -> None:
-        game=Path(os.environ.get("DD_GAME_ROOT", str(Path(__file__).resolve().parents[2] / "DarkestDungeon")))
-        candidates=list(game.rglob("*.effects.darkest")) if game.is_dir() else []
-        if not candidates:
-            self.skipTest("本机没有游戏本体 effects.darkest 样本")
-        sample=candidates[0].read_text(encoding="utf-8-sig")
+        # Keep the offline case deterministic. DD_GAME_ROOT can additionally exercise a real base Effect.
         import re
-        match=re.search(r'\.name\s+"([^"]+)"',sample)
-        if not match:self.skipTest("本机首个 Effect 文件没有可提取的 .name")
         with tempfile.TemporaryDirectory(prefix="dd-game-ref-") as temp:
-            root=Path(temp); (root/"effects").mkdir()
+            root=Path(temp)/"mod"
+            (root/"effects").mkdir(parents=True)
             (root/"heroes"/"ref").mkdir(parents=True)
-            (root/"heroes"/"ref"/"ref.info.darkest").write_text(f'combat_skill: .id "s" .effect "{match.group(1)}"\n',encoding="utf-8")
-            _,result=self.run_checker(root)
-            self.assertNotIn("KB-REF-EFFECT-NOT-FOUND",{x["code"] for x in result["diagnostics"]})
-
+            hero=root/"heroes"/"ref"/"ref.info.darkest"
+            game=Path(temp)/"DarkestDungeon"
+            (game/"effects").mkdir(parents=True)
+            (game/"effects"/"base.effects.darkest").write_text(
+                'effect: .name "REF_FIXTURE" .target performer\n', encoding="utf-8")
+            samples=[(game,"REF_FIXTURE")]
+            if os.environ.get("DD_GAME_ROOT"):
+                installed=Path(os.environ["DD_GAME_ROOT"])
+                files=sorted((installed/"effects").glob("*.effects.darkest"))
+                self.assertTrue(files, "DD_GAME_ROOT 下未找到原版 effects 文件")
+                match=re.search(r'\.name\s+"([^"]+)"',files[0].read_text(encoding="utf-8-sig"))
+                self.assertIsNotNone(match)
+                samples.append((installed,match.group(1)))
+            for game,effect in samples:
+                hero.write_text(f'combat_skill: .id "s" .effect "{effect}" "REFERENCE_NOT_DEFINED"\n', encoding="utf-8")
+                _,result=self.run_checker(root,"--reference-root",str(game))
+                misses=[x["message"] for x in result["diagnostics"] if x["code"]=="KB-REF-EFFECT-NOT-FOUND"]
+                self.assertEqual(len(misses),1,misses)
+                self.assertIn("REFERENCE_NOT_DEFINED",misses[0])
 
     def test_unloadable_known_file_reports_info_and_skips_content_checks(self) -> None:
         with tempfile.TemporaryDirectory(prefix="dd-unloadable-path-") as temp:

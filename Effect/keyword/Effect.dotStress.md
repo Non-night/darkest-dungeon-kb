@@ -8,25 +8,22 @@
 # 分类
 扩展/专项字段
 # 参数类型
-数值（整数/小数及单位以参数说明为准）
+一个数值
 # 参数约束
-- 当前资料未形成完整固定值域；应结合参数说明、原版实例和调用上下文填写。
+- 用 `.duration` 指定时长。恐惧可挂给怪物，怪物不受实际压力影响。纯恐惧没有默认目标抗性项，常规掷骰失败仍可跳抵抗。
 # 固定值 / 参数候选
-- 无固定候选表；按下方参数说明填写。
+- 一个数值
 # 语义
-- `value`：持续压力，俗称恐惧（可以挂给怪物，但没有实际效果）
+- 给最终目标施加 Effect 型恐惧（持续压力），数值为每次结算的量。
 # 作用范围
-- Effect 定义行；实际作用对象由调用方目标与 `.target` 等字段共同决定。
-- 可能被技能、饰品触发器、ActorDot、spawn、hp_reaction、奇物等系统引用。
+- Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
-- 原版确认：游戏本体或官方 DLC 的 effect 定义直接使用该字段。
+- 同一逻辑行有多个 DOT 时至多生成一种。需要同时施加多种时，拆成不同 Effect。
+- Win64 Build 28385 版本核对：单写此 DOT 时，常规判定无默认抗性项，仍受同名 effect_chance 修正。常规 DOT 掷骰失败会显示抵抗，支持 .suppress_resist_popup true。强制过抗失败的跳字单独处理。详见 Mechanics/19-Effect性质不够确定.md。
 - 写有有效 DOT 的 Effect 通常同时写 `.can_apply_on_death true`；漏写会产生红字报错。
-- 迂回表第113条P1745、P1754–P1755、P1764–P1765、P1770、P1783–P1792、P1794–P1798/X2211–X2291记录：同一逻辑Effect定义行同时声明 `.dotPoison`、`.dotBleed`、`.dotStress`、`.dotShuffle`、`.dotHpHeal` 中多个字段时，仅优先级最高的一种Effect型DOT生效，书写顺序不改变结果；优先级为腐蚀 > 流血 > 恐惧 > 延迟扰乱 > 愈合。Buff型DOT仍按其Buff定义处理；通过 `.buff_ids` 引用多个Buff时，可按既有多参数分行规则拆分。标记与潜行不受此限制；Win64 Build 28385 的 DOT 生成优先级在流血与恐惧之间包含燃烧；DOT 生成与施加率／抗性分类的优先级应分别判断。当前用户于2026-11-04确认按此边界补入；本轮未新增游戏测试。详见 Mechanics/66-负数DOT与不可治愈边界.md。
-- 详见：[Mechanics/40-Effect防红字配套字段.md](../../Mechanics/40-Effect防红字配套字段.md)
-- Win64 Build 28385 中：单写此 DOT 时，常规判定无默认抗性项，仍受同名 effect_chance 修正。常规 DOT 掷骰失败会显示抵抗，支持 .suppress_resist_popup true。强制过抗失败的跳字单独处理。详见 Mechanics/19-Effect性质不够确定.md。
+- Win64 Build 28385 核验：同一逻辑 Effect 行的多个 DOT 字段至多生成一种，优先级为腐蚀 > 流血 > 燃烧 > 恐惧 > 延迟扰乱 > 愈合，与书写顺序无关。常规抗性及分类施加率另按非零的 `.dotPoison > .dotBleed > .dotShuffle` 查找。迂回表第113条（P1745、P1754–P1755、P1764–P1765、P1770、P1783–P1792、P1794–P1798/X2211–X2291，知识库编写者 2026-11-04 确认）列出除燃烧外的五项，版本核对补足燃烧位置。Buff 型 DOT 按各自定义处理；`.buff_ids` 可按多参数分行。标记和潜行不受此互斥限制。详见 Mechanics/66-负数DOT与不可治愈边界.md。
 # 常见错误
-- 把字段已收录或格式看似正确误当成“引擎行为已验证”。
-- 忽略调用方目标、queue、apply_once、死亡/回合外时序等上下文。
+- 把多种原生 DOT 同写到一个逻辑 Effect，以为每种都会生成。
 # 代码案例
 - 游戏本体：`DarkestDungeon\effects\base.effects.darkest:1772`
 ```darkest
@@ -42,6 +39,8 @@ effect: .name "Countess Terror" .target "target" .chance 100%  .dotStress 5 .dur
 ```
 
 # 来源与可信度
-- 社区术语表：`暗黑地牢代码（基于Oni术语表） by sterile water（齐天大圣作者）修订 by 局外人（更新：25年8月3日）校对（2025-08-17）.xlsx` → `Effects`（行为说明/经验结论）。
-- 案例优先级：已找到游戏本体/官方 DLC 实例，因此未混入任何 Mod 案例。
-- 可信度原则：本词条已有原版配置直接实例，可确认字段存在及示例写法；已收录的明确行为结论可直接作为创作依据，不要求重复测试。未确认或未知边界仍应避免依赖，必要时再针对性验证。
+- 整合版 Effects!A48:D48
+- Oni 校对版 Effects!A34
+- Win64 Build 28385 同行 DOT 的优先级见专题 66，整合版 Effects!A45:D49。
+- 配置定位：`effects/base.effects.darkest:1602`。
+- 相关专题：[66-负数DOT与不可治愈边界](../../Mechanics/66-负数DOT与不可治愈边界.md)、[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)、[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[40-Effect防红字配套字段](../../Mechanics/40-Effect防红字配套字段.md)

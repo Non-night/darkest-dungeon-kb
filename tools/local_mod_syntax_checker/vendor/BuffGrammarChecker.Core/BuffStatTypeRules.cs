@@ -1,4 +1,4 @@
-﻿namespace BuffGrammarChecker.Core;
+namespace BuffGrammarChecker.Core;
 
 /// <summary>
 /// 来自 For_the_Darkest_Dungeon effect 校验器的 buff 主类型与副类型规则。

@@ -71,7 +71,7 @@ internal sealed class ModChecker
                 ValidateEffectFilePath(file, name);
                 EffectSyntax.Validate(file, text, _buffIds, _modeIds, _effectIds, _options.StrictReferences, Add);
             }
-            if (!_options.SkipBuffs && IsBuffCandidate(file)) ValidateBuff(file);
+            if (!_options.SkipBuffs && IsBuffCandidate(file)) ValidateBuff(file, text);
         }
 
         var diagnostics = _diagnostics
@@ -133,12 +133,12 @@ internal sealed class ModChecker
             Add(file, 1, 1, "error", "KB-EFFECT-FILE-PREFIX-EMPTY", "Effect 文件名必须包含非空自定义前缀并以 .effects.darkest 结尾。", "RAG/effect_basics.jsonl");
     }
 
-    private void ValidateBuff(string file)
+    private void ValidateBuff(string file, string text)
     {
         try
         {
-            var result = new BuffFileValidator().ValidateFile(file);
-            foreach (var issue in result.Issues)
+            var result = new BuffFileValidator().ValidateText(Path.GetFileName(file), text);
+            foreach (var issue in UpdateRules.BuffIssues(result, text))
             {
                 string severity = issue.Severity switch
                 {
