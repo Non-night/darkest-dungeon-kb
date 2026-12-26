@@ -16,6 +16,7 @@ is_target_corpse
 - 参数片段：`{"float": 0, "string": ""}`（示例，不是枚举）。
 # 语义
 - 目标是原版小尸体（大类 ID 为 `corpse`），不包括 `corpse_large` 或仅带 `corpse` 类型的其他怪物。
+- Build 28385 自用技能 `effect_chance` 实测：本人和队友都是活英雄，均仅取反成立。本例不含任何尸体，不能用于确认尸体范围或击杀判定。 [正反对照](../../Mechanics/78-actor_base_class目标判定.md#自用技能的目标-rule-对照)。
 # 作用范围
 - 进攻型（施术） Rule。检查对象和判定时点见上文；Rule 成立不等于所选 `stat_type` 能在该时点参与结算。
 # 引擎行为（重要）
@@ -30,6 +31,6 @@ Rule参数示例，非完整 Buff；尖括号中的引用须替换成项目实�
 ```
 
 # 来源与可信度
-- 整合版 Buff Rules!B86:F86。 Fire’s Edge Modding Features翻译（无夜译注）.xlsx：Buffs 工作表第 18 行；英文原表未收录。
+- 整合版 Buff Rules!B86:F86。 Fire’s Edge Modding Features翻译（无夜译注）.xlsx：Buffs 工作表第 18 行；英文原表未收录。 知识库编写者 2026-12-22 实测，见专题 78 自用技能对照。
 
 - [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`54`（打标存档第 1421、1423 行，游戏 Build 未核实）。

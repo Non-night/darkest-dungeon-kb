@@ -56,7 +56,7 @@ Python 入口逐项验证已生效的预制功能。它从本地 Mod 或同 Stea
 
 未确认的插件专属语法是错误，不是检查通过的警告。日志须来自本次启动，普通提示、扫描记录、被引用的成功示例、残缺行或明确失败均不放行。没有可判读的新日志时会保守拒绝，不能据此断言插件一定未安装。`hero_level_cap` 只认同一安装摘要内四处写回成功。静态检查不模拟升级、光环实际目标、图标加载或 `CustomTypeEffects.cfg` 运行时屏蔽列表。
 
-英雄扩展只认 `heroes/<职业>/<职业>.info.darkest` 的真实行，不放宽 Art、Override 或怪物升级块。建议分行重写 Header；检查器按每行同名光环参数合计最多 8 个 ID 检查，不推断跨行合并行为。混写原版字段仍单独校验；怪物原有光环不受插件开关影响。插件通过验证后仍检查值、未知参数和引用。
+英雄扩展只认 `heroes/<职业>/<职业>.info.darkest` 的真实行，不放宽 Art、Override 或怪物升级块。建议分行重写 Header；检查器按每行同名光环参数合计最多 8 个 ID 检查，不推断跨行合并行为。混写原版字段仍单独校验；怪物原有光环不受插件开关影响。插件通过验证后仍检查必填参数、已知字段的值和引用。
 
 `buff_icon` 只在 `shared/buffs/` 及子目录的 `*.buffs.json` 识别。`shared/buffs/` 子目录或 `trinkets/` 的额外 Buff 配置、`monsters/<职业>/<职业>.info.darkest` 的 `immune:` 可单独检查对应插件字段，不会因此当作原版定义加入引用索引。只有 `buff_icon` / `custom_type_effects` 对应的 Buff 或饰品条目 JSON 才享有注释兼容；尾随逗号仍报错。空白技能类型名报错，空追加列表提示无有效项。
 
@@ -65,13 +65,15 @@ Python 入口逐项验证已生效的预制功能。它从本地 Mod 或同 Stea
 ## Build 28385 新版适配
 
 - 2026-11-08按已采纳的2026-11-05更新清单逐项修复，而非只放行 `.force_selection` / `.ignore_hp_scale`。详见 `UPDATE_COVERAGE.md`。
-- 两入口共享5个 Header 限定布尔字段、16项 Effect 参数规则和10个新增目标；`.dotShuffle` 不再被旧数值布尔表限制为0/1。字段缺参数、类型错误、未知字段、错误 Header 仍报错；不推定省略默认值或未公开的字符串枚举。
-- Buff 的25种附魔数组与 `force_negative` 均检查字段类型；空数组合法。Python 从内置 Core 字段表读取类型，避免再次维护过期副本。已补齐的7种 Buff 属性继续保留主副类型检查，不扩大偷取属性值域。
+- 两入口共享5个 Header 限定布尔字段、16项 Effect 参数规则和10个新增目标；`.dotShuffle` 不再被旧数值布尔表限制为0/1。已知字段缺参数、类型错误或写错 Header 时仍报错；不推定省略默认值或未公开的字符串枚举。
+- Buff 的25种附魔数组与 `force_negative` 均检查字段类型；空数组合法。Python 从内置 Core 字段表读取类型，避免再次维护过期副本。已补齐的 7 种 Buff 属性继续保留主副类型检查。
 - 守护/移除守护使用 `.force_resist_type` 时，不再误报“不受概率约束”；饰品目标允许 `other_trinket`。删除已过时的部分 Rule 必不能触发攻击附魔诊断，不据此取消仍有实测依据的迷乱/眩晕风险提示。
 - 新饰品 Trigger 数组、扎营 `effect` 的 `sub_type` / `has_description`、事件 `specific_recruit` 参数、怪癖 `evolution_duration_type` 已补基础类型/值域检查。怪癖新单位依原说明为 `combat_end` / `quest_end`。
 - 上述 JSON 专题仍输出 `KB-COVERAGE-PARTIAL`，明确尚未完整验证的结构/组合/运行时行为；无 error 不代表完整游戏验证。追加 props、BGM 和怪癖图片资源的引擎加载效果不属于语法校验。
 
 ## 原版 Buff JSON 补充与 Rule 边界
+
+- `BUFF-COMBAT-END-REMOVAL`（Python / C#，warning）：只检查 `shared/buffs/*.buffs.json` 同一个具名 Buff 中的 `"duration_type": "combat_end"` 和布尔值 `"remove_on_battle_complete": true`。消息给出数组下标和 ID。这是加载时的组合提示，不作语法错误。单机 Win64 Build 28385：英雄脱战时若实际持续类型仍为 `combat_end`，跳过该项强清，正常扣场次。还须检查 Effect 的 `.buff_duration_type` 覆盖和其他移除条件；不据定义预测能否跨战，也不凭传送和开战效果同时存在就报警。见[专题 17](../../Mechanics/17-Buff持续时间类型与实际清除.md#remove_on_battle_complete-的强制清除)。
 
 - `stress_on_miss` 和 `stress_from_idle_in_town` 接受 `STRESS_AMOUNT`；`damage_reflect_percent` 接受 `reflected_dmg`，三者继续允许空串。依据 `com.buffs.json:538–554、878–881、1389–1392`，对应。不扩展 Effect 简写或 `.steal_buff_stat_type`。
 - `actorStatus` 可查目标 `dazed`；自身 `is_actor_status` 的同名值暂作待确认提示。`monster_type_count_min` 数量 0 正反均无效，检测不存在用 1 取反。纯文本和忽略 Rule 的特殊 ID 另判。
@@ -79,7 +81,8 @@ Python 入口逐项验证已生效的预制功能。它从本地 Mod 或同 Stea
 
 ## VSIX 与 Buff 检查器接入
 
-- 2026-11-08修复内置规则副本过期：支持 `effect_chance`、`crit_dmg_multiply`、`crit_dmg_add`、`heal_crit_chance_add`、`heal_crit_chance_multiply`、`hp_heal_amount_received`、`disable_combat_skill`。前者和最后一项要求非空动态副类型，其余五项不使用副类型；不因此扩大 `.steal_buff_stat_type` 的允许范围。Python与保留的C#入口均补回归检查，不改外部VSIX/独立检查器或目标Mod。
+- 2026-11-08修复内置规则副本过期：支持 `effect_chance`、`crit_dmg_multiply`、`crit_dmg_add`、`heal_crit_chance_add`、`heal_crit_chance_multiply`、`hp_heal_amount_received`、`disable_combat_skill`。前者和最后一项在定义 Buff 时要求非空动态副类型，其余五项不使用副类型。Python与保留的C#入口均补回归检查，不改外部VSIX/独立检查器或目标Mod。
+- `.steal_buff_stat_type` 和 `.buff_type` 按同一份已知 Buff 主类型检查拼写。`heal_crit_chance_multiply` 等已知类型不报 `VSIX-EFFECT-INVALID-VALUE`，拼错仍报错。偷取不按 ID 隔离，`VSIX-EFFECT-STEAL-STAT-RISK` 提示误偷风险，不表示主类型非法。若只清理标记，给标记持有者施加带 `clear_buffs_on_rule_active` 的清理 Buff。静态检查不证明每个类型都已实测可转移。
 - Python 工具从知识库的 `tools/info_schema_data.json`、`RAG/effect_keywords.jsonl` 与 VSIX 规则对应的静态数据读取 Info/Effect 字段，覆盖 Header、关键字、值域、引用、结构与常见危险组合。
 - Python 工具直接检查 Buff JSON 的结构、必需字段、rule_data、always 取反等高频错误；完整 Buff 专项规则已随 `tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core/` 内置，不依赖外部 Buff 检查器目录。
 - 不修改 VSIX、Buff 检查器、游戏本体、Workshop 内容或 Mod。
@@ -112,7 +115,15 @@ dotnet tools/local_mod_syntax_checker/bin/Debug/net8.0/LocalModSyntaxChecker.dll
 
 ### 知识库静态检查（`source` 指向知识库记录）
 
-- `*.darkest`/`*.json` 的 UTF-8 无 BOM；Info 非注释行达到 511 字符时报告可能截断；Effect 定义文件检查 `effects/` 目录与非空自定义文件前缀。
+**`KB-FRIENDLY-EFFECT-HIT-GATES`（Python / C#，warning）**：检查目标 Mod 的普通友方技能直接调用。实际引用到的同名 Effect 合并后，`.on_hit` 与 `.on_miss` 均为 false（含省略）时，提示这次调用可能不触发。定位在技能引用处，消息带技能、Effect ID 和定义位置。同一共用引用不因多个等级重复报；两个不同技能调用同一个 Effect 可各报一次。警告不改变退出码。
+
+- 看 Info `.target`，不根据技能名、`.type` 或 Effect 的 `.target` 猜敌我。英雄 `combat_skill:` 按等级首行、后续有效覆盖和末尾共用行核对，首行无有效目标按自身；怪物 `skill:` 仅纳入明确的 `@` 友方目标。不跨文件拼接技能。只查公共 `.effect` 前 8 项及已在本文件定义、同行 `.valid_modes` 允许的模式差分前 6 项；不假设更多条目能执行。
+- 依赖目录只补定义。Effect 同文件同名分行按后写单值合并；跨文件同名不猜优先级。引用缺失由原引用检查负责。分行缺目标、开关值不明、即时条件（`.skill_instant true`、`.keyStatus`、`.monsterType`）、移动与传送、反击、道具、附魔/监听器独立入口等不据此判错。未覆盖的模式、路径或加载关系仍需追实际调用。
+- 常规友方调用通常双 true；**不要批量补成双 true**。先检查其他调用者、命中期望、时序和清理。单项 true 或无警告均不是游戏验证。依据：专题 03、18、35、37、75 及 `Info.combat_skill` / `Info.skill`。
+
+- `*.darkest`/`*.json` 的 UTF-8 无 BOM；Effect 定义文件检查 `effects/` 目录与非空自定义文件前缀。
+- 仅对 `*.info.darkest` 的已知行长边界报 `KB-INFO-LINE-OVERFLOW`：技能行（`combat_skill:`、`combat_move_skill:`、`skill:`、`riposte_skill:`）超过 **511** 个字符，或尸体的 `battle_modifier:` 行超过 **1023** 个字符。等于上限不报，列号指向首个超限字符。按整个文件的 `enemy_type: .id "corpse"` 识别尸体，支持多类型和后置声明，不按文件名猜测。尸体的技能仍按技能行处理。其他怪物或其他 Header 不套用这两个上限。
+- 续行沿用 Header，但逐物理行独立计数，含前导空格和引号，不含 `//` 后的注释、注释符本身和换行。静态检查按 Unicode 码点计数；非 ASCII、制表符及换行符的引擎计数未确认。其他检查继续读取整行。行长不等于 `.effect` 数量或描述容量，见 [Info 行长](../../Info/README.md#info-非注释行长度上限)。
 - 本地化 `*.string_table.xml` 的 XML 解析、必需的 `english` 基准语言、空 Entry ID、可识别格式参数的跨语言数量/类型/具名名称一致性，以及 `{colour_start|ID}` 颜色引用。
 - 本地引用索引：Effect ID 来自 Effect `.name`，Mode ID 来自 `mode: .id`，Buff ID 来自 `buffs[].id`，颜色 ID 来自 `colour: .id`；并检查 `valid_modes`、动态模式 Effect、`set_mode`、Info Effect 列表与 `.buff_ids` 中的本地引用。
 - `spawn: .effects` 另有知识库的保守安全检查：**单独**按 ID 内部原始长度（包含空格、不含外层引号）超过 31 时给 KB warning。该值是保守安全边界，知识库注明底层精确计数边界未知；这不是 VSIX 的计数方式，也不会替代上面的 VSIX 31 字符规则。
@@ -133,8 +144,10 @@ dotnet tools/local_mod_syntax_checker/bin/Debug/net8.0/LocalModSyntaxChecker.dll
 
 - 编码：`*.json`、`*.darkest`、本地化 XML 的 UTF-8/BOM。
 - 路径：只有处于标准可扫描目录的文件才进入内容检查；不在标准目录的已知文件只反馈不会被游戏读取。检查 Effect `effects/`、颜色 `colours/`、本地化 `localization/`、Buff `shared/buffs/`、饰品 `trinkets/`、英雄目录与怪物目录层级，以及 `project_paths.txt`。
-- Info：未知 Header、Header 与关键字不匹配、无 Header 关键字、`death_class` 冲突、Info 511 字符截断、`.valid_modes`/`.effect`/动态 `_effects`/受支持 Effect 列表的 ID 引用。
-- Effect：未知关键字、`.name` 为空、`.set_mode`、`.buff_ids` 引用缺失。
+两入口都允许未登记的字段名通过字段检查，包括 Buff JSON 根、Buff 条目、`rule_data` 和 Info、Art、Override、Effect 点字段。检查器仍按字段边界拆分参数，并检查已知字段的参数、结构和引用。Info 的动态 `_effects` 继续按模式差分规则处理。
+
+- Info：未知 Header、已知字段写错 Header、关键字缺少所属 Header、`death_class` 冲突、按技能／尸体区分的 Info 行长、`.valid_modes`/`.effect`/动态 `_effects`/受支持 Effect 列表的 ID 引用。
+- Effect：已确认的 `.set_monster_class_clear_initiative` 拼写错误、`.name` 为空、`.set_mode`、`.buff_ids` 引用缺失。`KB-REF-BUFF-NOT-FOUND` 说明当前扫描范围内没有对应定义，先检查 `--reference-root`。仅对 Effect 的 `.buff_ids`，知识库编写者过往实测是跳过缺失项、其余有效 ID 继续处理（历史游戏 Build 未核实，Steam Win64 Build 28385 未专项复测）。缺失引用仍须报告，不能据此判整组失效。
 - 本地化：XML 解析、`english` 基准节点、空 Entry ID、格式参数签名差异、颜色 ID 缺失。
 - 饰品：`trinkets/*.entries.trinkets.json`、`trinkets/*.rarities.trinkets.json` 的目录、顶层数组、饰品 ID、Buff ID、rarity、visual_rarity、award_category；饰品 Buff 和稀有度引用会与扫描到的定义闭包对照。
 - 怪物：`monsters/<大类>/<大类>_<单字符差分>/<同名前缀>.info.darkest|.art.darkest` 的路径、目录名、文件名前缀；允许大写，小类目录名与 info/art 文件名前缀必须包括大小写完全一致，不能先转小写再比较；大类最多 30 字符、完整小类最多 32 字符；小类后缀允许已确认的单个 A-Z 或 0-9；如果大类/小类目录下继续嵌套目录，并在其中或其子目录放置 info/art 文件，则报告错误。
@@ -161,7 +174,7 @@ Python 工具的 VSIX 规则来自知识库内置副本，对照源为：
 
 目前已移植并由回归测试覆盖的诊断族包括：
 
-- Effect：行内注释、中文代码字符、引号配对/相邻、Effect Header/块结构、未知关键字、`.name`、饰品目标、`.cure`/`.heal` 顺序、DOT 同行冲突、列表参数数量/长度、spawn 定向顺序、`skill_instant`/`.keyStatus`/`.monsterType` 目标、`.use_item_id` 配套、简写 Buff 主副类型、守护 `.chance`、`daze`、`affliction_blockable_chance`、特殊 Buff 源和枚举值。
+- Effect：行内注释、中文代码字符、引号配对/相邻、Effect Header/块结构、已确认的字段拼写错误、`.name`、饰品目标、`.cure`/`.heal` 顺序、DOT 同行冲突、列表参数数量/长度、spawn 定向顺序、`skill_instant`/`.keyStatus`/`.monsterType` 目标、`.use_item_id` 配套、简写 Buff 主副类型、守护 `.chance`、`daze`、`affliction_blockable_chance`、特殊 Buff 源和枚举值。
 - Info / Art / Override：Header、关键字上下文、动态 `_effects`、跨行参数、布尔/固定值、特殊多值列表、mode 名长度、字符串参数长度、参数数量、死亡类别冲突、`.was_killed_effects`、中文代码字符、引号和行内注释。
 - 值域与 Buff 主副类型从内置 `vendor/vsix/DarkestData.cs` 读取；已采纳的新版目标不得被旧副本覆盖。新增规则通过 `update_rules.json` 共享，历史字段表只作基础，不再视为最新游戏规则的唯一来源。
 

@@ -8,7 +8,7 @@
 > 以下为 12 种 Buff 时长名；Effect 写 none 只按小回合计时，半永久用 till_removed。
 
 - [round](round.md)：小回合；每次正常个人回合结束后，持续时间减 1。
-- [combat_end](combat_end.md)：每场战斗结束时，持续时间减 1。
+- [combat_end](combat_end.md)：按场次计时。普通胜利、成功撤退时，已有且参与扣减的英雄 Buff 正剩余次数减 1，归零到期（单机 Win64 Build 28385）。
 - [quest_end](quest_end.md)：每次任务（副本）结束时，持续时间减 1。
 - [quest_complete](quest_complete.md)：任务（副本）完成时，持续时间减 1。
 - [quest_not_complete](quest_not_complete.md)：任务（副本）未完成并结束时，持续时间减 1。

@@ -59,7 +59,7 @@ loot\<自定义前缀>.loot.json
 | `table` | `table` | 引用另一张 Loot 表，例如 `A` 表可再抽 `C` 表。 |
 | `item` | `type`、`id`、`amount` | 生成指定类别和数量的道具。内层 `type` 是物品类别，例如 `supply`，不是外层的 `item`。 |
 | `trinket` | `rarity` | 按实际稀有度筛选饰品，候选还受 `origin_dungeon` 和 `limit` 限制。 |
-| `journal_page` | `min_page_index` 和 `max_page_index`，或 `specific_page_index` | 指定日记页范围或单页。破盾闪回的单页还配有 `is_auto_open` 和 `read_outside_of_dungeon`。 |
+| `journal_page` | `min_page_index` 和 `max_page_index`，或 `specific_page_index` | 从范围内抽取或指定一页。是否自动展开、读后是否收录，另看 `is_auto_open` 和 `read_outside_of_dungeon`。 |
 
 **不要混淆表项权重和饰品池内抽选。** `chances` 说明选中该表项的相对权重，不能据此证明同一稀有度内的每件合格饰品等概率。筛选条件及有效空池的处理已有结论，见下节。
 
@@ -68,6 +68,37 @@ loot\<自定义前缀>.loot.json
 - **有稀有度定义，但没有合格饰品**：官方 64 位 Build 28385 的常规战斗、奇物 Loot 放弃这次饰品抽取，改抽当前表的剩余项。每周随机任务奖励才按 `award_category` 找较低的同组稀有度。不能把任一行为直接套到指定发放或所有 Effect 入口。
 - **Loot 引用未定义的稀有度**：迂回表第 178 条 P2660/X3524 记录没有黑屏，却掉出别的饰品（俗称“顶包”）。28385 对照也见跨稀有度掉落。此时跳过的是稀有度比较，地区和数量限制仍在。空字符串、省略键与饰品条目端的问题见[专题 47](47-饰品条目定义与装备Buff.md#缺失稀有度定义)。
 - **`type: "table"` 引用未定义的表**：第 178 条 P2661/X3526 的测试未黑屏，该项什么也没掉，没有拿其他表替代。该条还特别区分了直接指定不存在的**具体饰品**，后者有黑屏记录。原表未注明构建或直接指定的具体入口，不能当成所有缺 ID 的统一处理规则。
+
+### 日志页：自动展开、读后收录与售价
+
+日志页（`journal_page`，简中「一页日记」）的页码和阅读开关写在 Loot 条目的 `data` 里。按 VIN 的反馈：
+
+- `"is_auto_open": true`：获得时自动展开。省略此项时，游戏玩家要右键打开日志阅读。
+- `"read_outside_of_dungeon": true`：阅读后自动收录。若要手动打开、读后自动收录，只开这一项。回镇后可在先祖雕像的「先祖回忆录」中重读。
+
+**指定页码和自动展开是两回事。** 本体 `loot/loot.json` 中，`JOURNALONLY` 从 1–21 页中抽取，`THANKS` 指定第 0 页，都没写这两项。破盾者 `dlc/702540_shieldbreaker/loot/shieldbreaker.loot.json` 的 `flashback_0` 至 `flashback_6` 分别指定第 22–28 页，两项都开。以下是 `flashback_0` 的 `entries[0]`：
+
+```json
+{
+  "type": "journal_page",
+  "chances": 1,
+  "data": {
+    "specific_page_index": 22,
+    "is_auto_open": true,
+    "read_outside_of_dungeon": true
+  }
+}
+```
+
+**给日志页定价**可以在 `inventory/*.inventory.items.darkest` 里按页写 `inventory_item:`，用字符串 `.id` 对应页码。VIN 提供的 Maester Silvio《A Jester's Journey》示例中，第 0 页写作：
+
+```darkest
+inventory_item: .type "journal_page" .id "0" .base_stack_limit 1 .purchase_gold_value 0 .sell_gold_value 1000
+```
+
+这里的 `.sell_gold_value 1000` 表示把该页带回小镇可卖 1000 金币，不是获取或阅读时立即发钱。读后自动收录的日志页能否同时带回出售，尚未验证。
+
+日志页配置对照：原版配置核对为 Steam Win64 Build 28385；VIN 的说明和 Mod 示例未注明游戏 Build。
 
 ## 嵌套掉落表：指定饰品达到 limit 以后
 

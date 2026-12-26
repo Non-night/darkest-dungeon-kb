@@ -62,7 +62,7 @@
 - 各战斗属性字段、`.buff_amount`、`.buff_type`、Buff 源及其组合的完整规则尚未全部确认；不要把已收录的组合案例扩展为所有字段都能独立或等价工作的结论。
 
 ## `.actor_dot`
-- 不同 ActorDot 之间的触发顺序目前只能暂按“后施加者先触发”处理，该顺序尚未完全确认。
+- 不同 ActorDot 之间的触发顺序目前只能暂按“后施加者先触发”处理，该顺序尚未完全确认。[单个攻击型 AD 的时序对照](06-ActorDot.md#时序结论)没有比较多个 AD。
 
 ## `.affliction_blockable_chance`
 - 有效阻挡值必须大于 `0`。还要给所有可能出现的折磨启用 `block_effect`，不能只改 Effect。本体折磨及 `berserk` 的该项为 0，`color_madness` 为 0.33；后者不是通用阈值。见[专题 13](13-文件覆盖、逆序覆盖与同ID合并.md#blockable-effect-的-trait-前置条件)。
@@ -175,9 +175,13 @@ captor
 
 ## `.requires_kill_target` 在英雄攻击技能中的已确认边界
 
-知识库编写者于 2026-10-08 补充：如果带有 `.requires_kill_target true` 的 Effect 被英雄攻击技能引用，该 Effect 发生前技能目标已经被普通直伤或真伤击杀，即满足此项条件；击杀普通尸体不算。这里当前确认的是英雄攻击技能调用场景，并不要求该 Effect 本身就是致死 Effect。
+知识库编写者于 2026-10-08 确认：英雄攻击技能中的 `.requires_kill_target true` 检查**原技能目标**。这条 Effect 执行前，目标已被普通直伤或真伤击杀即可，不要求这条 Effect 亲自击杀。
 
-被怪物使用、被友方技能使用时是否同样成立尚未测试，暂按未知处理；非技能位置调用时的判定逻辑也尚未明确。当前记录统一采用字段名 `.requires_kill_target`。
+**击杀原版小尸体（如 `corpse_A`）不满足此条件。** 这里的“尸体”指原版小尸体这个怪物，不是整个 `corpse` 种族。大型尸体和其他具有该种族的怪物不能只凭体型或种族判定。
+
+例如，决斗家「赐死」（`coup_de_grace`）五级都调用 `Duelist Kill Bonus Action`。`.target performer` 指定由决斗家获得额外行动，击杀条件检查的仍是被攻击的目标。见[原版 Effect 配置](../Effect/keyword/Effect.requires_kill_target.md)。
+
+怪物施术、友方技能和非技能调用的通用判定尚未确认。
 
 ## 真伤击杀容器的类型规避：旧推测已撤回
 
@@ -216,17 +220,22 @@ captor
 
 - 燃烧在持有者行动结束后结算，默认把燃烧层数减少 50%，剩余层数向下取整；带有燃烧的单位死亡时触发野火蔓延，随机把一半层数传给左侧或右侧目标，向下取整。死亡蔓延是否受燃烧衰减速率 Buff 影响尚未确认。
 
+Win64 Build 28385 实测：英雄用 End Turn 结束个人回合，原生燃烧先于 `turn_end_additional_effect_ids` 结算。完全硬减伤能把这一跳压到 0，但 13 层仍衰减为 6 层。另有[四组攻击对照](17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)：英雄在未击杀攻击中给自己施加单阶段 `after_turn_attack` 型 AD，原生燃烧早于该 AD 的完成效果（内部 `.queue false`）。
+
 Effect 型燃烧的合并、层数公式与时长，以及 Buff 型燃烧的独立结算边界，见[燃烧生命周期](17-Buff持续时间类型与实际清除.md#effect-型燃烧的持续时间与两类燃烧的结算)。
 
 ## `.cure_burn`
 - 原表将参数标为整数，官方实例使用 `.cure_burn 1` 治愈燃烧。
 - 治愈燃烧不判定任何抗性；施术者侧 `cure_burn_chance` 与 Effect 的 `.chance` 直接加算。这个“治愈不判定抗性”与上方“燃烧施加没有对应抗性”是两个独立结论。
+- Win64 Build 28385 实测：英雄按 End Turn 时，回合结束附魔里的 `.cure_burn 1` 只能清掉已经衰减的余量。无硬减伤时仍先扣了 13 HP，再清掉剩下的 6 层。见[燃烧与回合结束附魔](17-Buff持续时间类型与实际清除.md#原生燃烧回合结束附魔与硬减伤的结算顺序)。
+- Win64 Build 28385，[未击杀攻击对照](17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)：即使将 `.cure_burn 1` 放在英雄自施的单阶段 `after_turn_attack` 型 AD 第一项完成效果中，也赶不上这一跳原生燃烧。内部 Effect 都写 `.queue false`；无硬减伤时两次均扣 30 HP（13 点燃烧＋17 点 AD 真伤）。
 - 参数 `0` 是否与未写完全等效尚未确认；创作时使用已确认的 `1`，不要依赖 `0` 的边界行为。
 
 ## `.requires_kill_target`
-- 英雄攻击技能按该 Effect 发生前技能目标是否已被击杀判断，直伤和真伤致死都算。无需该 Effect 亲自击杀，也不免除其他生效条件。
-- 击杀普通尸体不满足这一条件。知识库编写者另有击杀尸体触发[饰品击杀 Trigger](48-饰品AdditionalEffects触发与顺序.md) 的观察，原配置不详；原版普通尸体也写了 `.is_valid_trinket_target false`，该路径待测。真伤击杀正常目标能满足本条件，却不触发该 Trigger。
-- 大型尸体以及其他种族/类型为 corpse 的非普通尸体怪物是否满足条件尚未确认。
+- 英雄攻击技能看这条 Effect 执行前原技能目标是否已被普通直伤或真伤击杀。无需该 Effect 亲自击杀，也不免除其他生效条件。
+- **击杀原版小尸体不满足这一条件。** 这是特定怪物的例外，不是按 `corpse` 种族一律排除。大型尸体（`corpse_large`）及其他具有 `corpse` 种族的怪物是否满足条件尚未确认。
+- [饰品击杀 Trigger](48-饰品AdditionalEffects触发与顺序.md) 另判。知识库编写者曾观察到击杀尸体触发该 Trigger，但原配置不详；原版普通尸体写有 `.is_valid_trinket_target false`，该路径待复测。真伤击杀正常目标能满足本条件，却不触发该 Trigger。
+- [攻击附魔刷新技能次数](../Effect/keyword/Effect.refreshes_skill_uses.md)有 `.requires_kill_target true .queue true` 的成功案例；这不是 Buff 击杀附魔的测试。
 
 ## `.can_apply_on_corpse`
 - 参数为字符布尔；英文原表未收录该字段，官方 Fire’s Edge DLC 存在 `.can_apply_on_corpse true` 写法。

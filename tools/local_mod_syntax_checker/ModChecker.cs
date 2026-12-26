@@ -60,10 +60,6 @@ internal sealed class ModChecker
             }
             else if (Ends(name, ".info.darkest", ".art.darkest", ".override.darkest"))
             {
-                if (Ends(name, ".info.darkest"))
-                    foreach (var line in SyntaxUtils.BuildLines(text))
-                        if (line.Code.Length >= 511)
-                            Add(file, line.Number, 511, "error", "KB-INFO-LINE-OVERFLOW", "Info 非注释行长度达到或超过 511 个字符，可能被引擎截断。", "Info/README.md; RAG/mechanic-card:info-line-length-overflow");
                 InfoSyntax.Validate(file, text, _modeIds, _effectIds, _options.StrictReferences, Add);
             }
             else if (Ends(name, ".effects.darkest"))
@@ -89,7 +85,9 @@ internal sealed class ModChecker
 
     private void BuildReferenceIndexes()
     {
-        foreach (var file in _rootFiles.Concat(_referenceFiles).Distinct(StringComparer.OrdinalIgnoreCase))
+        var friendly = new FriendlyEffects(_options);
+        foreach (var file in _rootFiles.Concat(_referenceFiles).Distinct(StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(f => Ends(f, ".effects.darkest")))
         {
             string name = Path.GetFileName(file);
             bool effectFile = Ends(name, ".effects.darkest");
@@ -100,14 +98,15 @@ internal sealed class ModChecker
             string? text = ReadUtf8(file, reportEncoding: false);
             if (text is null) continue;
             if (effectFile)
-                foreach (string id in EffectSyntax.IndexNames(text)) _effectIds.Add(id);
+                foreach (string id in EffectSyntax.IndexNames(text, file, friendly)) _effectIds.Add(id);
             else if (infoFile)
-                foreach (string id in InfoSyntax.IndexModeIds(text)) _modeIds.Add(id);
+                foreach (string id in InfoSyntax.IndexModeIds(text, file, friendly)) _modeIds.Add(id);
             else if (colourFile)
                 foreach (string id in IndexColourIds(text)) _colourIds.Add(id);
             else if (buffFile)
                 foreach (string id in IndexBuffIds(text)) _buffIds.Add(id);
         }
+        friendly.Report(Add);
     }
 
     private bool IsColourScanPath(string file)
@@ -138,16 +137,25 @@ internal sealed class ModChecker
         try
         {
             var result = new BuffFileValidator().ValidateText(Path.GetFileName(file), text);
-            foreach (var issue in UpdateRules.BuffIssues(result, text))
+            // Only shared/buffs/*.buffs.json is a native definition for the lifecycle warning.
+            var dir = new FileInfo(file).Directory;
+            bool nativeBuffs = Ends(file, ".buffs.json") &&
+                string.Equals(dir?.Name, "buffs", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(dir?.Parent?.Name, "shared", StringComparison.OrdinalIgnoreCase);
+            foreach (var issue in UpdateRules.BuffIssues(result, text, nativeBuffs))
             {
+                if (issue.Code is "UNKNOWN_FIELD" or "UNKNOWN_ROOT_FIELD") continue;
                 string severity = issue.Severity switch
                 {
                     ValidationSeverity.Error => "error",
                     ValidationSeverity.Warning => "warning",
                     _ => "info"
                 };
+                var source = issue.Code == "COMBAT-END-REMOVAL"
+                    ? UpdateRules.Data.GetProperty("buff_combat_end_removal").GetProperty("source").GetString()!
+                    : "tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core";
                 Add(file, issue.LineNumber ?? 1, issue.ColumnNumber ?? 1, severity,
-                    "BUFF-" + issue.Code, issue.Message, "tools/local_mod_syntax_checker/vendor/BuffGrammarChecker.Core");
+                    "BUFF-" + issue.Code, issue.Message, source);
             }
         }
         catch (Exception e)

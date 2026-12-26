@@ -24,6 +24,7 @@
 - 道具给普通 Buff 且未另给时长时显示 0，不在获得当下消失，用道具者本回合结束才移除；常规技能省略时按基础 3 回合。第 241 条、专题 17。
 - Effect 中的持续时间字段优先于 Buff 定义中的对应字段。把持续时间写在 Effect 中而不写在 Buff 中是一种常见书写习惯，不是强制规范或特别推荐。
 - 数值单位由持续时间类型决定；Effect 中填写该字段时，会覆盖被引用 Buff 定义中的 `duration`。
+- [高度可信] 单机 Win64 Build 28385：英雄脱战时，若 Buff 实例实际 `duration_type` 为 `combat_end`，就跳过 `remove_on_battle_complete` 强制清除，写 `true` 也不提前删，与剩余场次无关。
 # 常见错误
 - 脱离持续时间类型解释 `.duration` 的单位。
 - 认为负持续时间或尚未到期就能阻止来源清除、脱战清除等提前移除。
@@ -46,6 +47,6 @@ effect: .name "Blight 3" .target "target" .curio_result_type "negative" .chance 
 - 整合版 Effects!A63:D63
 - Oni 校对版 Effects!A48
 - 第 125 条原表对照；普通 Buff 更新。
-- 持续时间覆盖规则与真实清除边界来自社区测试及术语表说明。
+- 持续时间覆盖规则见社区测试及术语表。单机 Win64 Build 28385 的英雄脱战清除例外见专题 17。
 - 配置定位：`effects/base.effects.darkest:16`。
 - 相关专题：[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)、[66-负数DOT与不可治愈边界](../../Mechanics/66-负数DOT与不可治愈边界.md)

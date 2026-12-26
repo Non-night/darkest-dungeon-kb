@@ -15,7 +15,7 @@
 
 依据：迂回表第 51 条及第 62 条 P1204/X1411，知识库编写者 2026-11-03 确认，历史测试未注明构建号。
 
-`actor_base_class` 是检查目标的进攻向 Rule。若 `rule_data.string` 填的是 Buff 持有者的职业 ID 或怪物大类 ID，且 Effect 的最终目标正是持有者本人，Rule 不生效。换成另一个同职业或同大类单位时，按该单位重新判定；同 ID 不等于同一个单位。见[自身匹配例子](78-actor_base_class目标判定.md#限制)。
+进攻向指的是**修饰哪一侧的属性**，不要求目标和持有者是两个单位。Win64 Build 28385 自用治疗技能实测，`actor_base_class` 匹配本人职业可放行 `effect_chance`，但 `monsterSize`、`monsterType` 对本人和队友两个英雄均为正反双空。同 Build 的 DR287 在五条自晕路径中，用无条件 `stun_chance` 可压住自晕；同量改用 `actor_base_class` 匹配自己则未压住。这里是不同属性、不同测试，不能推成「自身一定没有目标」或「目标类 Rule 能通用于所有施加率」。见[专题 78 两组实测对读](78-actor_base_class目标判定.md#自晕对照effect_chance-与-stun_chance)。
 
 以下两个独立例子假定施术者已获得相应 Buff，只摘录 Buff 对象、英雄 Info 的技能行或技能引用的 Effect 行，不是可单独运行的 Mod。共用的 `actorStatus` 条件片段如下（只展示 Rule，完整 Buff 另列）。`stunned` 指受术者处于眩晕，不是职业 ID：
 

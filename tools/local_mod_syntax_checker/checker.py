@@ -11,10 +11,12 @@ from pathlib import Path
 from typing import Iterable
 
 import inui_extensions
+from friendly_effects import FriendlyEffects
 
 KB = Path(__file__).resolve().parents[2]
 INFO_SCHEMA = KB / "tools" / "info_schema_data.json"
 RAG = KB / "RAG"
+SKILL_HEADERS = frozenset({"skill:", "riposte_skill:", "combat_skill:", "combat_move_skill:"})
 
 @dataclass
 class Diagnostic:
@@ -50,7 +52,6 @@ class Checker:
         self.headers=set(self.schema["plugin"]["headers"]); self.contexts=self.schema["plugin"]["contexts"]
         self.values=self.schema["plugin"]["resolved_keyword_values"]
         effect_records=[json.loads(x) for x in (RAG/"effect_keywords.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-        self.effect_keywords={d["keyword"] for d in effect_records}
         self.effect_values={d["keyword"]:set(d.get("allowed_values") or d.get("accepted_values") or []) for d in effect_records}
         self.effect_numeric_bool={d["keyword"] for d in effect_records if d.get("argument_kind")=="numeric_boolean"}
         self.effect_string_bool={d["keyword"] for d in effect_records if d.get("argument_kind")=="boolean_string"}
@@ -64,10 +65,13 @@ class Checker:
         for header,fields in self.update_rules["info_boolean_fields"].items():
             self.contexts[header]=list(dict.fromkeys([*self.contexts.get(header,[]),*fields]))
             for field in fields:self.values[f"{header}|{field}"]=["true","false"]
+        self.info_keywords={field for fields in self.contexts.values() for field in fields}
         # A version-specific allow-list supersedes the older vendor list, including stale entries.
         for field,values in self.update_rules["effect_value_overrides"].items():
             self.effect_values[field]=set(values)
-        self.effect_keywords.update(self.update_rules["effect_arguments"])
+        # Validate the stat name, not runtime transfer or subtype compatibility.
+        for field in self.update_rules["buff_stat_type_keywords"]:
+            self.effect_values[field]=self.effect_values[".buff_type"].copy()
         self.effect_values.setdefault(".target",set()).update(self.update_rules["effect_targets"])
         for field in self.update_rules["effect_arguments"]:
             self.effect_values.pop(field,None)
@@ -96,10 +100,6 @@ class Checker:
         lists={}
         for m in re.finditer(r'public static readonly (?:List<string>|HashSet<string>)\s+(\w+)\s*=.*?\{(.*?)\};',text,re.S):
             lists[m.group(1)]=set(re.findall(r'"([^"]+)"',m.group(2)))
-        lists["StealBuffStatTypeValues"]=lists.get("BuffTypeValues",set())-{
-            "effect_chance","crit_dmg_multiply","crit_dmg_add","heal_crit_chance_add",
-            "heal_crit_chance_multiply","hp_heal_amount_received","disable_combat_skill"
-        }
         block_match=re.search(r'KeywordToValuesMap\s*=\s*new Dictionary<string, List<string>>\s*\{(.*?)\n\s*\};',text,re.S)
         if not block_match:return
         for key,name in re.findall(r'\{\s*"([^"]+)"\s*,\s*(\w+)\s*\}',block_match.group(1)):
@@ -249,7 +249,6 @@ class Checker:
             elif n.endswith((".entries.trinkets.json",".rarities.trinkets.json")): self.trinkets(p)
             elif n.endswith(".buffs.json") or (n.endswith(".json") and "shared" in p.parts and "buffs" in p.parts): self.buffs(p)
             elif n=="project.xml": self.project(p)
-            if p.suffix.lower() in {".json",".darkest"} and n not in {"project.xml"}: self.encoding_semantics(p)
         return sorted(self.diagnostics,key=lambda x:(x.file,x.line,x.column,x.severity,x.code))
     def _plugin_buff_scope(self, path):
         if not path.name.lower().endswith(".buffs.json"):
@@ -273,7 +272,10 @@ class Checker:
         return json.loads(text)
 
     def index(self):
-        for p in self.files+self.ref_files:
+        friendly = FriendlyEffects(self)
+        # Resolve local callers before looking at the (potentially much larger)
+        # reference Effect tables. Keep native reference checks independent.
+        for p in sorted(self.files+self.ref_files, key=lambda f: f.name.lower().endswith('.effects.darkest')):
             n=p.name.lower()
             kind,loadable=self.path_kind(p)
             if kind is None or not loadable: continue
@@ -281,8 +283,13 @@ class Checker:
             text=self.read(p,False)
             if text is None: continue
             if n.endswith(".effects.darkest"):
-                for m in re.finditer(r'\.name\s+(?:"([^"]+)"|(\S+))',text): self.effect_ids.add(m.group(1) or m.group(2))
+                names = {m.group(1) or m.group(2) for m in re.finditer(r'\.name\s+(?:"([^"]+)"|(\S+))',text)}
+                self.effect_ids.update(names)
+                if not names.isdisjoint(friendly.names) and self._content_parts(self._path_parts(p))[:-1] == ['effects']:
+                    friendly.effects(p, text)
             elif n.endswith(".info.darkest"):
+                if p.is_relative_to(self.root):
+                    friendly.info(p, text)
                 current=None
                 for line in self.lines(text):
                     h=re.match(r'^\s*([\w]+:)',line)
@@ -310,19 +317,19 @@ class Checker:
                     for b in d.get("buffs",[]):
                         if isinstance(b,dict) and isinstance(b.get("id"),str):self.buff_ids.add(b["id"])
                 except Exception: pass
-    def encoding_semantics(self,p):
-        text=self.read(p,False)
-        if text is None:return
-        if p.name.lower().endswith(".info.darkest"):
-            for i,line in enumerate(self.lines(text),1):
-                code=line.split("//",1)[0]
-                if len(code)>=511:self.add(p,i,511,"error","KB-INFO-LINE-OVERFLOW","Info 非注释行达到 511 字符，可能发生引擎截断。","Info/README.md")
+        friendly.report()
+
     def refs(self,p,ids,kind,line,col,context):
         for x in ids:
             if x in (self.effect_ids if kind=="effect" else self.mode_ids if kind=="mode" else self.buff_ids):continue
             # 本体/DLC及显式依赖目录均未找到时，属于无法解析的空引用，按错误报告。
             sev="error"; code=f"KB-REF-{kind.upper()}-NOT-FOUND"
-            self.add(p,line,col,sev,code,f"{context} 引用的 ID '{x}' 未在扫描范围找到定义；外部依赖请追加 --reference-root。","当前用户明确要求的本地引用检查")
+            message = f"{context} 引用的 ID '{x}' 未在扫描范围找到定义；外部依赖请追加 --reference-root。"
+            source = "当前用户明确要求的本地引用检查"
+            if context == ".buff_ids":
+                message += self.update_rules["effect_diagnostic_notes"]["missing_buff_id"]
+                source = "Effect/keyword/Effect.buff_ids.md"
+            self.add(p,line,col,sev,code,message,source)
     def _lexical(self,p,i,code,kind,comment_start=0):
         source="VSIX/Error/EffectErrorTagger.cs" if kind=="effect" else "VSIX/Error/InfoBaseErrorTagger.cs"
         comment=self.lines(self.read(p,False) or "")[i-1].find("//",comment_start)
@@ -352,7 +359,6 @@ class Checker:
         source="VSIX/Error/InfoBaseErrorTagger.cs"
         def report(level,code,message):
             self.add(p,i,col,level,code,message,source)
-        skills={"skill:","riposte_skill:","combat_skill:","combat_move_skill:"}
         key=f"{header}|{kw}"
         if kw in self.update_rules["info_boolean_fields"].get(header,[]):
             if len(args)!=1 or args[0].lower() not in {"true","false"}:
@@ -360,8 +366,8 @@ class Checker:
             return
         rule=self.schema["plugin"].get("string_argument_rules",{}).get(key)
         maxargs=self.schema["plugin"].get("max_argument_count_rules",{}).get(key)
-        mode_name=(header=="mode:" and kw==".id") or (header in skills and kw==".valid_modes")
-        if rule is None and header in skills and kw.endswith("_effects"):
+        mode_name=(header=="mode:" and kw==".id") or (header in SKILL_HEADERS and kw==".valid_modes")
+        if rule is None and header in SKILL_HEADERS and kw.endswith("_effects"):
             rule={"max_args":6,"max_length":64}
         if rule:
             limit=rule["max_args"]
@@ -399,7 +405,7 @@ class Checker:
                 continue
             valid=value in ({"true","false","True","False","TRUE","FALSE"} if boolean else set(allowed))
             if not valid:
-                if header in skills and kw==".type":
+                if header in SKILL_HEADERS and kw==".type":
                     report("info","VSIX-INFO-CUSTOM-SKILL-TYPE","自定义技能类型可能无法享受近战/远程增益或触发相关 Trigger。")
                 else:report("error","VSIX-INFO-INVALID-VALUE",f"参数 '{value}' 对关键字 '{kw}' 无效。")
             elif special:
@@ -478,6 +484,9 @@ class Checker:
                       and parts[2].lower() == parts[1].lower() + ".info.darkest")
         current=None; mode_ids=[]
         source_lines=self.lines(text)
+        limits = self.update_rules["info_line_limits"] if not immune_only and p.name.lower().endswith(".info.darkest") else None
+        is_corpse = False
+        overlong = []
         for i,raw in enumerate(source_lines,1):
             legacy = inui_extensions.LEGACY_IMMUNE.match(raw) if p.name.lower().endswith(".info.darkest") else None
             code=("immune:" + raw[legacy.end():] if legacy else raw).split("//",1)[0]
@@ -526,7 +535,7 @@ class Checker:
                             if key.group() in inui_extensions.AURA_FIELDS:
                                 end = keywords[j+1].start() if j+1 < len(keywords) else len(code)
                                 fields.append(code[key.start():end])
-                            elif key.group() in self.contexts.get(current, []):
+                            elif key.group() in self.info_keywords or key.group().endswith("_effects"):
                                 native = True
                         if native:
                             tail = " ".join(fields)
@@ -550,6 +559,11 @@ class Checker:
                         continue
                 if current not in self.headers:self.add(p,i,1,"error","VSIX-INFO-UNKNOWN-HEADER",f"未知 Header：{current}","VSIX/Error/InfoBaseErrorTagger.cs");continue
             if not code.strip():continue
+            # Keep physical lines separate and keep parsing the full row for other checks.
+            if limits and (current in SKILL_HEADERS or current == "battle_modifier:"):
+                limit = limits["skill" if current in SKILL_HEADERS else "corpse_battle_modifier"]
+                if len(code) > limit:
+                    overlong.append((i, current, len(code), limit))
             for m in self._keywords(code):
                 kw=m.group(); before=code[:m.start()]
                 if before.endswith(".") or (m.start() and code[m.start()-1].isdigit()):continue
@@ -561,23 +575,28 @@ class Checker:
                              "英雄光环参数须和 battle_modifier: 写在同一行；分行时重写 Header。",
                              "DDModLoader Built-in Features")
                     continue
-                dynamic=kw.endswith("_effects") and not any(kw in values for values in self.contexts.values())
+                known_field=kw in self.info_keywords
+                dynamic=kw.endswith("_effects") and not known_field
                 if dynamic:
-                    if current not in {"skill:","combat_skill:","combat_move_skill:","riposte_skill:"}:
+                    if current not in SKILL_HEADERS:
                         self.add(p,i,m.start()+1,"error","VSIX-INFO-DYNAMIC-EFFECT-CONTEXT","动态 _effects 关键字只能用于技能类 Header。","VSIX/Error/InfoBaseErrorTagger.cs")
                     body=kw[1:-8]
-                    known_prefixes={x.lstrip('.') for h,vals in self.contexts.items() if h in {'skill:','combat_skill:','combat_move_skill:','riposte_skill:'} for x in vals}
+                    known_prefixes={x.lstrip('.') for h,vals in self.contexts.items() if h in SKILL_HEADERS for x in vals}
                     if any(body.lower().startswith(prefix.lower()) for prefix in known_prefixes):
                         self.add(p,i,m.start()+1,"error","VSIX-INFO-DYNAMIC-EFFECT-PREFIX","模式差分 Effect 关键字不能以技能已有关键字作为前缀。","VSIX/Error/InfoBaseErrorTagger.cs")
                     prev=code[:m.start()]
                     if any(ch.isdigit() for ch in body) and re.search(r'\.target\s+[^.]*$',prev):
                         self.add(p,i,m.start()+1,"error","VSIX-INFO-DYNAMIC-EFFECT-DIGIT-AFTER-TARGET","模式名含数字且动态 Effect 紧跟 .target，可能造成识别错误。","VSIX/Error/InfoBaseErrorTagger.cs")
                 if kw not in self.contexts.get(current,[]) and not dynamic:
-                    self.add(p,i,m.start()+1,"error","VSIX-INFO-INVALID-KEYWORD",f"关键字 {kw} 不属于 Header {current}。","VSIX/Error/InfoBaseErrorTagger.cs");continue
+                    if known_field:
+                        self.add(p,i,m.start()+1,"error","VSIX-INFO-INVALID-KEYWORD",f"关键字 {kw} 不属于 Header {current}。","VSIX/Error/InfoBaseErrorTagger.cs")
+                    continue
                 if kw==".was_killed_effects":
                     self.add(p,i,m.start()+1,"error","VSIX-INFO-WAS-KILLED-EFFECTS","请勿使用 .was_killed_effects，以防击杀路径导致游戏崩溃。","VSIX/Error/InfoBaseErrorTagger.cs")
                 args=self._info_args(source_lines,i-1,m)
-                if dynamic and current in {"skill:","combat_skill:","combat_move_skill:","riposte_skill:"}:
+                if current == "enemy_type:" and kw == ".id" and args == ["corpse"]:
+                    is_corpse = True
+                if dynamic and current in SKILL_HEADERS:
                     mode_body=kw[1:-8]
                     same_line_valid=[]
                     vm=re.search(r"\.valid_modes\s+(.+?)(?=\s+\.|$)",code)
@@ -593,11 +612,19 @@ class Checker:
                     for arg in args:
                         if len(arg)>31:self.add(p,i,m.start()+1,"warning","KB-SPAWN-EFFECT-ID-LENGTH-CONSERVATIVE","spawn .effects 的 Effect ID 按知识库保守限制不得超过 31 个字符；底层精确计数边界仍未知。","RAG/info_fields.jsonl; Info/headers/Info.spawn.md")
                 if kw==".valid_modes": self.refs(p,args,"mode",i,m.start()+1,".valid_modes")
-                if current in {"skill:","combat_skill:","combat_move_skill:","riposte_skill:"} and kw==".effect": self.refs(p,args,"effect",i,m.start()+1,".effect")
+                if current in SKILL_HEADERS and kw==".effect": self.refs(p,args,"effect",i,m.start()+1,".effect")
                 if dynamic:
                     body=kw[1:-8]; self.refs(p,[body],"mode",i,m.start()+1,"动态 _effects 模式名")
                     self.refs(p,args,"effect",i,m.start()+1,kw)
                 if current=="death_class:" and kw in {".monster_class_id",".random_monster_class_ids"}: mode_ids.append(kw)
+        # A matching enemy_type can follow battle_modifier or coexist with other types.
+        for line, header, length, limit in overlong:
+            if header == "battle_modifier:" and not is_corpse:
+                continue
+            kind = "技能" if header in SKILL_HEADERS else "尸体"
+            self.add(p, line, limit + 1, "error", "KB-INFO-LINE-OVERFLOW",
+                     f"Info {kind}行 {header} 非注释内容长 {length} 个字符，上限 {limit}，超出部分可能被截断。",
+                     "Info/README.md; RAG/mechanic-card:info-line-length-overflow")
         if len(set(mode_ids))==2:
             self.add(p,1,1,"error","VSIX-INFO-DEATH-CLASS-CONFLICT","death_class: 不能同时使用 .monster_class_id 与 .random_monster_class_ids。","VSIX/Error/InfoBaseErrorTagger.cs")
     @staticmethod
@@ -655,7 +682,9 @@ class Checker:
                 elif args[0] not in self.effect_values.get(kw,set()):
                     self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-CUSTOM-SOURCE","自定义 Buff 源会被视为 combat_end 源。","VSIX/Error/EffectErrorTagger.cs")
             if kw==".steal_buff_stat_type" and args[0] not in {"hp_dot_bleed","hp_dot_poison","hp_dot_heal","stress_dot","shuffle_dot","tag","stealth"}:
-                self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-STEAL-STAT-RISK","慎用超级真驱散，以免破坏其他机制。","VSIX/Error/EffectErrorTagger.cs")
+                self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-STEAL-STAT-RISK",
+                         self.update_rules["effect_diagnostic_notes"]["steal_stat_risk"],
+                         "VSIX/Error/EffectErrorTagger.cs; Effect/keyword/Effect.steal_buff_stat_type.md")
             if kw in {".dotSource",".buff_source_type"} and self.effect_values.get(kw) and args[0] not in self.effect_values[kw]:
                 self.add(p,line,m.start()+1,"warning","VSIX-EFFECT-CUSTOM-SOURCE","自定义 Buff 源会被视为 combat_end 源。","VSIX/Error/EffectErrorTagger.cs")
             if kw in {".buff_ids",".set_monster_class_ids"}:
@@ -716,10 +745,10 @@ class Checker:
                 block.append((i,code,1))
                 if self._keywords(code):self.add(p,i,1,"warning","VSIX-EFFECT-MULTILINE","建议单条 Effect 不在块内换行，优先同名分行。","VSIX/Error/EffectErrorTagger.cs")
                 if "." not in code:self.add(p,i,1,"error","VSIX-EFFECT-INVALID-CONTENT","Effect 续行没有可识别关键字。","VSIX/Error/EffectErrorTagger.cs")
-            for m in self._keywords(code):
-                kw=m.group()
-                if kw not in self.effect_keywords:self.add(p,i,m.start()+1,"error","VSIX-EFFECT-INVALID-KEYWORD",f"无效 Effect 关键字：{kw}","VSIX/Error/EffectErrorTagger.cs")
             for token in self._keywords(code):
+                if token.group() == ".set_monster_class_clear_initiative":
+                    self.add(p,i,token.start()+1,"error","VSIX-EFFECT-INVALID-KEYWORD",
+                             "原版字段拼写为 .set_monster_class_clear_initative。","Mechanics/11-已知词表与实现冲突.md")
                 kind={".set_mode":"mode",".buff_ids":"buff"}.get(token.group())
                 if kind:self.refs(p,self._keyword_args(code,token),kind,i,token.start()+1,token.group())
         if block:self._effect_block_checks(p,block)
@@ -911,8 +940,8 @@ class Checker:
             for field,value in b.items():
                 if field in extensions:continue
                 expected=self.buff_fields.get(field)
-                if expected is None:report("BUFF-UNKNOWN_FIELD",f"未知字段 {field}。","warning")
-                elif not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"{field} 必须是 {expected}。")
+                if expected is None:continue
+                if not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"{field} 必须是 {expected}。")
                 elif expected == "StringArray" and field.endswith("additional_effect_ids"):
                     # Empty lists need a design assertion, not a universal syntax error.
                     self.refs(p, dict.fromkeys(value), "effect", 1, 1, f"buffs[{idx}] {b.get('id')}.{field}")
@@ -920,12 +949,17 @@ class Checker:
                     for bid in dict.fromkeys(value):
                         if bid and bid not in self.buff_ids:
                             report("KB-CLEAR-ID-UNRESOLVED", f"{field} 的 '{bid}' 不在本次定义范围；核对外部依赖或兼容性清理。", "warning")
+            # Report only the literal conflict in this native definition, not a lifecycle prediction.
+            if (b.get("duration_type") == "combat_end" and b.get("remove_on_battle_complete") is True
+                    and isinstance(b.get("id"), str) and b["id"].strip() and self.path_kind(p) == ("buff", True)):
+                note = self.update_rules["buff_combat_end_removal"]
+                self.add(p, 1, 1, "warning", "BUFF-COMBAT-END-REMOVAL",
+                         f"buffs[{idx}] ({b['id']}): {note['message']}", note["source"])
             rule_data=b.get("rule_data")
             if isinstance(rule_data,dict):
                 for field,value in rule_data.items():
                     expected={"float":"Number","string":"String"}.get(field)
-                    if expected is None:report("BUFF-UNKNOWN_FIELD",f"未知 rule_data 字段 {field}。","warning")
-                    elif not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"rule_data.{field} 必须是 {expected}。")
+                    if expected is not None and not checks[expected](value):report("BUFF-INVALID_VALUE_TYPE",f"rule_data.{field} 必须是 {expected}。")
             stat=b.get("stat_type"); subtype=b.get("stat_sub_type")
             if isinstance(stat,str):
                 # Official full JSON has extra spellings absent from the shorthand grammar.

@@ -18,6 +18,7 @@
 # 作用范围
 - Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
+- 倒扣位置不同，结算不同。ET28（Win64 Build 28385）：友方自身技能正常结束，单阶段 `after_turn_friendly` 型 AD 的完成效果内倒扣，不阻止个人回合结束附魔结算。ET26、ET27（游戏 Build 未单独核实）：不结束回合的技能内扣光行动点，燃烧不结算、不衰减，回合结束附魔不触发；两个回合结束附魔各配置治疗和倒扣，未见相互阻断。三组倒扣均写 `.initiative_change -9 .queue true`，见[专题 09](../../Mechanics/09-initiative行动点.md#倒扣回合与个人回合结束附魔)。
 - 不结束回合的技能若把行动点扣光，可强制转交行动权并跳过通常的 Buff 持续时间扣减。
 - 第 170 条先给自灭 size0 加动、再让英雄自扣 1 动的对照有强制收尾和扣掉原有额外行动的副作用；不能用来保证后续行动不再错位。见专题 09。
 - 第 203 条战斗外给英雄加动能显示，下一战开始即清空，再正常配发行动点。
@@ -42,6 +43,6 @@ effect: .name test_initiative_remove 	.target target .chance 100% .initiative_ch
 # 来源与可信度
 - 整合版 Effects!A171:D171
 - Oni 校对版 Effects!A152
-- 整合版 Effects!C171 与专题 09。
+- 整合版 Effects!C171 与专题 09。 另见 ET26–ET28 三组实机观察。
 - 配置定位：`dlc/4964110_fires_edge/features/duelist/effects/duelist.effects.darkest:65`。
-- 相关专题：[09-initiative行动点](../../Mechanics/09-initiative行动点.md)、[28-spawn、生命反馈与size0执行链](../../Mechanics/28-spawn、生命反馈与size0执行链.md)
+- 相关专题：[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)、[09-initiative行动点](../../Mechanics/09-initiative行动点.md)、[28-spawn、生命反馈与size0执行链](../../Mechanics/28-spawn、生命反馈与size0执行链.md)

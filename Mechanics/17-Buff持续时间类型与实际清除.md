@@ -39,7 +39,7 @@ after_round
 | 类型 | 正常扣减时机 |
 |---|---|
 | `round` | 每次正常个人回合结束后减 1，又称“小回合” |
-| `combat_end` | 每场战斗结束时减 1 |
+| `combat_end` | 按场次计时。普通胜利、成功撤退时，参与本次结算的正剩余次数减 1，归零到期。英雄实际为此类型时跳过 `remove_on_battle_complete` 强制清除（Win64 Build 28385） |
 | `quest_end` | 任务（副本）以任意结果结束时减 1 |
 | `quest_complete` | 任务成功完成时减 1 |
 | `quest_not_complete` | 任务未完成并结束时减 1；已知包括任务中撤退和队伍团灭 |
@@ -95,9 +95,85 @@ after_round
 
 测试二：技能普通 `queue false` 获得一个持续2回合的同类附魔 Buff，并在同时序获得一个持续1回合、抑制该自奶的 Buff；首回合自奶未发生，说明回合结束附魔触发时，抑制 Buff 仍在有效期内，尚未因持续时间扣减而消失。这里记录自奶被抑制的表现，不据此判定附魔入口完全未调用。
 
-知识库编写者说明：同一时序内的严格先后顺序及上述 Buff 的持续时间类型组合均经过实测，最终先后结论确定。**存在时序分离的施加方式未测试**；知识库编写者判断其不可能影响结论，但这一点属于推断。上述测试没有覆盖整轮型 `after_round`，也没有比较回合结束附魔与燃烧、ActorDot 或其他 Trigger 的先后。
+这两组自疗与抑制测试覆盖了同一时序内的施加先后及 `round`／`after_turn` 组合。分时序施加自疗附魔与抑制 Buff 没有测过；知识库编写者判断不会改变结论。该次实测的游戏 Build 未核实。原生燃烧和附魔的先后由下面的独立对照确认。
 
-社区实测。
+## 原生燃烧、回合结束附魔与硬减伤的结算顺序
+
+**[高度可信] 英雄用原版 End Turn 结束个人回合时，先结算原生燃烧的伤害和层数衰减，再执行回合结束附魔 `turn_end_additional_effect_ids`，最后扣减 `round` 或 `after_turn` Buff 的持续时间，移除到期项。** 因此，在该附魔里写 `.cure_burn 1` 能清掉余下的燃烧，却挡不住这一跳。相反，已有的硬减伤即使只剩 1 回合，仍能挡住这一跳；附魔载体也能在到期前再触发一次。
+
+**实测条件（Win64 Build 28385，2026-12-24，七组各两次）。** 每次先清掉旧 DOT 和本次用到的 Buff，回满至 3600 HP。用 `.is_continue_turn true` 的技能依次给自己施加 `.dotBurn 13 .dot_irresistible true`、按组添加治愈附魔和硬减伤，最后按 End Turn。布置技能不结束回合，不是额外行动。各 Effect 均为 `.target performer .chance 4000% .queue false`，不用 AWR；施加 Buff 时明写 `.duration 1` 和相应的 `.buff_duration_type`。
+
+- 治愈附魔的 `turn_end_additional_effect_ids` 依次调用两个 Effect：先 `.cure_burn 1`，再给自己一个 `combat_end 1` 的识别 Buff。后者只用于辨认附魔是否执行，不是游戏中的标记状态。附魔载体与识别 Buff 都用 `stun_chance`，`amount = 0`。
+- 硬减伤用 `damage_received_percent`，`amount = -1`，即所受伤害修正 −100%，不是防御（PROT）。各组防御相同。三种 Buff 均用 `rule_type = always`，不取反，副类型留空。
+
+| 治愈附魔 | 硬减伤 | 两次实际扣血 | 个人回合结束后的状态 |
+|---|---|---|---|
+| 无 | 无 | 13、13 | 余 6 层燃烧 |
+| `round 1` | 无 | 13、13 | 燃烧已清，识别 Buff 留下，附魔到期 |
+| 无 | `combat_end 1` | 0、0 | 余 6 层燃烧，硬减伤保留 |
+| 无 | `round 1` | 0、0 | 余 6 层燃烧，硬减伤到期 |
+| `round 1` | `round 1` | 0、0 | 燃烧已清，识别 Buff 留下，附魔和硬减伤到期 |
+| 无 | `after_turn 1` | 0、0 | 余 6 层燃烧，硬减伤到期 |
+| `after_turn 1` | `after_turn 1` | 0、0 | 燃烧已清，识别 Buff 留下，附魔和硬减伤到期 |
+
+**区分先后的关键是中间状态。** 只带治愈附魔时，HP 先从 3600 降至 3587，燃烧从 13 层减到 6 层，随后才被清除。四次同时带附魔和硬减伤的结果一致：HP 始终为 3600，燃烧先减到 6 层；接着燃烧清空、识别 Buff 出现，此时附魔和硬减伤仍各剩 1 回合；之后两者才消失。硬减伤挡住伤害，**不阻止燃烧衰减**。
+
+两种计时分别做了对照，不能据此区分 `round` 和 `after_turn` 谁先扣时。这里测的是英雄的原生 Effect 型燃烧与 Buff 附魔，不是 Buff 型燃烧、饰品 `turn_end_additional_effects` 或整轮结束 `round_end_additional_effect_ids`。这七组没有测试 ActorDot；未击杀攻击的 AD 另见下一节。不据此排列其他 Trigger、`after_round`，也不外推到怪物或所有主动技能的结束方式。
+
+## 未击杀攻击中的燃烧、ActorDot、回合结束附魔与扣时
+
+**[高度可信] Win64 Build 28385。英雄在结束个人回合的攻击中给自己施加 `after_turn_attack` 型 ActorDot（AD），目标存活。本例的顺序是：原生燃烧结算 → AD 完成效果 → 个人回合结束附魔 `turn_end_additional_effect_ids` → `round` 或 `after_turn` Buff 扣时、移除到期项。** AD 只有一个阶段，`completion_chance = 1`，AD 与附魔内部的 Effect 均为 `.queue false`。
+
+这意味着，**把治愈燃烧放在 AD 完成效果的第一项也挡不住本跳**。但回合结束附魔能清掉 AD 刚给的 Buff；只剩 1 回合的完全硬减伤也仍能挡住这次燃烧和 AD 真伤。
+
+**实测设置（2026-12-24，四组各两次）。** 英雄每次从 3600 HP 开始，防御约 40%，无旧 DOT 和本次对照用 Buff。用 `.is_continue_turn true` 的准备技能给自己施加 `.dotBurn 13 .dot_irresistible true`，按组加附魔和硬减伤。准备技能不结束回合，也不增加行动点。最后用 `.type "melee" .target 1234 .dmg -100% .nil true .is_continue_turn false` 的对敌攻击结束行动。八次均命中，攻击直伤为 0，目标存活。**施加 AD 的 Effect 就在最后这次攻击里，不是前一个准备技能。** 施术者和 AD 承载者都是该英雄。
+
+- 相关 Effect 均写 `.target performer .chance 4000% .on_hit true .on_miss true .queue false`。本例 AD 的 `update_duration_type` 是 `after_turn_attack`，`increment_effects` 为空。`completion_effects` 依次治愈燃烧（`.cure_burn 1`）、给自己加识别 Buff **ADMark**、对自己造成 `.health_damage 17 .damage_type bleed` 的真伤。17 点不是对敌攻击的直伤。
+- 个人回合结束附魔依次治愈燃烧、定向清除 ADMark、给自己加另一个识别 Buff **EndMark**。清理项用 `.skill_instant true .duration 1 .buff_duration_type round` 施加 `combat_stat_add`、`speed_rating`、`amount = 0` 的 Buff，`clear_buffs_on_rule_active` 仅列 ADMark 的 ID。
+- ADMark 与 EndMark 是两个不同 ID 的简称，均为 `stun_chance = 0`、`combat_end 1`，不是游戏中的标记状态。附魔载体也用 `stun_chance = 0`；硬减伤为 `damage_received_percent = -1`，不是防御。上述 Buff 的 Rule 均为 `always`，不取反；都显式写 `.duration 1` 和对应的 `.buff_duration_type`。
+
+| 回合结束附魔载体 | 硬减伤 | 两次实际扣血 | 本回合结束后的相关状态（燃烧均已清除） |
+|---|---|---:|---|
+| 无 | 无 | 30、30 | ADMark 留下 |
+| `round 1` | `combat_end 1` | 0、0 | ADMark 清除，EndMark 和硬减伤留下，附魔载体到期 |
+| `round 1` | `round 1` | 0、0 | ADMark 清除，EndMark 留下，附魔载体和硬减伤到期 |
+| `after_turn 1` | `after_turn 1` | 0、0 | ADMark 清除，EndMark 留下，附魔载体和硬减伤到期 |
+
+**怎样区分先后：**
+
+1. **燃烧在 AD 前。** 无硬减伤的两次都是 3600 → 3570 HP，正好扣了 13 点燃烧和 17 点真伤。若先执行 AD 首项治愈，就不会再扣这 13 点。这里靠治愈对照和总扣血量判定，没有单独记录到两段伤害之间的 HP 或燃烧层数。
+2. **AD 在附魔前。** 六次带附魔的对照都先出现 ADMark，此时附魔载体和硬减伤的持续值都为 1；随后 ADMark 消失，EndMark 留下。ADMark 本身持续到战斗结束，无附魔的两次也都保留了它。整场硬减伤的 `combat_end 1` 不是只剩一个个人回合。
+3. **附魔在扣时前。** 四次按个人回合计时的硬减伤在 AD 生效时仍剩 1，且和整场硬减伤一样挡住了两段伤害。`after_turn` 组第二次还单独记录到下表第三步：附魔已完成清除和施加，原有两项仍各剩 1 回合。这一中间状态在本批只有一次；上一节的 End Turn 对照另在 `round` 和 `after_turn` 两组都记录到了附魔已执行而两项尚未到期。
+
+| `after_turn` 组第二次（HP 始终为 3600） | 燃烧 | ADMark | EndMark | 附魔载体 | 硬减伤 |
+|---|---|---|---|---|---|
+| 攻击前 | 13 层 | 无 | 无 | 剩 1 | 剩 1 |
+| AD 已加识别 Buff | 已清 | 有 | 无 | 剩 1 | 剩 1 |
+| 附魔已执行，清理 Buff 仍在 | 已清 | 无 | 有 | 仍剩 1 | 仍剩 1 |
+| 到期项移除后 | 已清 | 无 | 有 | 已移除 | 已移除 |
+
+**未比较 `round` 与 `after_turn` 彼此谁先扣时。** 本批未击杀攻击对照也未专项验证 `after_turn_friendly`、`after_turn_attack_kill`、`increment_effects` 分支、多个 AD 的相互顺序或 AD 内部 `.queue true`。不据此排列饰品 Trigger、整轮结束、死亡或战斗结束检查，不外推到其他结束方式、怪物承载的 AD 或 Buff 型燃烧。友方自身技能自施 `after_turn_friendly` 型 AD，在完成效果内用 `.queue true` 倒扣行动点，另见下节 ET28。触发类型见[专题 06](06-ActorDot.md#触发类型)。
+
+## 友方 AD 完成效果倒扣行动点
+
+**[高度可信] Win64 Build 28385，英雄用正常结束个人回合的友方自身技能自施单阶段 `after_turn_friendly` 型 ActorDot（AD），在完成效果内写 `.initiative_change -9 .queue true`，不会阻止回合结束附魔结算。** 知识库编写者于 2026-12-26 实测（ET28）。
+
+1. 英雄最大生命值为 4000。用 `.is_continue_turn true` 的准备技能清理旧燃烧、普通 DOT 和测试附魔，给自己安装两个回合结束附魔，再施加 `.dotBurn 20 .dot_irresistible true .can_apply_on_death true`。准备技能不结束个人回合。
+2. 两个载体均为 `stat_type = tag_blocked`、`amount = 0`、`rule_type = always`、`duration_type = combat_end`、`duration = 1`。各自的 `turn_end_additional_effect_ids` 只调用一条即时治疗。
+3. 用正常结束个人回合的友方自身技能清标记，并通过 `.actor_dot` 给自己施加 AD。技能本身不扣动。AD 的 `update_duration_type` 为 `after_turn_friendly`，只有一个阶段，`completion_chance = 1`，`increment_effects` 为空。`completion_effects` 中先写标记，再写倒扣；列表顺序不能单独证明实际执行先后。
+
+| 调用位置 | Effect 关键配置 |
+|---|---|
+| 回合结束附魔 A | `.target performer .heal 11 .source_heal_type effect .can_crit_heal false .queue false` |
+| 回合结束附魔 B | `.target performer .heal 22 .source_heal_type dot .can_crit_heal false .queue false` |
+| AD 完成效果中的标记 | `.target performer .tag 1 .duration 2 .queue false` |
+| AD 完成效果中的倒扣 | `.target performer .initiative_change -9 .queue true` |
+
+表内四条均配置 `.chance 4000% .on_hit true .on_miss true .crit_doesnt_apply_to_roll true`。第二条的 `.source_heal_type dot` 指定治疗来源类型，不会把 `.heal 22` 变成持续治疗。
+
+**结果：** 施放测试技能前两个附魔都在，英雄满血。燃烧结算，HP 由 4000 降至 3980，燃烧从 20 层衰减至 10 层。随后 HP 回到 4000，下一名角色进入行动。测试技能和 AD 本身不治疗，本次也没有另用补血技能，因此至少有一个回合结束治疗生效。只缺 20 HP 就能回满，不能据此断定两个治疗都执行了，也不能确定各自治疗量和先后。
+
+`-9` 是配置值，未测定实际扣动量。这组未比较 `round` 与 `after_turn` 谁先扣时，也未验证其他 AD 分支、多个 AD 的相互顺序或其他倒扣队列写法。技能内强制转交、附魔内倒扣见[倒扣位置对照](09-initiative行动点.md#倒扣回合与个人回合结束附魔)。本次结算中的[停顿与浮字报错](12-报错类型与日志.md#ad-完成浮字与结算停顿)另列。
 
 ## Debug 中记录的回合结束与开始顺序（历史观察）
 
@@ -107,7 +183,7 @@ after_round
 
 真吸血 → 反伤 → 反伤结算（？）→ AD触发 → 是否死亡检查 → 是否战斗结束检查 → 基于回合结束的 Buff 持续时间扣减 → 教程（？）→ 保存存档 → 掉落检查 → 准备下个新回合。
 
-原表没有确定“反伤结算”和“教程”是否各自独立成一步。这里的 AD 指回合结束这一处触发，技能中的治疗、反伤和其他 AD 仍按各自时点结算。另据回合结束附魔对照，附魔早于 `round`／`after_turn` 扣减。
+原表没有确定“反伤结算”和“教程”是否各自独立成一步。这里的 AD 指回合结束这一处触发，技能中的治疗、反伤和其他 AD 仍按各自时点结算。另据前两节对照，附魔早于 `round`／`after_turn` 扣减，所测未击杀攻击的 AD 完成效果早于附魔。这些对照没有给上表中的死亡、战斗结束检查与附魔排先后。
 
 ### 原表的回合开始顺序
 
@@ -119,7 +195,7 @@ scale（疑似无形血肉等周期性变形？）→ DOT（已知愈合早于�
 
 ## Effect 型燃烧的持续时间与两类燃烧的结算
 
-知识库编写者补充（2026-09-20），并进一步澄清适用范围：Effect 型燃烧没有普通流血/腐蚀那种“持续若干回合”的持续时间；Buff 型燃烧仍有其自身持续时间。燃烧层数在燃烧持有者完成行动后结算；该结算发生在 `round` / `after_turn` 类型 Buff 的持续时间扣减之前。因此，不能把燃烧层数的减少写成普通 `duration` 或 `duration_type` 倒计时，也不能按 `before_turn` DOT 的时机处理。
+知识库编写者补充（2026-09-20），并进一步澄清适用范围：Effect 型燃烧没有普通流血/腐蚀那种“持续若干回合”的持续时间；Buff 型燃烧仍有其自身持续时间。燃烧层数在燃烧持有者完成行动后结算；该结算发生在 `round` / `after_turn` 类型 Buff 的持续时间扣减之前。因此，不能把燃烧层数的减少写成普通 `duration` 或 `duration_type` 倒计时，也不能按 `before_turn` DOT 的时机处理。原生燃烧还早于个人回合结束附魔，见[英雄 End Turn 对照](#原生燃烧回合结束附魔与硬减伤的结算顺序)。
 
 默认衰减 50%，剩余层数向下取整。新版 `hp_dot_burn_decay_percent` 的正值加快衰减（B074–B075），负值减慢（2026.12.12 整合版 `Buff Types!D111`）。旧式正值减慢、负值无效及 0%～50% 限幅不再适用；新公式、上下限和死亡野火的交互仍未确定。
 
@@ -127,11 +203,12 @@ scale（疑似无形血肉等周期性变形？）→ DOT（已知愈合早于�
 
 **极度不建议使用 Buff 型燃烧。** 要让转移过来的燃烧继续正常叠层、结算，也应避免对群偷取。只用来检测或清除时，按下方条件判断（知识库编写者，2026-11-01）。
 
-知识库编写者提供以下实测结论（入库日期 2026-10-17；并非本次 Agent 重新进行的游戏测试）：
+知识库编写者的早期实测（2026-10-17 收录，游戏 Build 未核实）与后续核对如下：
 
 - 知识库编写者曾记录 `duration: 10000`，并在存档中观察到先施加 8 层再施加 7 层，最后只剩一个 15 层实例。
 - [高度可信] 原版 Win64 Build 28385 版本核对（2026-12-02）指出，成功施加且最终层数为正时，当场把层数加到目标的首个正层燃烧实例。未找到这类实例时才新建。新建实例忽略 Effect 的 `.duration`，报告给出的内部初值为 `9999`。整合版 `Buff Types!D111` 也明确施加时为 `9999`。历史 `10000` 的记录阶段未明确，不当作施加初值。此处仅覆盖原生 Effect 的施加路径，Buff 型燃烧持续时间和对群偷取仍见下文。
 - 暴击先把基础层数按 `ceil(基础层数 × 1.5)` 向上取整。然后将这一步的结果（未暴击时用原基础层数）乘以 `1 + 施术者燃烧量修正 + 目标受燃烧量修正`，最后用 `round` 取整。此公式为同份报告的结论。
+- Win64 Build 28385 的 14 次 End Turn 对照中，施加后燃烧的 `duration` 都是 `9999`。燃烧从 13 层衰减到 6 层时仍是 `9999`；未治愈的 8 次随后变为 `9998`。这是两个不同的量，不是把 13 回合扣成 6 回合。
 - **看偷取 Effect 的目标，不看技能是不是 AOE。** 对群偷取指 Effect 自己写群体目标。AOE 技能逐个目标调用单体偷取，应不受这个问题影响（知识库编写者，2026-11-01）。
 - 偷取是转移，不是重新施加。对群偷取连 Effect 型燃烧也不会自动合并。后续再施加燃烧时，只有正在结算的那个实例可以参与合并，其余实例仍分开。原记录没有细分后续来源和合并时点。
 - 不依赖叠层和伤害的用途仍可行。例如，让 size0 从英雄全体偷取后检查自己有无燃烧，或对群偷取后再偷取自身以清除。单纯清除通常直接对群治愈燃烧更简单。
@@ -168,13 +245,13 @@ scale（疑似无形血肉等周期性变形？）→ DOT（已知愈合早于�
 任务完成、任务中撤退和队伍团灭都会使副本结束，但只有成功完成任务属于 `quest_complete`；撤退或团灭属于 `quest_not_complete`。`quest_end` 不区分这些结果。
 
 ## `duration` 示例
-`combat_end` 配合持续时间 2：
+`combat_end` 按场次计时。以下是推演：英雄的 Buff 实际还剩 2 场，正常参加两次战斗结束扣减，期间没有其他清除、替换或重新施加。
 
 1. 在当前战斗中施加 Buff。
 2. 当前战斗结束时，持续时间从 2 减至 1。
 3. 下一场战斗结束时减至 0，Buff 结束并消失。
 
-Effect 原版实例：`DarkestDungeon\effects\base.effects.darkest:765`。
+下面是原版按场次计时的写法，配置为 **1** 场，并非上面 2 场的对照测试。位置：`DarkestDungeon\effects\base.effects.darkest:765`。
 
 ```darkest
 effect: .name "Crusader Bulwark 1" .target "performer" .curio_result_type "positive" .chance 100% .duration 1 .buff_duration_type combat_end .combat_stat_buff 1 .protection_rating_add 20% .on_hit true .on_miss true .queue true
@@ -248,24 +325,35 @@ Effect 省略某项时，先查 Buff 定义，再看该入口如何处理默认�
 - 除燃烧外，上述 DOT 的默认持续类型都是 `before_turn`。不要把“持续时间为 0 仍生效一次”或上述五类修正规则擅自扩展到燃烧。
 
 ## 真实消失时机
-`duration` 与持续类型只决定正常到期时机。Buff 还可能因以下条件提前消失：
+`duration` 与持续类型决定正常到期时机。检查提前移除时，也要看实例的实际持续类型：
 
 - `remove_if_not_active`；
-- `remove_on_battle_complete`；
+- `remove_on_battle_complete`（Win64 Build 28385：英雄实际持续类型为 `combat_end` 时跳过此项）；
 - Buff 源自身的生命周期清除，例如某些来源在扎营、重启或其他特定阶段被清除。
 
 ### `remove_on_battle_complete` 的强制清除
 
-当 Buff 写有：
+**[高度可信] 单机 Win64 Build 28385：英雄脱战时，若 Buff 实例的实际 `duration_type` 为 `combat_end`，本次强制清除会跳过该实例，不读取 `remove_on_battle_complete`。** 即使写了 `true` 也不会因此提前删除，和还剩几场无关。其他持续类型仍要看后续条件，不能反推只要写 `true` 就一定删除。
+
+**扣场次和强制清除分别判断。** 普通胜利、成功撤退时，已经存在并参加本次扣减的英雄 `combat_end` Buff，正剩余次数减 1，归零到期。跳过上述强制清除，不阻止定向驱散、来源失效等其他移除。
+
+| 扣减前实际剩余场次 | `remove_on_battle_complete: true` | `false` | 结果解释（推演，非新增实测） |
+|---:|---|---|---|
+| 1 | 1 → 0，消失 | 1 → 0，消失 | 两组都到期，不能证明强制清除生效。 |
+| 2 | 2 → 1，保留 | 2 → 1，保留 | 下一次正常扣至 0 才到期。 |
+
+表中排除了其他清除、来源失效、替换和重施。要对照测试，只改两个 Buff 的 ID 与布尔标记，排除时长修正，确认实际各剩 2 场；分别测试普通胜利和成功撤退，在脱战后、下次开战前查看次数。
+
+下面只摘录脱战强制清除的开关（Buff 对象内的字段，不是完整定义）。它不负责把剩余场次设为 0：
 
 ```json
 "remove_on_battle_complete": true
 ```
 
-脱战清理检查会强制移除当时已在清理范围内且标记 `true` 的 Buff。战斗撤退也会触发该清除。该字段会越过“Buff 来自静态来源”的直觉：即使 Buff 是由饰品、怪癖等静态内容持续提供，只要该 Buff 定义本身写了 `true`，它仍可能在战斗结束时消失。因此，任何饰品 Buff、怪癖 Buff、职业常驻 Buff 或其他预期跨战斗保留／自动持续提供的 Buff，都必须专项检查此字段，不能照抄临时战斗 Buff 的定义。
-
-- `true` 的作用不是普通持续时间扣减，而是战斗结束节点的额外强制清除条件；
-- 撤退应计入该节点；其他脚本式强制终止战斗的边缘情况尚未确认；
+- **看实例，不只看定义。** Effect 的 `.buff_duration_type` 可覆盖 JSON 的 `duration_type`。这里说的不是同名的 [`combat_end` Buff 源](15-Buff源与真驱散.md)。时长修正若适用，基础 1 场乘以 1.5，取整后就是 2 场。仅凭跨战残留，不能确定具体实例受了哪种修正。
+- **加载提示。** 同一 Buff 定义同时写 `"duration_type": "combat_end"` 和 `"remove_on_battle_complete": true` 时，游戏加载会提示这组冲突。不建议双写；这不是 JSON 语法错误，也不表示整个 Buff 失效。
+- **旧说修正。** 迂回表第 133 条 P2048 / X2643 把已进入检查的 `true` 项概括为无条件移除。该概括不适用于上述实际按场次计时的英雄 Buff。旧表未注明游戏 Build，不能据此判定何时发生过版本变化。
+- **静态来源也要检查。** 成功撤退也有脱战清理。饰品、套装、怪癖或职业常驻 Buff 并不会单凭来源就免于强制清除。预期跨战保留时，不要照抄临时 Buff 的移除标记；脚本强制终止战斗等其他路径另判。
 - 饰品 Buff／饰品套装 Buff 因该字段被清除后，在不重启、也不重新装备饰品的情况下不会自动恢复；重新装备对应饰品会再次取得这些 Buff。知识库编写者于 2026-10-28 进一步确认：重新装备一定会重新取得该饰品提供的全部静态 Buff，不论此前因何种原因失去；重新取得后是否再次被清除，另按当时条件判断。完整边界见 [饰品静态 Buff 的重新取得与恢复边界](47-饰品条目定义与装备Buff.md#静态-buff-的重新取得与恢复边界)；
 - 重进存档能否自动重新提供饰品 Buff／饰品套装 Buff，目前未知；其他静态来源 Buff 被清除后，重启或重进存档能否自动恢复，同样未知；
 - `false` 与省略该字段是否在所有版本中完全等效、其严格默认值，目前尚未专项确认。
@@ -274,14 +362,19 @@ Effect 省略某项时，先查 Buff 定义，再看该入口如何处理默认�
 
 ## 脱战自动技能与脱战结算的相对时序
 
-`.battle_complete_combat_skill_id` 自动使用技能时，要区分**脱战前已有的 Buff**和**自动技能新加的 Buff**。迂回表第 131–133 条（P2030–2052，X2615–2649）记录了 KKU 的时序测试与据此得出的两项推论：
+`.battle_complete_combat_skill_id` 的**调用时点**不等于其中每条 Effect 的执行时点。先区分脱战前已有的 Buff 与自动技能新挂的 Buff，再区分场次扣减和强制清除。
 
-| 脱战原因 | 自动技能与结算的顺序 | 对 Buff 的影响 |
-|---|---|---|
-| 战斗胜利（含无尽本胜利） | 先调用自动技能，后结算场次扣减和脱战移除 | 自动技能可以早于已有 Buff 的清除；不要把撤退时新 Buff 错过清理的推论套到胜利上。 |
-| 撤退（含传送） | 先结算，后调用自动技能 | 原有 `combat_end` Buff 扣 1 场，若只剩 1 场就到期；标有 `remove_on_battle_complete: true` 的旧 Buff 被移除。自动技能新加的 Buff 已错过这两次检查，既不扣场次，也不因本次撤退被移除。 |
+| 离场方式 | KKU 的旧时序测试（迂回表第 131 条 P2030–2038 / X2615–2627，游戏 Build 未注明） |
+|---|---|
+| 胜利（含无尽本胜利） | 先调用脱战自动技能，再结算场次扣减、脱战移除等。 |
+| 普通撤退 | 先结算，再调用脱战自动技能。 |
+| 传送离战 | 旧表将传送归在撤退侧，未细分目的地与收尾分支。传送离场时旧 Buff 是否清除要分路径；这与传送后恢复原战斗时是否重放开战效果是两个问题。 |
 
-**撤退时，普通 `queue false` 新加的 Buff 能保留。** 知识库编写者 2026-11-24 观察到，新 Buff 即使标有 `remove_on_battle_complete: true`，本次脱战也没有移除它。2026-12-15 核对范围：确定测过撤退，传送没测，胜利记不清。传送的顺序依据上表 KKU 的记录；胜利时新 Buff 是否保留仍待测。自动技能的调用时点不等于其中每条 Effect 的执行时点，不能由此推断 `queue true`。
+**旧表推论，不是逐项实测。** 第 132、133 条（P2039–2052 / X2629–2649）据此推断：撤退或传送时，若新 Buff 在相应结算之后才挂上，就错过本次 `combat_end` 扣减或 `remove_on_battle_complete` 移除检查。这两条推论都不含胜利。Win64 Build 28385 对已有英雄 Buff 的核验见上节，不能据此判定自动技能新挂的 Buff 是否赶上扣减，也不能把普通撤退的结果套到所有传送分支。
+
+**旧实测只确认普通撤退的留存现象。** 知识库编写者 2026-11-24 观察到：普通撤退时，脱战自动技能用普通 `queue false` 新挂的 Buff 即使写了 `remove_on_battle_complete: true` 也能保留。2026-12-15 核对范围：确定测过撤退，没测传送，胜利记不清。游戏 Build 和实例实际持续类型未记录。仅凭留存不能区分是错过清理，还是该类型本来就不受这项强清影响；胜利、`queue true` 和新挂 Buff 当次是否扣场次仍待测。
+
+**传送后恢复原战斗，会不会补挂？** 单机 Win64 Build 28385，普通地图上英雄用 `.type "teleport"` 传送离战，返回原地点，区域 ID 与格子索引都匹配中断记录、恢复原战斗时，双方模式开战效果跳过；原战斗若已处理开战附魔并恢复了已处理标记，双方附魔也不重放。这不表示传送离场时旧 Buff 一定被清掉。详见[专题 92：传送离战后恢复原战斗](92-附魔自附魔时序与%20AWR%20边界.md#传送离战后恢复原战斗)。
 
 ## 用结束附魔自驱散以兼容持续时间修正
 
@@ -291,7 +384,7 @@ Effect 省略某项时，先查 Buff 定义，再看该入口如何处理默认�
 
 - 按持有者的个人回合计时，使用 `turn_end_additional_effect_ids`。该附魔早于 `round`／`after_turn` 的持续时间扣减，技能中给自己施加时应核对施加当回合结束是否计入。已知撤退失败会跳过回合结束附魔。
 - 按战斗整轮计时，使用 `round_end_additional_effect_ids`。知识库编写者于 2026-12-06 确认：轮次结束附魔先触发，再扣减 `after_round` 型 Buff 的持续时间。只剩 1 轮的附魔不会在该节点先到期；若战斗到达该节点、Buff 未提前被移除或失效，且触发条件满足，则至少能触发一次。附魔带出的 Effect 是否生效仍由自身条件决定。见[附魔时序专题](92-附魔自附魔时序与 AWR 边界.md)。
-- 按成功结束战斗计时，使用 `battle_finished_successfully_additional_effect_ids`。若设计还要求在撤退等其他脱战路径清理，应单独核对对应入口及 `remove_on_battle_complete` 的适用条件。
+- 按成功结束战斗计时，使用 `battle_finished_successfully_additional_effect_ids`。若设计还要求在撤退等其他脱战路径清理，应单独核对对应入口；实际按 `combat_end` 计时的英雄 Buff 不能靠 `remove_on_battle_complete: true` 提前清除（Win64 Build 28385）。
 
 字段见[新版 Buff 触发器](96-新版Modding更新Buff技能地牢饰品怪癖.md#新版-buff-触发器force_negative2026-11-05)，清理见[定向驱散的作用域与用法](15-Buff源与真驱散.md#驱散溢出与-id-定向驱散)。该方案由知识库编写者于 2026-11-24 提出，具体 Mod 组合待实测。
 

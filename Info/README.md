@@ -28,7 +28,11 @@ combat_skill: .id "skill_id" .level 0 .type "melee" .launch 1234 .target 12
 
 ## Info 非注释行长度上限
 
-知识库编写者更正（2026-11-01）：Info 文件中的**非注释内容**单行保留前 511 个字符，仅大于 511 字符的部分被截断；恰好 511 字符不会因该长度限制被截断。空格、引号及其他已知参与该行的原始字符均计入长度，不能只计算可见的非空白内容。若 combat_skill: 行的前 511 个字符已经占满，其后追加的完整 Effect 引用 "aaa" 会被截断，视同未写；若截断点落在字段或引用内部，则可能使其不完整，不可依赖这种解析结果。换行符、制表符和中文字符是否以及如何参与底层计数，仍未确认。 若 `app.log` 随后出现 `Could not find effect "<ID>"`，还需按[该报错的查找失败边界](../Mechanics/12-报错类型与日志.md)区分表现与根因。
+**技能行上限 511 个字符，尸体的 `battle_modifier:` 行上限 1023 个字符。** 等于上限不截断。511 不能套给所有 Info 行，1023 也不能套给所有怪物。行长结论的游戏 Build 未核实。
+
+- 技能行：`combat_skill:`、`combat_move_skill:`、`skill:`、`riposte_skill:`。知识库编写者 2026-11-01 举例：`combat_skill:` 前 511 字符占满后，追加的 Effect 引用 `"aaa"` 被截掉，视同未写。截断处可能只剩半个字段或 ID。另查[单个 .effect 的引用数](../Mechanics/75-info技能分行与四模式限制.md)。
+- 尸体：Steam Win64 Build 28385 原版 `corpse` 与 `corpse_large` 的 A–D 共 8 份 Info，第 8 行均为 518 个 ASCII 字符，末尾 `.can_be_guarded False` 不会因 511 而截断。检查器按 `enemy_type: .id "corpse"` 识别，不看文件名。
+- 逐行计非注释部分，含空格和引号；换行符、制表符、中文的引擎计数未确认。[排查 `Could not find effect "<ID>"`](../Mechanics/12-报错类型与日志.md)。
 
 ## 对象边界
 

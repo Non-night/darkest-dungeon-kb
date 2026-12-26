@@ -15,11 +15,12 @@ has_buff
 # 固定值 / 参数候选
 - 参数片段：`{"float": 0, "string": "riposte"}`（示例，不是枚举）。
 # 语义
-- 检查持有者有无当前生效且 amount > 0 的指定主类 Buff，不是精确 Buff ID 检测。存在副类型差分的主类，即使副类型可空也不能据此检出。决斗家的 `riposte` 为专项用法。
-- `combat_stat_add`、`hp_heal_amount` 都有副类型差分。`riposte` 是整合表单列的反击源特例，原版决斗家填的字符串仍是 `riposte`，不是 `bsrc_riposte`。不能把它推广成按任意 Buff 来源检测。
-- `rule_data.string` 填 `"guarded"` 无法探测 `.guard 1` 建立的被守护状态（Win64 Build 28385，G1）。老兵先被队友守护，再给自己挂此条件的最大生命 Buff。未测手写的 `stat_type: guarded` Buff 或字符串 `guarding`，也不能据此确定刷新时点。见[守护状态探测](../../Mechanics/19-Effect性质不够确定.md#用-has_buff-探测被守护状态)。
-- 该 Rule 激活和失效的检测都有延迟；具体检查时点尚未确认，不能依赖本技能内刚施加或清除 Buff 后立刻反转。
-- 做标志物时优先考虑 Rule 配合概率修正，核对正负极值和同类叠加（专题 03）。若使用 `has_buff`，先核对刷新时点和同类干扰。
+- 对无副类型的主类，检查持有者当前合计值是否严格大于 0。[高度可信] Win64 Build 28385：不查单条 `amount` 或 Buff ID。`riposte` 另判。
+- 例如英雄的 `remove_negative_quirk_chance` 同时有 `+0.1` 和 `−0.1`，合计为 0，未取反时不成立；合计为负也不成立。怪物不累加此项。
+- `combat_stat_add`、`hp_heal_amount` 有副类型差分，留空也检不出。决斗家查反击源填 `riposte` 而非 `bsrc_riposte`，不推广到其他来源。
+- Build 28385（G1）：填 `"guarded"` 无法探测 `.guard 1` 建立的被守护状态。未测手写 `stat_type: guarded` 或字符串 `guarding`，不确定刷新时点。见[老兵自挂最大生命 Buff 对照](../../Mechanics/19-Effect性质不够确定.md#用-has_buff-探测被守护状态)。
+- 已有 Rule 的激活与失效都曾延迟。NeMeSiS 实测 [直伤前挂标记、死亡附魔读取](../../Mechanics/15-Buff源与真驱散.md#实例直伤前标记与死亡附魔)未见延迟，不保证其他场合也立即刷新。
+- 标志物优先考虑 Rule 配合概率修正，核对正负极值和同类叠加（专题 03）。
 # 作用范围
 - 通用型（条件型） Rule。检查对象和判定时点见上文；Rule 成立不等于所选 `stat_type` 能在该时点参与结算。
 # 引擎行为（重要）
@@ -34,6 +35,6 @@ has_buff
 ```
 
 # 来源与可信度
-- 整合版 Buff Rules!B90:F90。无夜译注 Buffs!A22:C22；整合版 Buff Rules!E90:F90；决斗家原版静态实例。 Fire’s Edge Modding Features翻译（无夜译注）.xlsx：Buffs 工作表第 22 行；英文原表仅写 bsrc_riposte，译注补充了实际 string 含义与限制。 知识库编写者 2026-12-20 实机测试（Win64 Build 28385），见 `guard_tests_20261220` G1。
+- 普通分支与正负叠加见专题 15。整合版 Buff Rules!B90:F90；Fire’s Edge Modding Features翻译（无夜译注）.xlsx Buffs!A22:C22，英文原表仅写 bsrc_riposte，译注补充实际 string 含义与限制；原版决斗家配置。知识库编写者 2026-12-20 实机测试（Win64 Build 28385）（G1）。NeMeSiS 的条件限定测试见专题 15，游戏 Build 未核实。
 
 - [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`18`（打标存档第 1517、1519 行，游戏 Build 未核实）。

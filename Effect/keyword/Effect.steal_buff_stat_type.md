@@ -8,7 +8,7 @@
 # 分类
 扩展/专项字段
 # 参数类型
-枚举，候选见下表
+填写 Buff 主类型 stat_type，如 heal_crit_chance_multiply。候选表按已知主类型检查拼写，不表示每种属性都实测过偷取。
 # 参数约束
 - 旧式偷取／真驱散一次处理的 Buff 数量大于 `1024` 时必定崩溃；实际起崩点不确定。`1000` 是安全极限参考，大于 `1000` 有较高崩溃概率，小于 `1000` 也不保证不崩溃，只是概率更低；不得把该参考理解为安全保证。恰好 `1000` 或 `1024` 的必现性未单独确认。 数量边界由知识库编写者于2026-11-03补充确认。迂回表第34条 P902–P906/X1055–X1059 的963未崩溃、1005已崩溃仅保留为当时测试观察，不推导统一精确阈值。该问题亦称驱散溢出／偷取溢出；按源调用须检查单个目标指定源下的匹配数量。原表先集中多个目标 Buff 再对自身真驱散的流程会集中数量，不能泛化所有真驱散均经过此流程。
 # 固定值 / 参数候选
@@ -99,12 +99,27 @@
 - `ignore_guard`
 - `buff_duration_percent`
 - `riposte_duration_percent`
+- `hp_dot_burn`
+- `hp_dot_burn_decay_percent`
+- `hp_dot_burn_amount_percent`
+- `hp_dot_burn_amount_received_percent`
+- `wildfire_apply_adjacent_targets`
+- `cure_burn_chance`
+- `cure_burn_received_chance`
+- `effect_chance`
+- `crit_dmg_multiply`
+- `crit_dmg_add`
+- `heal_crit_chance_add`
+- `heal_crit_chance_multiply`
+- `hp_heal_amount_received`
+- `disable_combat_skill`
 # 语义
 - 按 `stat_type` 把目标身上匹配的 Buff 转给 Effect 发起者，不区分来源。自己偷自己会移除这些状态，称为超级真驱散。
 - 流血、腐蚀、愈合、恐惧、延迟扰乱分别用 `hp_dot_bleed`、`hp_dot_poison`、`hp_dot_heal`、`stress_dot`、`shuffle_dot`。这五类可同时匹配 Effect 型和 Buff 型。
 # 作用范围
 - Effect 定义。按调用方、`.target` 映射和施受交换确定最终作用对象。
 # 引擎行为（重要）
+- 只想移除自己的标记时，在标记持有者身上施加清理 Buff，用 clear_buffs_on_rule_active 按 ID 清除。严格受控且确认无同类干扰时，可保留按类型偷取；这不保证 has_buff 的刷新时点。
 - 非指定来源的偷取可能移走不会再次发放的城镇建筑永久 Buff，造成存档长期损失。清除自己定义的 Buff 优先按 ID 处理。
 - 跨侧转移后 Rule 若在新持有者身上无法正常判定，几十条就可能卡顿。整合版 D113 的压力 Rule 例约 70 条；能控制定义且允许立即移除时可用 `remove_if_not_active: true`。这是判定开销，不是偷取数量的崩溃阈值。
 # 常见错误
@@ -126,6 +141,6 @@ effect: .name "CC Steal Blight" .target "target" .curio_result_type "positive" .
 # 来源与可信度
 - 整合版 Effects!A113:D114
 - Oni 校对版 Effects!A94
-- 整合版 D113 有跨侧转移后的卡顿条件。驱散溢出另见迂回表第 34 条及专题 15。
+- 整合版 D113 有跨侧转移后的卡顿条件。驱散溢出另见迂回表第 34 条及专题 15。静态候选按 Buff 主类型目录核对。
 - 配置定位：`dlc/580100_crimson_court/features/crimson_court/effects/crimson_court.effects.darkest:26`。
 - 相关专题：[15-Buff源与真驱散](../../Mechanics/15-Buff源与真驱散.md)、[66-负数DOT与不可治愈边界](../../Mechanics/66-负数DOT与不可治愈边界.md)、[25-瞬时效果、正负相抵与二段驱散](../../Mechanics/25-瞬时效果、正负相抵与二段驱散.md)

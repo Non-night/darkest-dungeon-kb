@@ -20,9 +20,10 @@ internal static class InfoSyntax
         "spawn:|.effects", "spawn:|.wave_effects", "deaths_door:|.enter_effects"
     };
 
-    public static IEnumerable<string> IndexModeIds(string text)
+    public static IEnumerable<string> IndexModeIds(string text, string file, FriendlyEffects friendly)
     {
         var doc = Parse(text, report: false, string.Empty, (_,_,_,_,_,_,_) => { });
+        friendly.Info(file, doc.Lines, doc.Fields);
         return doc.Fields.Where(f => f.Token.Header == "mode:" && f.Token.Keyword == ".id")
             .SelectMany(f => f.Arguments).Select(a => a.Value).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal).ToArray();
     }
@@ -31,21 +32,22 @@ internal static class InfoSyntax
         bool strictReferences, Action<string,int,int,string,string,string,string> add)
     {
         var doc = Parse(text, report: true, file, add);
+        if (file.EndsWith(".info.darkest", StringComparison.OrdinalIgnoreCase))
+            ValidateLineLengths(file, doc, add);
         foreach (var field in doc.Fields)
         {
             var token = field.Token;
             string header = token.Header;
             if (!DarkestInfoData.AllHeaders.Contains(header)) continue;
             bool defined = DarkestInfoData.InfoContextMap.TryGetValue(header, out var allowed) && allowed.Contains(token.Keyword);
-            bool knownElsewhere = DarkestInfoData.InfoContextMap.Values.Any(list => list.Contains(token.Keyword));
-            bool dynamic = !defined && token.Keyword.EndsWith("_effects", StringComparison.Ordinal);
+            bool knownElsewhere = !defined && DarkestInfoData.InfoContextMap.Values.Any(list => list.Contains(token.Keyword));
+            bool dynamic = !defined && !knownElsewhere && token.Keyword.EndsWith("_effects", StringComparison.Ordinal);
 
             if (!defined && !dynamic)
             {
-                string message = knownElsewhere
-                    ? $"关键字 '{token.Keyword}' 不属于 Header '{header}'。"
-                    : $"无效的关键字：{token.Keyword}";
-                add(file, token.Line, token.Column, "error", "VSIX-INFO-INVALID-KEYWORD", message, "VSIX/Error/InfoBaseErrorTagger.cs");
+                if (knownElsewhere)
+                    add(file, token.Line, token.Column, "error", "VSIX-INFO-INVALID-KEYWORD",
+                        $"关键字 '{token.Keyword}' 不属于 Header '{header}'。", "VSIX/Error/InfoBaseErrorTagger.cs");
                 continue;
             }
 
@@ -80,6 +82,33 @@ internal static class InfoSyntax
             const string message = "death_class: 下不能同时使用 .monster_class_id 与 .random_monster_class_ids。";
             add(file, fixedId.Token.Line, fixedId.Token.Column, "error", "VSIX-INFO-DEATH-CLASS-CONFLICT", message, "VSIX/Error/InfoBaseErrorTagger.cs");
             add(file, randomIds.Token.Line, randomIds.Token.Column, "error", "VSIX-INFO-DEATH-CLASS-CONFLICT", message, "VSIX/Error/InfoBaseErrorTagger.cs");
+        }
+    }
+
+    private static void ValidateLineLengths(string file, InfoDocument doc,
+        Action<string,int,int,string,string,string,string> add)
+    {
+        var limits = UpdateRules.Data.GetProperty("info_line_limits");
+        int skillLimit = limits.GetProperty("skill").GetInt32();
+        int corpseLimit = limits.GetProperty("corpse_battle_modifier").GetInt32();
+        // Use parsed fields across the file, not class names, comments or declaration order.
+        bool corpse = doc.Fields.Any(f => f.Token.Header == "enemy_type:" && f.Token.Keyword == ".id"
+            && f.Arguments.Count == 1 && f.Arguments[0].Value == "corpse");
+        string header = string.Empty;
+        foreach (var line in doc.Lines)
+        {
+            var match = SyntaxUtils.HeaderRegex.Match(line.Code);
+            if (match.Success) header = match.Groups["header"].Value;
+            bool skill = SkillHeaders.Contains(header);
+            if (!skill && !(corpse && header == "battle_modifier:")) continue;
+            int limit = skill ? skillLimit : corpseLimit;
+            if (line.Code.Length <= limit || string.IsNullOrWhiteSpace(line.Code)) continue;
+            int length = line.Code.EnumerateRunes().Count();
+            if (length <= limit) continue;
+            string kind = skill ? "技能" : "尸体";
+            add(file, line.Number, limit + 1, "error", "KB-INFO-LINE-OVERFLOW",
+                $"Info {kind}行 {header} 非注释内容长 {length} 个字符，上限 {limit}，超出部分可能被截断。",
+                "Info/README.md; RAG/mechanic-card:info-line-length-overflow");
         }
     }
 

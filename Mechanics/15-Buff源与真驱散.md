@@ -135,6 +135,24 @@ bsrc_vampire
 
 该字段按来源批量处理，不是只处理某个 Buff ID。
 
+## 清理标记：按 ID 驱散还是按主类型偷取
+
+例如用 `heal_crit_chance_multiply` 做标记，`.steal_buff_stat_type heal_crit_chance_multiply` 也可能转走其他来源的同类 Buff。这个名称是已知的 `stat_type`；静态检查接受它并不表示对每种属性都做过偷取实测。见[字段页](../Effect/keyword/Effect.steal_buff_stat_type.md)。
+
+如果只想清掉自己的标记，给**标记持有者**施加一个清理 Buff。例如清理 Buff 的 ID 是 `my_clear`，用 `"rule_type": "always"` 和 `"clear_buffs_on_rule_active": ["my_mark", "my_clear"]` 清掉标记和清理 Buff 自身。这里是 Buff 字段片段，不是直接写在 Effect 上的参数。详见[专题 25](25-瞬时效果、正负相抵与二段驱散.md)。
+
+严格控制 Mod 组合并确认没有其他同类 Buff 时，可以保留按类型偷取。按 ID 清理只解决误删，不改变 [`has_buff` 的检测方式](../Buff/rule_type/has_buff.md)。
+
+### 用 `has_buff` 读标记：持有者、合计值与刷新
+
+[高度可信] Win64 Build 28385：对于无副类型的主类，`has_buff` 读取持有者该属性的当前合计值，未取反时严格大于 0 才成立。其他来源的正值可让条件误成立，负值也可把标记抵消。以 [`remove_negative_quirk_chance`](../Buff/stat_type/remove_negative_quirk_chance.md) 为例，英雄可用正值做标记，怪物不累加，不能照搬。即使排除了同类干扰，仍要检查已有 Rule 在读取前是否刷新。
+
+### 实例：直伤前标记与死亡附魔
+
+案例中的怪物预先持有一个条件 Buff，用取反的 `has_buff` 检测 `heal_crit_chance_multiply`。攻击命中后，`.apply_with_result true` 在直伤前向怪物施加标记（`amount: 0.0001`）。怪物死亡时，该条件决定死亡附魔 `was_killed_additional_effect_ids` 能否调用随机特效。清理用 `.steal_buff_stat_type heal_crit_chance_multiply`，按主类型而非标记 ID 处理。
+
+外部来源作者 NeMeSiS 实测这条路径未见延迟，本体、官方 DLC 及其自用 Mod 组合也未见同类冲突。该环境下无需改写，若以后实际冲突可再做兼容补丁。**这是特定时序与组合的结果**，不代表所有 `has_buff` 都会即时刷新，也不排除其他 Mod 的同类 Buff 干扰检测或被误偷。作者测试的游戏 Build 未核实。
+
 ## `.clear_debuff`：假驱散
 `.clear_debuff 1` 会清除目标身上同时满足以下条件的 Buff：
 

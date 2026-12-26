@@ -28,7 +28,7 @@ enemy_type: .id "bbb"
 
 - 若生命反馈二段式的二号机**仅用于定向**，可换用此方案，省去二号机。
 - 若单个 size-0 **仅用于获得 Spawn 定向**，大概率也可换用此方案；保留“大概率”的适用范围限定，逐项核对原载体是否还有其他职责。
-- `actor_base_class` 在实际目标为 Buff 持有者自身时失效。目标已经明确为自身时，无需再使用 size-0 定向，直接以 `effect_chance` 制约最终 Effect 即可。
+- 目标已确定为自身时，直接以 `effect_chance` 制约最终 Effect 即可，无需借助 size-0 定向。`actor_base_class` 匹配职业而非唯一实体；不能借此排除自己。Build 28385 自用 `effect_chance` 的[职业对照](78-actor_base_class目标判定.md#限制)能匹配本人，不据此推断所有群体调用。
 
 该方案通过施加概率控制最终生效目标，群体 Effect 的调用范围仍是群体；概率 Buff 应由实际施术者持有，Rule 逐个检查最终受术者。按[概率门](03-chance与抗性.md)核对基础概率、其他施加率、目标抗性、门控幅度及残留清理，确保未匹配目标不会靠基础概率生效。`actor_base_class` 按职业／大类匹配，不能凭此区分同职业／同大类的多个实体。对通常无视概率的守护及清除守护，先核对 `.force_resist_type` 的既有要求。若原 size-0 另有生命反馈、状态、时序或分支职责，须分别保留或迁移后再省去。
 
@@ -82,7 +82,7 @@ spawn 定向先建立“被定向职业”这一目标基础，再由 `.target` 
 
 知识库编写者明确指出（2026-09-25）：所谓“定向反向 + `actor_base_class`”的正确写法，核心不是让 `actor_base_class` 去检查 Buff 持有者自身，而是先用 `.spawn_target_actor_base_class_id` 定向找到目标，再用 `.swap_source_and_target true` 交换施术者与受术者，令原本被定向到的英雄职业/怪物大类单位成为 Effect 的施术者，原 size-0 成为受术者。此时挂在被反向后施术者身上的 `actor_base_class` Buff，检查的是 Effect 的实际目标——原 size-0——而不是该 Buff 持有者自身。
 
-因此，若要让反向后的 `actor_base_class` Rule 匹配 size-0，`rule_data.string` 应填写 size-0 的怪物大类 ID；不能填写被定向英雄的职业 ID来期待它检查英雄自身，也不能把“Buff 持有者 ID 自身匹配则永不生效”的边界误套到这个反向调用。正确核对顺序必须是：定向目标 → `.swap_source_and_target true` 后的施术者/受术者交换 → Buff 实际挂载者 → Effect 最终目标 → `actor_base_class` Rule 判定对象。
+因此，若要让反向后的 `actor_base_class` Rule 匹配 size-0，`rule_data.string` 应填写 size-0 的怪物大类 ID；不能填写被定向英雄的职业 ID来期待它检查英雄自身，这个调用本来就不是英雄检查自己的场景。正确核对顺序必须是：定向目标 → `.swap_source_and_target true` 后的施术者/受术者交换 → Buff 实际挂载者 → Effect 最终目标 → `actor_base_class` Rule 判定对象。
 
 该关系同样适用于怪物大类定向，但仍须按实际目标、同侧/跨侧概率、调用来源和 `target` 映射逐项检查；`spawn_target_actor_base_class_id` 只在 spawn 调用中生效，`hp_reaction` 等非 spawn 调用不能继承这一定向。
 

@@ -33,15 +33,16 @@ Buff 的附魔字段以 `_additional_effect_ids` 结尾，值是 Effect ID 字�
 | `was_killed_all_heroes_additional_effect_ids` | 死亡类的 `heroes` 指英雄阵营。 |
 | `was_killed_all_monsters_additional_effect_ids` | 死亡类的 `monsters` 指怪物阵营。 |
 | `quest_start_additional_effect_ids` | 任务开始时触发。重启游戏后读回进行中的任务会再触发一次，见下文。 |
-| `combat_start_additional_effect_ids` | 战斗开始时触发，晚于模式战斗开始效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。 |
+| `combat_start_additional_effect_ids` | 正常开战时晚于模式开战效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。单机 Win64 Build 28385：普通地图英雄传送离战后，匹配中断记录恢复原战斗，若本战已处理开战附魔且标记随之恢复，双方都不重放，离场后新增的也不补。新遭遇另判，见专题 92。 |
 | `turn_start_additional_effect_ids` | 个人回合开始时触发，早于愈合、流血、腐蚀；与 `act_out` 的先后待测。反击不触发。新引出的回合开始附魔下回合才有机会触发。 |
-| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。移动、跳过仍触发，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
+| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。Win64 Build 28385，英雄按 End Turn 时，原生燃烧先结算，附魔中的 `.cure_burn 1` 只能清除余量。另测英雄在未击杀攻击中自施的单阶段 `after_turn_attack` 型 AD：原生燃烧早于 AD 完成效果，AD 又早于本附魔，两者内部 Effect 均为 `.queue false`。ET26 不结束回合的自身技能内扣光行动点时未触发；ET27 两个回合结束附魔各自配置治疗和倒扣，未见相互阻断。两组游戏 Build 未独立核实。ET28（Win64 Build 28385）友方自身技能正常结束，单阶段 `after_turn_friendly` 型 AD 完成效果内 `.initiative_change -9 .queue true`，不阻止本附魔结算。见专题 09、17。移动、跳过仍触发本附魔，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
 | `round_end_additional_effect_ids` | 整轮结束时触发，早于 `after_round` 扣减。 |
 | `battle_finished_successfully_additional_effect_ids` | 战斗成功结束时触发。需要撤退时也清理的效果须另查撤退路径。 |
 
+- 同次技能对同一技能目标，技能类附魔（攻击类、友方技能类）引出的 Effect 应与技能内 Effect [共享原始骰点](51-Effect概率骰子共享与隔离.md#技能类附魔与技能内-effect-的概率共享)（经验判断，尚未严谨测试，尚未发现反例，游戏 Build 未核实）。不据此推及整张触发器表。
 - 反击中，攻击、攻击暴击、近战和远程附魔可引出真正的 AWR。若只允许反击，配合反击 Rule。反击附魔和反击暴击附魔自身写的 AWR 则落在 `queue false`。饰品对应的四类进攻 Trigger 也有反击时错误引出 AWR 的实测，但不引出它们的普通 queue，见[饰品专题](48-饰品AdditionalEffects触发与顺序.md#反击与攻击类-trigger-的异常边界)。
 - 回合开始的先后由新版文档 B059–B060 和迂回表第 55 条分别给出，详见[持续时间与结算](17-Buff持续时间类型与实际清除.md)。旧“无限式”不能在同一回合连锁触发；可以跨回合递推，或用 `effect_chance` 控制预先写好的同回合分支。
-- `round` 和 `after_turn` 的同一时序内先后及组合均有实测；时序分离未测。轮次结束、模式先后、自驱散与触发边界见[附魔时序](92-附魔自附魔时序与 AWR 边界.md)。
+- 自疗附魔与抑制 Buff 的同一时序施加先后及 `round`／`after_turn` 类型组合均有实测，分时序施加未测。[原生燃烧对照](17-Buff持续时间类型与实际清除.md#原生燃烧回合结束附魔与硬减伤的结算顺序)用 End Turn 验证了两种扣时都晚于附魔。[未击杀攻击对照](17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)只测了单阶段 AD 的完成分支，不类推其他类型、推进分支或内部 `.queue true`。两批均未比较两种扣时的先后。另见[友方 AD 实测](17-Buff持续时间类型与实际清除.md#友方-ad-完成效果倒扣行动点)（ET28）：完成效果内倒扣时，回合结束治疗仍能生效。轮次结束、模式先后、自驱散与触发边界见[附魔时序](92-附魔自附魔时序与 AWR 边界.md)。
 
 ### 死亡附魔与战后掉落
 
@@ -145,11 +146,13 @@ Buff 的 `combat_start_additional_effect_ids` 若对英雄侧切模式，按知�
 - `"stat_type": "disable_combat_skill",`
   `"stat_sub_type": "skill_id",`
 
-类似于 `disable_combat_skill_attribute`，但指定的是某个技能。它没有 `_attribute` 所具有的定义模式相关 Bug。
+**按技能 ID 禁用也能正负相抵。** `stat_sub_type` 填实际技能 ID。对持有者身上指向同一技能 ID 的 `disable_combat_skill`，将当前有效的 `amount` 相加：**合计大于 0 才禁用，小于或等于 0 不禁用**。例如 +2 与 −1 合计 +1，仍禁用；+1 与 −1 正好抵消为 0，或 +1 与 −2 合计 −1，都不禁用。
 
-知识库编写者建议：按技能ID禁用可用于CD、解锁等机制，缓解技能多时旧属性标志物不足、设计受限及与怪物标志碰撞的问题。不是修复旧disable_combat_skill_attribute本身。
+知识库编写者确认上述规则，并在 Steam Win64 Build 28385 的 Mod 中实际验证：两个不同 Buff 指向同一技能 ID，正负值抵消到 0 后，该项不再禁用技能。
 
-来源段落：B072, B073；社区资料。
+按技能属性禁用的 `disable_combat_skill_attribute` 按同一效果类别求和，阈值相同。不能据此推断两种禁用可以交叉抵消。
+
+知识库编写者建议：按技能 ID 做冷却或解锁，避免属性标志物不够用或与怪物的标志物冲突。新版功能文档 B072–B073 说明，新字段没有旧字段的定义模式问题，不代表旧字段本身已修复。
 
 ## hp_dot_burn_decay_percent
 

@@ -7,7 +7,7 @@
 
 ## effect_chance 定向替代与 size-0 精简（2026-11-05）
 
-知识库编写者明确补充：`effect_chance` + `actor_base_class` + 对群 Effect 可逐最终目标筛选生效对象，模拟类似 Spawn 定向。若生命反馈二段式二号机仅负责定向，可省去二号机；仅为 Spawn 定向而使用的单个 size-0 大概率也可替换。实际目标为自身时 `actor_base_class` 失效；自身目标直接用 `effect_chance` 制约最终 Effect，无需 size-0 定向。
+知识库编写者明确补充：`effect_chance` + `actor_base_class` + 对群 Effect 可逐最终目标筛选生效对象，模拟类似 Spawn 定向。若生命反馈二段式二号机仅负责定向，可省去二号机；仅为 Spawn 定向而使用的单个 size-0 大概率也可替换。目标已确定为自己时直接限制最终 Effect，无需 size-0 定向；这是省略冗余筛选，不是因为职业 Rule 对自己无效。Build 28385 自用 `effect_chance` 的[职业对照](78-actor_base_class目标判定.md#限制)能匹配本人，不能靠职业 ID 排除自己。
 
 须按实际施术者和最终目标核对概率门、抗性及原载体的其他职责；该替换不自动省去状态、时序、分支或战斗开始切模式所需流程。完整说明见[模拟定向](07-spawn定向.md)。
 

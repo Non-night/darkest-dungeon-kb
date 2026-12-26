@@ -22,6 +22,7 @@ Buff `stat_type`
 # 作用范围
 - 结构表限定使用通用型 Rule，不用只在施术或受术瞬间成立的 Rule。
 # 引擎行为（重要）
+- Win64 Build 28385：扎营用餐、进食结算和饥饿检定弹窗都读取此项。挨饿扣血另看 `starving_damage_percent`。
 - 战斗外手动进食的个人次数、饥饿格和扎营进食分开；实际消耗与全局规则的适用范围见专题 101。
 # 常见错误
 - 不要省略 `stat_sub_type` 键；空字符串与省略字段不是同一种写法。
@@ -32,4 +33,4 @@ Buff `stat_type`
 {"stat_type":"food_consumption_percent","stat_sub_type":"","amount":1}
 ```
 # 来源与可信度
-- 整合版 Buff Types!A58:E58。专题 101。
+- 整合版 Buff Types!A58:E58。专题 101。 各读取场合见本字段源 `negative_quirk_chance_28385.comparison`。

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "revision": 8,
+  "revision": 9,
   "hashes": {
-    "conclusions": "7f878d74bb3e4f2e1d1c8ffcf29946d1271abd0df76e8bdc93ba43076c9707e9",
-    "structure": "bf9f1b94b8144ec9afd56d8879b09a3d9800e9fd980ea677cce656b9f72ad42d",
-    "tools": "0b1eded4e39d1b1fe5eecb6f4a51aa38bf8c006865a0277a1a21be5621f52406"
+    "conclusions": "cb392cfc69dfc218b1f896feecbca88a8d2065233947c6cc9f09a5ff7a6b9c3b",
+    "structure": "0606aba29b77a77d4460e463d61508076df5d345b2007740e3cdd049c52c0a8e",
+    "tools": "5dc1507988579287d8e2d41e2c13dc4501b0c59a69d138bbd7cddc3815e91ede"
   },
-  "update_url": "https://github.com/Non-night/darkest-dungeon-kb/releases/latest/download/kb-version.json"
+  "update_url": "https://github.com/Non-night/DarkestDungeonKB/releases/latest/download/kb-version.json"
 }

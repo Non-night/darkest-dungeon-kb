@@ -15,9 +15,10 @@ internal static class EffectSyntax
         public List<SyntaxToken> Tokens { get; } = new();
     }
 
-    public static IEnumerable<string> IndexNames(string text)
+    public static IEnumerable<string> IndexNames(string text, string file, FriendlyEffects friendly)
     {
         var (lines,blocks) = ParseStructure(text,string.Empty,false,(_,_,_,_,_,_,_)=>{});
+        bool inspect = friendly.InScope(file);
         foreach (var block in blocks)
         foreach (var token in block.Tokens.Where(t=>t.Keyword==".name"))
         {
@@ -27,7 +28,9 @@ internal static class EffectSyntax
             var match=NameValueRegex.Match(line.Code[start..]);
             if(!match.Success) continue;
             string id=match.Groups["quoted"].Success?match.Groups["quoted"].Value:match.Groups["plain"].Value;
-            if(!string.IsNullOrWhiteSpace(id)) yield return id;
+            if(string.IsNullOrWhiteSpace(id)) continue;
+            if (inspect) friendly.Effect(file, id, token.Line, block.Tokens, lines);
+            yield return id;
         }
     }
 
@@ -76,8 +79,9 @@ internal static class EffectSyntax
             if (current is not null) current.Tokens.AddRange(tokens);
             if (report)
                 foreach (var token in tokens)
-                    if (!DarkestEffectsData.AllKeywords.Contains(token.Keyword))
-                        add(file,token.Line,token.Column,"error","VSIX-EFFECT-INVALID-KEYWORD",$"无效关键字：{token.Keyword}","VSIX/Error/EffectErrorTagger.cs");
+                    if (token.Keyword == ".set_monster_class_clear_initiative")
+                        add(file,token.Line,token.Column,"error","VSIX-EFFECT-INVALID-KEYWORD",
+                            "原版字段拼写为 .set_monster_class_clear_initative。","Mechanics/11-已知词表与实现冲突.md");
         }
         if (report)
             foreach (var block in blocks)
@@ -233,7 +237,10 @@ internal static class EffectSyntax
         else if (token.Keyword == ".steal_buff_stat_type")
         {
             var cautious = new[] { "hp_dot_bleed","hp_dot_poison","hp_dot_heal","stress_dot","shuffle_dot","tag","stealth" };
-            if (!cautious.Contains(value,StringComparer.Ordinal)) add(file,token.Line,token.Column,"warning","VSIX-EFFECT-STEAL-STAT-RISK","慎用超级真驱散，以免破坏其他机制。","VSIX/Error/EffectErrorTagger.cs");
+            if (!cautious.Contains(value,StringComparer.Ordinal))
+                add(file,token.Line,token.Column,"warning","VSIX-EFFECT-STEAL-STAT-RISK",
+                    UpdateRules.Data.GetProperty("effect_diagnostic_notes").GetProperty("steal_stat_risk").GetString()!,
+                    "VSIX/Error/EffectErrorTagger.cs; Effect/keyword/Effect.steal_buff_stat_type.md");
         }
         else if (token.Keyword == ".buff_duration_type" && value == "none")
             add(file,args[0].Line,args[0].Column,"warning","VSIX-EFFECT-DURATION-NONE","Effect 中的 none 持续类型会被视为 round。","VSIX/Error/EffectErrorTagger.cs");
@@ -325,8 +332,10 @@ internal static class EffectSyntax
         string keyword,bool strict,string source,Action<string,int,int,string,string,string,string> add)
     {
         if (string.IsNullOrWhiteSpace(id) || ids.Contains(id)) return;
+        var detail = keyword == ".buff_ids"
+            ? UpdateRules.Data.GetProperty("effect_diagnostic_notes").GetProperty("missing_buff_id").GetString() : "";
         add(file,line,column,strict ? "error" : "warning",code,
-            $"{keyword} 引用的 ID '{id}' 未在 Mod/引用目录找到定义；原版、DLC 或依赖 Mod 的 ID 请追加 --reference-root。",
+            $"{keyword} 引用的 ID '{id}' 未在 Mod/引用目录找到定义；原版、DLC 或依赖 Mod 的 ID 请追加 --reference-root。{detail}",
             "当前用户要求的本地引用检查；"+source);
     }
 }

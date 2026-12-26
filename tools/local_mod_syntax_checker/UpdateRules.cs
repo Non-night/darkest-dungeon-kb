@@ -25,6 +25,9 @@ internal static class UpdateRules
         foreach (var entry in Data.GetProperty("effect_value_overrides").EnumerateObject())
             DarkestEffectsData.KeywordToValuesMap[entry.Name] = entry.Value.EnumerateArray()
                 .Select(value => value.GetString()!).ToList();
+        // The vendor steal list omits newer stats. Validate names independently of transfer risks.
+        foreach (var field in Data.GetProperty("buff_stat_type_keywords").EnumerateArray())
+            DarkestEffectsData.KeywordToValuesMap[field.GetString()!] = DarkestEffectsData.BuffTypeValues;
         foreach (var target in Data.GetProperty("effect_targets").EnumerateArray())
             if (!DarkestEffectsData.TargetValues.Contains(target.GetString()!))
                 DarkestEffectsData.TargetValues.Add(target.GetString()!);
@@ -32,7 +35,7 @@ internal static class UpdateRules
 
     // Apply accepted, object-specific corrections without changing the bundled vendor snapshot.
     // Match by parsed buff index, never by ID (IDs can repeat) or localized diagnostic text.
-    public static IEnumerable<ValidationIssue> BuffIssues(ValidationResult result, string text)
+    public static IEnumerable<ValidationIssue> BuffIssues(ValidationResult result, string text, bool nativeBuffs)
     {
         if (!result.JsonValid) return result.Issues;
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 128 });
@@ -80,8 +83,18 @@ internal static class UpdateRules
         foreach (var b in buffs.EnumerateArray())
         {
             index++;
-            if (b.ValueKind != JsonValueKind.Object || Exempt(b) ||
-                !b.TryGetProperty("rule_data", out var data) || data.ValueKind != JsonValueKind.Object) continue;
+            if (b.ValueKind != JsonValueKind.Object) continue;
+            // This diagnostic is about the definition, independent of Rule exemptions or Effect overrides.
+            if (nativeBuffs && Field(b, "duration_type") == "combat_end" &&
+                b.TryGetProperty("remove_on_battle_complete", out var remove) && remove.ValueKind == JsonValueKind.True &&
+                Field(b, "id") is string id && !string.IsNullOrWhiteSpace(id))
+            {
+                var note = Data.GetProperty("buff_combat_end_removal").GetProperty("message").GetString();
+                issues.Add(new ValidationIssue(ValidationSeverity.Warning, "COMBAT-END-REMOVAL",
+                    $"buffs[{index}] ({id}): {note}", $"$.buffs[{index}].remove_on_battle_complete",
+                    BuffId: id, BuffIndex: index));
+            }
+            if (Exempt(b) || !b.TryGetProperty("rule_data", out var data) || data.ValueKind != JsonValueKind.Object) continue;
             var path = $"$.buffs[{index}].rule_data.";
             var rule = Field(b, "rule_type");
             if (rule == "monster_type_count_min" && data.TryGetProperty("float",out var f) &&

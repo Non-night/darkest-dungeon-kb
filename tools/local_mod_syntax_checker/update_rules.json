@@ -5,12 +5,22 @@
   "effect_value_overrides": {
     ".damage_type": ["unknown", "trap", "obstacle", "hunger", "attack", "bleed", "healing", "poisoned", "captor", "ddexit", "townexit", "death", "heartattack", "theblood", "effect", "quirkevolutiondeath", "reflect", "riposte", "additionaleffect", "burn"]
   },
+  "buff_stat_type_keywords": [".buff_type", ".steal_buff_stat_type"],
+  "effect_diagnostic_notes": {
+    "missing_buff_id": "若确实未定义，过往实测只跳过该项，其余有效 ID 继续处理；Build 28385 未专项复测。",
+    "steal_stat_risk": "按主类型偷取可能影响其他来源的同类 Buff。若只清标记，给标记持有者施加带 clear_buffs_on_rule_active 的清理 Buff，按 ID 清除。"
+  },
+  "buff_combat_end_removal": {
+    "source": "Mechanics/17-Buff持续时间类型与实际清除.md",
+    "message": "同一 Buff 定义同时写了 duration_type: combat_end 和 remove_on_battle_complete: true，游戏加载会提示此组合。单机 Win64 Build 28385：英雄脱战时若实例实际为 combat_end，就跳过这项强制清除，仍按场次计时。请核对 Effect 的 .buff_duration_type 覆盖；不能仅凭定义断言跨战保留。"
+  },
   "buff_json_examples_source": "com.buffs.json:538-554,878-881,1389-1392",
   "buff_json_optional_subtypes": {
     "stress_on_miss": ["STRESS_AMOUNT"],
     "stress_from_idle_in_town": ["STRESS_AMOUNT"],
     "damage_reflect_percent": ["reflected_dmg"]
   },
+  "info_line_limits": {"skill": 511, "corpse_battle_modifier": 1023},
   "info_boolean_fields": {
     "battle_modifier:": [".ignore_hp_scale"],
     "combat_skill:": [".ai_valid", ".counts_towards_skill_limit", ".skill_visible", ".force_selection"],

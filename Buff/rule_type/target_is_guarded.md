@@ -16,6 +16,7 @@ target_is_guarded
 - 参数片段：`{"float": 0, "string": ""}`（示例，不是枚举）。
 # 语义
 - 当前目标正被另一个单位守护。
+- Build 28385 自用技能 `effect_chance` 实测：队友守护本人时，查本人被守护成立，查队友被守护只有取反成立；本人守护队友时，查队友被守护成立。与 `has_buff` 查 `guarded` 不同。 [正反对照](../../Mechanics/78-actor_base_class目标判定.md#自用技能的目标-rule-对照)。
 # 作用范围
 - 进攻型（施术） Rule。检查对象和判定时点见上文；Rule 成立不等于所选 `stat_type` 能在该时点参与结算。
 # 引擎行为（重要）
@@ -30,6 +31,6 @@ target_is_guarded
 ```
 
 # 来源与可信度
-- 整合版 Buff Rules!B64:F64。
+- 整合版 Buff Rules!B64:F64。 知识库编写者 2026-12-22 实测，见专题 78 自用技能对照。
 
 - [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`34`（打标存档第 1061、1063 行，游戏 Build 未核实）。

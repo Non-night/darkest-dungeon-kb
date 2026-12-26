@@ -102,7 +102,7 @@ class InuiExtensionTests(unittest.TestCase):
                 with patch('inui_extensions.detect',return_value=features):
                     c = Checker(root, []); c.effect_ids.add('exists'); ds = c.run()
                     self.assertEqual([d.code for d in ds if d.severity=='error'], ['INUI-FEATURE-NOT-VERIFIED']*n)
-                    self.assertTrue(any(d.code=='BUFF-UNKNOWN_FIELD' and d.severity=='warning' and 'other_typo' in d.message for d in ds))
+                    self.assertFalse(any(d.code=='BUFF-UNKNOWN_FIELD' or 'other_typo' in d.message for d in ds))
 
     def test_sidecar_scope_and_type_names(self):
         from checker import Checker
@@ -149,6 +149,28 @@ class InuiExtensionTests(unittest.TestCase):
                     ds=Checker(root,[]).run()
                 self.assertEqual([d.line for d in ds if d.severity=='error'],lines)
                 self.assertFalse(any(d.code=='VSIX-INFO-INLINE-COMMENT' for d in ds))
+
+    def test_inui_immune_and_level_cap_ignore_undocumented_fields(self):
+        from checker import Checker
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            file = root / 'heroes/a/a.info.darkest'
+            file.parent.mkdir(parents=True)
+            file.write_text('\n'.join([
+                'immune: kill, .unknown "example .capture" .control true',
+                'immune: .unknown 1',
+                'immune: .unknown 1 .capture maybe',
+                'immune: unknown_bare_token',
+                'level_cap: .unknown "example .cap" .max 7',
+                'level_cap: 7 .unknown 100',
+                'level_cap: .unknown 7',
+                'level_cap: .unknown 7 .max invalid',
+            ]), encoding='utf-8')
+            with patch('inui_extensions.detect', return_value={'dd_immune', 'hero_level_cap'}):
+                diagnostics = Checker(root, []).run()
+            self.assertEqual([(d.line, d.code) for d in diagnostics if d.severity == 'error'],
+                             [(line, 'INUI-INFO-INVALID') for line in (2, 3, 4, 7, 8)])
 
     def test_legacy_immune_preserves_native_context_and_inline_checks(self):
         from checker import Checker
@@ -248,14 +270,16 @@ class InuiExtensionTests(unittest.TestCase):
                 'level_up_buff: .id a .source 0 .id a .source 33 .sourcedata -7 .stack false',
                 'battle_modifier: .living_other_enemy_buffs ' + 'a ' * 8 + '.living_hero_buff_instance_ids "b with spaces"',
                 'battle_modifier: .living_hero_buff_instance_ids a',
+                'level_up_buff: .id a .unknown "b with spaces" .5 .level 2',
+                'battle_modifier: .living_other_enemy_buffs a .bogus unknown_id .living_hero_buff_instance_ids a',
             ]
             invalid = ['level_up_buff: ' + v for v in (
-                '', '.id', '.id ""', '.id a .id', '.id a .unknown 3', '.id a .level 0', '.id a .level 21',
+                '', '.id', '.id ""', '.id a .id', '.unknown 3', '.id a .level 0', '.id a .level 21',
                 '.level 2 .id a', '.id a .source 34', '.id a .source nope', '.id a .source combat_end',
                 '.id a .source -1', '.id a .sourcedata 1.5', '.id a .stack', '.id a .stack 1', '.id a .level 2 3',
             )] + ['battle_modifier: .living_other_enemy_buffs ' + 'a ' * 9,
                   'battle_modifier: .living_hero_buff_instance_ids',
-                  'battle_modifier: .living_other_enemy_buffs a .bogus a']
+                  'battle_modifier: .living_other_enemy_buffs a .bogus a .living_hero_buff_instance_ids']
             missing = ['level_up_buff: .id missing', 'battle_modifier: .living_other_enemy_buffs missing']
             f.write_text('\n'.join(valid + invalid + missing), encoding='utf-8')
             with patch('inui_extensions.detect', return_value={'hero_aura', 'level_up_buff'}):
@@ -355,7 +379,7 @@ class InuiExtensionTests(unittest.TestCase):
             self.assertEqual([d.line for d in diagnostics if d.code == "VSIX-INFO-UNKNOWN-HEADER"], [2, 3])
             self.assertEqual([d.code for d in diagnostics if "immune_kill" in d.message], ["BUFF-INVALID_VALUE_TYPE"])
             self.assertEqual([d.code for d in diagnostics if "missing'" in d.message], ["KB-REF-EFFECT-NOT-FOUND"])
-            self.assertTrue(any(d.code == "BUFF-UNKNOWN_FIELD" and "unrelated_typo" in d.message for d in diagnostics))
+            self.assertFalse(any(d.code == "BUFF-UNKNOWN_FIELD" or "unrelated_typo" in d.message for d in diagnostics))
             self.assertFalse(any("buff_icon" in d.message for d in diagnostics))
             with patch("inui_extensions.detect", return_value=set()):
                 diagnostics = Checker(root, []).run()
@@ -454,7 +478,7 @@ class CheckerIntegrationTests(unittest.TestCase):
                 'effect: .name "MISSING_EFFECT" .target performer .buff_type effect_chance .buff_amount 1\n'
                 'effect: .name "EMPTY_SKILL" .target performer .buff_type disable_combat_skill .buff_sub_type "" .buff_amount 1\n'
                 'effect: .name "TYPO" .target performer .buff_type heal_crit_chance_typo .buff_amount 1\n'
-                'effect: .name "NO_NEW_STEAL" .target performer .steal_buff_stat_type heal_crit_chance_add\n',
+                'effect: .name "TYPO_STEAL" .target performer .steal_buff_stat_type heal_crit_chance_typo\n',
                 encoding="utf-8",
             )
             _, result = self.run_checker(root)
@@ -463,7 +487,7 @@ class CheckerIntegrationTests(unittest.TestCase):
             self.assertIn("VSIX-EFFECT-BUFF-SUBTYPE-REQUIRED", codes)
             invalid = [issue for issue in result["diagnostics"] if issue["code"] == "VSIX-EFFECT-INVALID-VALUE"]
             self.assertTrue(any("heal_crit_chance_typo" in issue["message"] for issue in invalid))
-            self.assertTrue(any(".steal_buff_stat_type" in issue["message"] for issue in invalid))
+            self.assertTrue(any(".steal_buff_stat_type" in issue["message"] and "heal_crit_chance_typo" in issue["message"] for issue in invalid))
 
     def test_compiled_checker_accepts_new_buff_json_types(self) -> None:
         import shutil
@@ -542,7 +566,8 @@ class CheckerIntegrationTests(unittest.TestCase):
         (root / "heroes" / "hero" / "hero.info.darkest").write_text(
             f"""mode: .id "stance"
 mode: .id "stance" "extra"
-combat_skill: .id "hit" .level 0 .valid_modes "stance" .condensed_tooltip_effects true .effect "EF_OK" "EF_MISSING" .stance_effects "EF_MISSING" .ghost_effects "MISSING" .stance_effects "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" .damage_heal_base_class_ids A B C D E .unknown_field true
+combat_skill: .id "hit" .level 0 .valid_modes "stance" .condensed_tooltip_effects true .effect "EF_OK" "EF_MISSING" .stance_effects "EF_MISSING" .ghost_effects "MISSING" .stance_effects "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" "EF_OK" .damage_heal_base_class_ids A B C D E .unknown_field true .force_selection true
+mode: .id "probe" .battle_start_effect_ids "EF_OK" .unknown_field true .release_effects "EF_OK"
 spawn: .effects "{long_id}"
 """,
             encoding="utf-8",
@@ -550,7 +575,8 @@ spawn: .effects "{long_id}"
         (root / "effects" / "test.effects.darkest").write_text(
             'effect: .name "EF_OK" .target performer .buff_ids BUFF_X BUFF_Y\n' +
             f'effect: .name "{long_id}" .target performer\n' +
-            'effect: .name "BAD" .not_a_real_keyword true\n' +
+            'effect: .name "EXTENSION" .not_a_real_keyword true .target performer\n' +
+            'effect: .name "BAD_SPELLING" .target performer .set_monster_class_clear_initiative true\n' +
             'effect: .name "DOT" .dotBleed 1 .dotPoison 1\n' +
             'effect: .name "SET" .target performer .set_mode "stance"\n',
             encoding="utf-8",
@@ -578,8 +604,10 @@ spawn: .effects "{long_id}"
             self.assertIn("BUFF-MISSING-REQUIRED-FIELD", codes)  # linked Buff core validates valid-JSON semantics too
             self.assertIn("KB-SPAWN-EFFECT-ID-LENGTH-CONSERVATIVE", codes)
             self.assertIn("KB-SPAWN-EFFECT-ID-LENGTH-CONSERVATIVE", codes)
-            self.assertIn("VSIX-EFFECT-INVALID-KEYWORD", codes)
-            self.assertIn("VSIX-INFO-INVALID-KEYWORD", codes)
+            self.assertEqual(codes.count("VSIX-EFFECT-INVALID-KEYWORD"), 1)
+            self.assertEqual(codes.count("VSIX-INFO-INVALID-KEYWORD"), 1)
+            self.assertFalse(any("not_a_real_keyword" in item["message"] or "unknown_field" in item["message"]
+                                 for item in result["diagnostics"]))
             self.assertIn("VSIX-INFO-SINGLE-ARG-COUNT", codes)
             self.assertNotIn("KB-REF-BUFF-NOT-FOUND", codes)
             self.assertFalse(any(item["code"] == "KB-REF-MODE-NOT-FOUND" and "stance" in item["message"] for item in result["diagnostics"]))

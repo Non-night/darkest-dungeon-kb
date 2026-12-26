@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from checker import Checker
+from checker import Checker, KB
 
 DIRECTORY = Path(__file__).parent
 RULES = json.loads((DIRECTORY / "update_rules.json").read_text(encoding="utf-8"))
@@ -24,7 +24,7 @@ class UpdateRulesTests(unittest.TestCase):
     def write(self, name, text):
         target = self.root / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        target.write_text(text, encoding="utf-8", newline="")
 
     def check(self, compiled=False, *extra):
         if compiled:
@@ -41,6 +41,141 @@ class UpdateRulesTests(unittest.TestCase):
         data = json.loads(result.stdout)
         return [{key.lower(): value for key, value in issue.items()}
                 for issue in data.get("diagnostics", data.get("Diagnostics", []))]
+
+    def friendly_gate_cases(self, compiled):
+        code = 'KB-FRIENDLY-EFFECT-HIT-GATES'
+        self.write('heroes/h/h.info.darkest', '''mode: .id focus
+combat_skill: .id help .level 0 .type ranged .target @1234
+ .effect "open gate" release arm cut write hit miss both instant
+combat_skill: .id help .level 1 .target 1234 .effect enemy
+combat_skill: .id help .effect shared
+combat_skill: .id self .level 0 .effect self_only
+combat_skill: .id self .level 0 .target 1
+combat_skill: .id changed .level 0 .target @1 .effect no_longer_friendly
+combat_skill: .id changed .target 1
+combat_skill: .id late .effect ignored
+combat_skill: .id late .level 0 .target @1 .effect also_ignored .effect live
+combat_skill: .id modecast .level 0 .target ~@12 .valid_modes focus .focus_effects mode_gate
+combat_skill: .id wrongmode .level 0 .target @1 .valid_modes focus
+combat_skill: .id wrongmode .focus_effects inactive
+combat_skill: .id more .level 0 .target @1 .effect split_good split_off conflict bad syntactic instant2 instant3
+combat_skill: .id ref .level 0 .target @2 .effect from_ref missing
+combat_skill: .id nested .level 0 .target @1 .effect
+ "helper on next line" // .effect comment
+combat_skill: .id move .level 0 .type move .target @1 .effect moving
+combat_skill: .id unknown .level 0 .target strange .effect unknown
+combat_skill: .id mixed .level 0 .target @1 .effect mixed
+combat_skill: .id strike .level 0 .target 1 .effect mixed enemy
+riposte_skill: .id counter .target @1 .effect counter
+combat_move_skill: .id shuffle .target @1 .effect moving
+spawn: .effects listen
+mode: .id quiet .battle_start_effect_ids listen
+''')
+        self.write('monsters/x/x_A/x_A.info.darkest', '''skill: .id aid .type melee .target @12 .effect aid_monster
+skill: .id bite .target 123 .effect foe_monster
+skill: .id unknown .effect monster_unknown
+''')
+        self.write('heroes/h/h.art.darkest', 'combat_skill: .id art .target @1 .effect art\n')
+        self.write('notes/tmp.info.darkest', 'combat_skill: .id note .target @1 .effect note\n')
+        rows = {'open gate': '.on_hit true .on_miss true', 'release': '', 'arm': '.on_hit false',
+                'cut': '.on_miss false', 'write': '.on_hit false .on_miss false', 'hit': '.on_hit true',
+                'miss': '.on_miss true', 'both': '.on_miss false .on_hit true', 'instant': '.skill_instant true',
+                'instant2': '.keyStatus tagged', 'instant3': '.monsterType beast', 'bad': '.on_hit maybe',
+                'syntactic': '.on_miss', 'split_good': '', 'split_off': '.on_hit true', 'conflict': '',
+                'self_only': '.skill_instant false', 'helper on next line': '', 'live': '// .on_miss true'}
+        for name in ('enemy shared no_longer_friendly ignored also_ignored mode_gate inactive moving unknown mixed '
+                     'listen counter art note only_ref aid_monster foe_monster monster_unknown comment').split():
+            rows[name] = ''
+        self.write('effects/base.effects.darkest', ''.join(
+            f'effect: .name "{name}" .target performer {flags}\n' for name, flags in rows.items()) +
+            'effect: .name split_good .target performer\n .on_hit true\n'
+            'effect: .name split_off .target performer .on_hit false\n')
+        with tempfile.TemporaryDirectory(prefix='dd-ref-') as ref:
+            other = Path(ref)
+            (other / 'effects').mkdir()
+            (other / 'heroes/r').mkdir(parents=True)
+            (other / 'effects/ref.effects.darkest').write_text(
+                'effect: .name from_ref .target performer\neffect: .name conflict .target performer .on_miss true\n', encoding='utf-8')
+            (other / 'heroes/r/r.info.darkest').write_text(
+                'combat_skill: .id ref .level 0 .target @1 .effect only_ref\n', encoding='utf-8')
+            issues = self.check(compiled, '--reference-root', ref)
+        warnings = [d for d in issues if d['code'] == code]
+        expected = {'release':3, 'arm':3, 'cut':3, 'write':3, 'shared':5, 'self_only':6, 'live':11,
+                    'mode_gate':12, 'split_off':15, 'from_ref':16, 'helper on next line':17, 'mixed':21, 'aid_monster':1}
+        self.assertEqual(len(warnings), len(expected), [(i['line'], i['message']) for i in warnings])
+        for name, line in expected.items():
+            matches = [d for d in warnings if f"调用 '{name}'" in d['message']]
+            self.assertEqual(len(matches), 1, name)
+            d, = matches
+            self.assertEqual((d['line'], d['severity']), (line, 'warning'))
+            self.assertIn('.on_hit', d['message'])
+            self.assertIn('.on_miss', d['message'])
+            self.assertIn('Mechanics/03-', d['source'])
+            self.assertTrue(d['file'].endswith('.info.darkest'))
+        self.assertTrue(any('NOT-FOUND' in d['code'] and 'missing' in d['message'] for d in issues))
+
+    def test_friendly_effect_gates_python(self):
+        self.friendly_gate_cases(False)
+
+    def test_friendly_effect_gates_compiled(self):
+        self.friendly_gate_cases(True)
+
+    def assert_info_line_limits(self, compiled):
+        def row(head, end, length):
+            # Spaces and quotes count; avoid trailing whitespace in the fixtures.
+            line = head.ljust(length - len(end)) + end
+            self.assertEqual(len(line), length)
+            return line
+
+        skill = lambda name, n: row(name + ': .id "hit"', '.type "melee"', n)
+        modifier = lambda n: row('battle_modifier: .can_be_missed False', '.can_be_guarded False', n)
+        hero = 'heroes/a/a.info.darkest'
+        self.write(hero, '\r\n'.join([
+            skill('combat_skill', 511), skill('combat_skill', 512),
+            '// ' + 'x' * 1100, skill('combat_move_skill', 512),
+            skill('riposte_skill', 512), skill('combat_skill', 511) + '//' + 'x' * 650,
+            'combat_skill: .id "hit"', row('  .type "melee"', '.effect "missing"', 512),
+            row('weapon: ', '.lvl 0', 1100), modifier(1050),
+        ]))
+        for suffix in ('art', 'override'):
+            self.write('heroes/a/a.' + suffix + '.darkest', skill('combat_skill', 1024))
+        # Neither the filename nor a class mentioned by death_class implies corpse identity.
+        self.write('monsters/corpse/corpse_A/corpse_A.info.darkest', '\n'.join([
+            '// enemy_type: .id "corpse"', 'enemy_type: .id "corpse_eater"',
+            'death_class: .monster_class_id "corpse"', modifier(1024),
+            skill('skill', 511), skill('skill', 512),
+        ]))
+        # Type can come after the data, span lines or be one of several types.
+        self.write('monsters/bones/bones_A/bones_A.info.darkest', '\n'.join([
+            modifier(518), modifier(1023), modifier(1024),
+            row(' .can_be_missed False', '.can_be_guarded False', 1024),
+            'enemy_type:', ' .id "corpse"', 'enemy_type: .id "another"',
+            skill('skill', 512), '//' + 'x' * 1050,
+        ]))
+        self.write('monsters/dust/dust_A/dust_A.info.darkest', '\n'.join([
+            'enemy_type: .id corpse', modifier(1023) + '//' + 'x' * 100, modifier(1024),
+        ]))
+        issues = self.check(compiled)
+        hits = [d for d in issues if d['code'] == 'KB-INFO-LINE-OVERFLOW']
+        expected = [('a', i, 512) for i in (2, 4, 5, 8)] + [
+            ('corpse_A', 6, 512), ('bones_A', 3, 1024), ('bones_A', 4, 1024),
+            ('bones_A', 8, 512), ('dust_A', 3, 1024)]
+        self.assertCountEqual([(Path(d['file']).name, d['line'], d['column']) for d in hits],
+                              [(name + '.info.darkest', line, col) for name, line, col in expected])
+        for d in hits:
+            self.assertEqual(d['severity'].lower(), 'error')
+            self.assertIn(str(d['column'] - 1), d['message'])
+            self.assertIn('尸体' if d['column'] == 1024 else '技能', d['message'])
+        # Reporting line length must never truncate the text fed to the other checks.
+        self.assertTrue(any(d['code'] == 'KB-REF-EFFECT-NOT-FOUND' and 'missing' in d['message']
+                            for d in issues))
+        self.assertTrue(any(d['code'] == 'VSIX-INFO-INLINE-COMMENT' for d in issues))
+
+    def test_python_info_line_limits(self):
+        self.assert_info_line_limits(False)
+
+    def test_compiled_info_line_limits(self):
+        self.assert_info_line_limits(True)
 
     def assert_damage_types(self, compiled):
         valid = "unknown trap obstacle hunger attack bleed healing poisoned captor ddexit townexit death heartattack theblood effect quirkevolutiondeath reflect riposte additionaleffect burn".split()
@@ -63,6 +198,46 @@ class UpdateRulesTests(unittest.TestCase):
 
     def test_compiled_damage_types(self):
         self.assert_damage_types(True)
+
+    def assert_stat_steal_and_missing_ids(self, compiled):
+        # Exercise each spelling, not just the one that exposed the old exclusion list.
+        stats = sorted(json.loads(line)["stat_type"] for line in
+                       (KB / "RAG/buff_stat_types.jsonl").read_text(encoding="utf-8").splitlines())
+        self.assertIn("heal_crit_chance_multiply", stats)
+        rows = [f'effect: .name "transfer_{i}" .target target .steal_buff_stat_type {stat}'
+                for i, stat in enumerate(stats)]
+        self.write("effects/check.effects.darkest", "\n".join(rows))
+        issues = self.check(compiled)
+        self.assertFalse([d for d in issues if d["severity"].lower() == "error"], issues[:3])
+        risk = [d for d in issues if d["code"] == "VSIX-EFFECT-STEAL-STAT-RISK"
+                and d["line"] == stats.index("heal_crit_chance_multiply") + 1]
+        self.assertEqual(len(risk), 1)
+        self.assertIn("clear_buffs_on_rule_active", risk[0]["message"])
+        # An unknown stat and missing references still get their own diagnostics.
+        self.write("shared/buffs/check.buffs.json", json.dumps({"buffs": [
+            {"id": name, "stat_type": "scouting_chance", "stat_sub_type": "", "amount": 0.1,
+             "rule_type": "always", "is_false_rule": False, "remove_if_not_active": False,
+             "rule_data": {"float": 0, "string": ""}} for name in ("A", "B")]}))
+        self.write("effects/check.effects.darkest",
+                   'effect: .name "typo" .target target .steal_buff_stat_type heal_crit_chance_typo\n'
+                   'effect: .name "mixed" .target target .buff_ids "A" "Missing" "B"\n'
+                   'effect: .name "other" .target performer .set_mode "MissingMode"\n')
+        issues = self.check(compiled, "--strict-references")
+        self.assertTrue(any(d["code"] == "VSIX-EFFECT-INVALID-VALUE" and d["line"] == 1
+                            and "heal_crit_chance_typo" in d["message"] for d in issues))
+        missing = [d for d in issues if d["code"] == "KB-REF-BUFF-NOT-FOUND"]
+        self.assertEqual(len(missing), 1, issues)
+        self.assertEqual(missing[0]["severity"].lower(), "error")
+        for text in ("Missing", "只跳过该项", "28385 未专项复测"):
+            self.assertIn(text, missing[0]["message"])
+        self.assertTrue(any(d["code"] == "KB-REF-MODE-NOT-FOUND" for d in issues))
+        self.assertFalse(any("只跳过该项" in d["message"] for d in issues if d not in missing))
+
+    def test_python_stat_steal_and_missing_ids(self):
+        self.assert_stat_steal_and_missing_ids(False)
+
+    def test_compiled_stat_steal_and_missing_ids(self):
+        self.assert_stat_steal_and_missing_ids(True)
 
     def assert_buff_contexts(self, compiled):
         def definition(i, stat="combat_stat_add", sub="damage_low", rule="always", value=0, name="", inv=False):
@@ -102,6 +277,55 @@ class UpdateRulesTests(unittest.TestCase):
 
     def test_compiled_buff_contexts(self):
         self.assert_buff_contexts(True)
+
+    def assert_combat_end_removal(self, compiled):
+        base = dict(stat_type="combat_stat_add", stat_sub_type="damage_low", amount=1,
+                    rule_type="always", is_false_rule=False, remove_if_not_active=False,
+                    rule_data={"float": 0, "string": ""}, duration=2)
+        entries = [dict(base, id="type_only", duration_type="combat_end"),
+                   dict(base, id="flag_only", remove_on_battle_complete=True),
+                   dict(base, id="one", duration_type="combat_end", duration=1, remove_on_battle_complete=True),
+                   dict(base, id="other", duration_type="round", remove_on_battle_complete=True),
+                   dict(base, id="disabled", duration_type="combat_end", remove_on_battle_complete=False),
+                   dict(base, id="two", duration_type="combat_end", remove_on_battle_complete=True,
+                        description_tooltip_id="preview")]
+        def write(entries, path="shared/buffs/clock.buffs.json"):
+            self.write(path, json.dumps({"buffs": entries}, indent=2))
+        write(entries)
+        write([entries[2]], ".backup/shared/buffs/clock.buffs.json")
+        write([entries[2]], "shared/buffs/.old.buffs.json")
+        # An override doesn't remove the load-time warning; an Effect alone doesn't create one.
+        self.write("effects/clock.effects.darkest",
+                   'effect: .name "tick" .target performer .buff_ids "two" .buff_duration_type round .duration 1\n'
+                   'effect: .name "other" .target performer .buff_ids "other" .buff_duration_type combat_end .duration 2\n')
+        code = "BUFF-COMBAT-END-REMOVAL"
+        result = self.check(compiled)
+        self.assertFalse([d for d in result if d["severity"] == "error"], result)
+        found = [d for d in result if d["code"] == code]
+        self.assertEqual(len(found), 2, result)
+        for d, marker in zip(found, ["buffs[2] (one)", "buffs[5] (two)"]):
+            self.assertEqual(d["severity"], "warning")
+            self.assertEqual(d["source"], RULES["buff_combat_end_removal"]["source"])
+            for word in (marker, "Win64 Build 28385", "英雄", "实际", "跳过", ".buff_duration_type"):
+                self.assertIn(word, d["message"])
+        # Require both exact values on the same object, not truthy text/numbers, a Buff ID, or a sidecar.
+        invalid = [dict(entries[2], id="text", remove_on_battle_complete="true"),
+                   dict(entries[2], id="integer", remove_on_battle_complete=1),
+                   dict(entries[2], id="bad_type", duration_type=["combat_end"]),
+                   dict(entries[3], id="combat_end"), *entries[:2], entries[3],
+                   dict(entries[5], remove_on_battle_complete=False)]
+        write(invalid)
+        write([entries[2]], "shared/buffs/sidecar/extra.buffs.json")
+        result = self.check(compiled)
+        self.assertFalse([d for d in result if d["code"] == code], result)
+        type_error = "BUFF-INVALID_FIELD_TYPE" if compiled else "BUFF-INVALID_VALUE_TYPE"
+        self.assertEqual([d["code"] for d in result if d["severity"] == "error"], [type_error] * 3, result)
+
+    def test_python_combat_end_removal(self):
+        self.assert_combat_end_removal(False)
+
+    def test_compiled_combat_end_removal(self):
+        self.assert_combat_end_removal(True)
 
     def populate_valid(self):
         values = {"string": '"TEST_ID"', "number": "2", "numeric_boolean": "1",
@@ -202,7 +426,7 @@ class UpdateRulesTests(unittest.TestCase):
             'effect: .name "BAD_INTEGER" .set_trigger_limit 1.5',
             'effect: .name "QUOTED_BOOLEAN" .cure_burn "1"',
             'effect: .name "BAD_TARGET" .target performer_adjacent_typo',
-            'effect: .name "BAD_FIELD" .fake_update_keyword true',
+            'effect: .name "BAD_SPELLING" .set_monster_class_clear_initiative true',
         ])
         self.write("effects/invalid.effects.darkest", "\n".join(lines))
         self.write("heroes/test/test.info.darkest", "\n".join(
@@ -214,14 +438,12 @@ class UpdateRulesTests(unittest.TestCase):
         buff = data["buffs"][0]
         buff.update({field: 17 for field in buff if field.endswith("_additional_effect_ids")})
         buff["force_negative"] = "not_boolean"
-        buff["unknown_update_field"] = True
         self.write("shared/buffs/update.buffs.json", json.dumps(data))
         issues = self.check(compiled)
         codes = {issue["code"] for issue in issues}
         self.assertTrue({"KB-UPDATE-EFFECT-ARGUMENT", "KB-UPDATE-INFO-ARGUMENT",
                          "VSIX-INFO-INVALID-KEYWORD", "VSIX-EFFECT-INVALID-VALUE",
-                         "VSIX-EFFECT-INVALID-KEYWORD", "VSIX-EFFECT-QUOTED-NUMERIC-BOOL",
-                         "BUFF-UNKNOWN_FIELD"}.issubset(codes), issues)
+                         "VSIX-EFFECT-INVALID-KEYWORD", "VSIX-EFFECT-QUOTED-NUMERIC-BOOL"}.issubset(codes), issues)
         invalid_buffs = [issue for issue in issues if issue["severity"] == "error" and issue["code"].startswith("BUFF-")]
         self.assertGreaterEqual(len(invalid_buffs), 26, invalid_buffs)
 
@@ -230,6 +452,42 @@ class UpdateRulesTests(unittest.TestCase):
 
     def test_compiled_rejects_invalid_update_values(self):
         self.assert_invalid(True)
+
+    def test_undocumented_fields_keep_argument_boundaries_and_buff_validation(self):
+        self.write("effects/extension.effects.darkest", '\n'.join([
+            'effect: .name "Extension" .unlisted 1 "example" .target performer',
+            'effect: .name "BadTarget" .unlisted true .target bad_target',
+            'effect: .name "NativeSpelling" .set_monster_class_clear_initative true',
+        ]))
+        for extension in ("info", "art", "override"):
+            self.write(f"heroes/probe/probe.{extension}.darkest",
+                       'mode: .id "probe" .unlisted 1 "example" .battle_start_effect_ids "Extension"\n')
+        buff = {"id": "probe", "stat_type": "hp_dot_heal", "stat_sub_type": "", "amount": 1,
+                "rule_type": "always", "is_false_rule": False,
+                "rule_data": {"float": 0, "string": "", "unlisted": [1]}, "注解": "作者备注"}
+        self.write("shared/buffs/extension.buffs.json", json.dumps({"buffs": [buff], "注解": "根备注"}))
+        del buff["amount"]
+        buff["rule_data"]["float"] = "invalid"
+        self.write("shared/buffs/invalid.buffs.json", json.dumps({"buffs": [buff], "注解": "根备注"}))
+        self.write("shared/buffs/wrong_root.buffs.json", json.dumps({"buffs": {}, "注解": "根备注"}))
+        for compiled in (False, True):
+            with self.subTest(compiled=compiled):
+                issues = self.check(compiled)
+                self.assertFalse([d for d in issues if d["code"] in {"BUFF-UNKNOWN_FIELD", "BUFF-UNKNOWN_ROOT_FIELD"}
+                                  or "unlisted" in d["message"]], issues)
+                self.assertFalse([d for d in issues if d["file"].endswith(".darkest")
+                                  and not (d["file"].endswith("effects.darkest") and d["line"] == 2)], issues)
+                self.assertTrue(any(d["code"] == "VSIX-EFFECT-INVALID-VALUE" and "bad_target" in d["message"]
+                                    for d in issues), issues)
+                missing_amount = "BUFF-MISSING_REQUIRED_FIELD" if compiled else "BUFF-MISSING-REQUIRED-FIELD"
+                self.assertTrue(any(d["code"] == missing_amount and "amount" in d["message"]
+                                    for d in issues), issues)
+                self.assertTrue(any(d["severity"] == "error" and "float" in d["message"] for d in issues
+                                    if d["file"].endswith("invalid.buffs.json")), issues)
+                self.assertTrue(any(d["severity"] == "error" and d["file"].endswith("wrong_root.buffs.json")
+                                    for d in issues), issues)
+                self.assertFalse([d for d in issues if d["severity"] != "info"
+                                  and d["file"].endswith("extension.buffs.json")], issues)
 
     def test_entire_update_inventory_has_explicit_coverage(self):
         checker = Checker(self.root, [])
@@ -268,6 +526,7 @@ class UpdateRulesTests(unittest.TestCase):
                     self.assertIn(field, checker.effect_values[".target"])
                 elif item["object"] == "buff_stat_type":
                     self.assertIn(field, checker.effect_values[".buff_type"])
+                    self.assertIn(field, checker.effect_values[".steal_buff_stat_type"])
                 elif item["object"] == "buff_trigger_field" or field == "force_negative":
                     self.assertIn(field, checker.buff_fields)
                 elif item["object"] in RULES["info_boolean_fields"]:

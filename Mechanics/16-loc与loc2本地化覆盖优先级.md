@@ -334,6 +334,20 @@ weapon: .name "example_weapon_0"
 
 蓝色的内部键给出了界面正在查找的 `entry id`。例如饰品名 `str_inventory_title_trinket<trinket_id>`、单档装备的实际 `.name`、或装备升级树的 `upgrade_tree_name_` 加树 ID。拿到完整键后，先核对当前语言的对应条目，再检查编译产物是否包含新版本、是否加载了正确文件、清单和文件名有无冲突。原版文字也大面积受影响时优先排查 `0_schinese.loc2`、`schinese.loc2` 等重名产物，见[Mod 识别专题](24-Mod识别与职业Mod目录结构.md)。
 
+#### cure_mortality：移除重创减益的原生本地化键
+
+`.cure_mortality 1` 的原生效果描述查找 `effect_tooltip_cure_mortality`。界面显示 `<effect_tooltip_cure_mortality>` 蓝字时，说明描述入口存在，但当前语言没有找到可用文本；应补这个 Entry，不必另加文字占位 Buff。
+
+在 XML 的 `schinese` 节点内可写：
+
+```xml
+<entry id="effect_tooltip_cure_mortality"><![CDATA[移除{colour_start|mortaldebuff}重创减益{colour_end}]]></entry>
+```
+
+“重创减益”沿用原版扎营条目 `camping_skill_effect_remove_deaths_door_recovery_buffs` 的 `mortaldebuff` 配色。这里不写“目标的”，由 Effect 的原生目标前缀说明对象；清除范围仍按 [`cure_mortality` 字段](../Effect/keyword/Effect.cure_mortality.md)执行。
+
+依据：既有具名样本（nativegapE10 的 E03 与 nativegapF10）和饰品界面的蓝字提示。提示确认了实际查找键，未单独复测清除功能，游戏 Build 未核实。
+
 ## 文本自动居中、首空格与不可见非零宽字符（2026-10-31）
 
 2026-10-31“绝大多数文本自动居中、忽略条目首空格”保留为知识库编写者的历史经验，不能继续套用到全部技能描述。2026-11-17收录的具名技能消费者对照中，首12个SPACE使可见文本右偏，尾12个左偏，前后配平约居中；Tab／NBSP也有对应偏移，CR有advance而非零宽。前置空格参与计宽，且始终占字节预算。

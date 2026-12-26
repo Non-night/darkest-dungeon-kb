@@ -13,6 +13,7 @@ Buff/战斗属性
 - 参数必须使用下方收录的主类型原样值。
 - 必须与 `.buff_amount` 配套使用；缺少 `.buff_amount` 时的引擎结果当前未确认。
 - `combat_stat_multiply`、`combat_stat_add`、`resistance`、`activity_side_effect_chance`、`disable_combat_skill_attribute` 必须同时填写 `.buff_sub_type`。
+- `effect_chance` 和 `disable_combat_skill` 的 `.buff_sub_type` 分别填非空的 Effect ID、技能 ID。主类型候选用于静态检查，不代表每种简写组合都已实测。
 - `.buff_type riposte` 可以填写 `.buff_sub_type`；该组合存在红字风险，但并非必然报错。
 # 固定值 / 参数候选
 - `hp_heal_amount`
@@ -102,6 +103,20 @@ Buff/战斗属性
 - `ignore_guard`
 - `buff_duration_percent`
 - `riposte_duration_percent`
+- `hp_dot_burn`
+- `hp_dot_burn_decay_percent`
+- `hp_dot_burn_amount_percent`
+- `hp_dot_burn_amount_received_percent`
+- `wildfire_apply_adjacent_targets`
+- `cure_burn_chance`
+- `cure_burn_received_chance`
+- `effect_chance`
+- `crit_dmg_multiply`
+- `crit_dmg_add`
+- `heal_crit_chance_add`
+- `heal_crit_chance_multiply`
+- `hp_heal_amount_received`
+- `disable_combat_skill`
 # 语义
 - `.buff_type <type>`：选择 `.buff_type` 系列简写 Buff 的主类型。
 # 作用范围

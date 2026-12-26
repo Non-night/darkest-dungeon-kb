@@ -20,6 +20,7 @@
 # 引擎行为（重要）
 - 穿透看 `.damage_type`。`bleed`、`poisoned`、`burn`、`captor` 绕过格挡，`captor`、`death`、`heartattack` 可穿怪物不可直接受伤，仍过不了零血不死。
 - 饰品击杀 Trigger 不因真伤击杀触发。击杀型 ActorDot 不同：死者在本次攻击的技能目标内，真伤在 AWR 或普通 `queue false` 造成击杀时可触发，`queue true` 已太晚。最后一杀还要检查提前脱战。
+- Win64 Build 28385：英雄在未击杀攻击中自施的单阶段 `after_turn_attack` 型 AD（内部 `.queue false`），以 `.health_damage 17 .damage_type bleed` 对本人造成真伤，仍受 `damage_received_percent` 硬减伤修正。即使只剩 1 回合，−100% 硬减伤仍能挡住本次真伤。见[专题 17](../../Mechanics/17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)。
 - 容器致死须核对调用方、AWR/queue 与最终目标是否在 skill_targets 内；直伤为0或直伤较高均不单独保证安全，反击AWR已核验同样有吞容器风险。[高度可信] Win64 Build 28385／旧 Win32 V0；详见 Mechanics/83-Captor容器捕获崩溃边界.md。
 - 知识库编写者进一步确认：captor、death、heartattack 三种类型真伤均不能越过 death_class.can_die_from_damage=false（零血不死）。所以声明零血不死仍是相对安全的保护，不能由穿 can_be_damaged_directly=false 推出能穿零血不死。此确认与上述免疫例外分属不同开关；不把结论扩展为免疫 kill、外部处决／回收链或所有崩溃。该历史测试的精确构建号未记录。
 - 真伤的 queue 时序会影响击杀型 ActorDot 是否来得及结算。
@@ -47,4 +48,4 @@ effect: .name test_health_damage_2 .target target .chance 100% .health_damage 10
 - Oni 校对版 Effects!A161
 - 整合版 Effects!C181 对击杀的概述须按迂回表第 275 条 P5154–5156/X6732–6734 区分。格挡看专题 69，容器看专题 83。
 - 配置定位：`dlc/580100_crimson_court/features/crimson_court/effects/crimson_court.effects.darkest:335`。
-- 相关专题：[10-最后一杀与非直伤击杀](../../Mechanics/10-最后一杀与非直伤击杀.md)、[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[69-正负穿甲与防御边界](../../Mechanics/69-正负穿甲与防御边界.md)、[83-Captor容器捕获崩溃边界](../../Mechanics/83-Captor容器捕获崩溃边界.md)
+- 相关专题：[10-最后一杀与非直伤击杀](../../Mechanics/10-最后一杀与非直伤击杀.md)、[19-Effect性质不够确定](../../Mechanics/19-Effect性质不够确定.md)、[69-正负穿甲与防御边界](../../Mechanics/69-正负穿甲与防御边界.md)、[83-Captor容器捕获崩溃边界](../../Mechanics/83-Captor容器捕获崩溃边界.md)、[17-Buff持续时间类型与实际清除](../../Mechanics/17-Buff持续时间类型与实际清除.md)

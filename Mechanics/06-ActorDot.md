@@ -30,7 +30,7 @@ ActorDot 内调用 Effect 时，默认 `target` 是 AD 承载者，而不是施�
 
 ## 触发类型
 `update_duration_type` 只能为：
-- `after_turn_attack`：攻击技能结束，且技能目标未在该技能期间死亡。
+- `after_turn_attack`：攻击技能结束，且技能目标未在该技能期间死亡。Win64 Build 28385 实测中，攻击命中而直伤为 0，仍触发这次攻击给自己施加的该类 AD。见[时序结论](#时序结论)。
 - `after_turn_attack_kill`：攻击技能触发符合该调用窗口的击杀后结束；不限技能直接伤害。部分非直伤击杀也能触发，须满足技能目标范围、时序及具体致死方式的条件，见[非直伤击杀边界](10-最后一杀与非直伤击杀.md)。
 - `after_turn_friendly`：友方技能结束。
 
@@ -152,6 +152,10 @@ Build 28385（2026-11-05）未打补丁的官方 Steam、nosteam 版仍有无主
 
 ## 时序结论
 - ActorDot 的触发晚于饰品 Trigger 中的 `queue true`，属于较晚的结算阶段。
+- **[高度可信] Win64 Build 28385。** 英雄在未击杀目标的攻击中用 `.target performer` 给自己施加 `after_turn_attack` 型 ActorDot，**本次行动结束时就能执行完成效果**。八次均命中，攻击直伤为 0，目标存活。此例并不要求先用另一技能挂 AD。
+- [四组各两次的实测](17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)给出的相对顺序为：原生燃烧结算 → AD 完成效果 → 个人回合结束附魔 `turn_end_additional_effect_ids` → `round` 或 `after_turn` 扣时、到期移除。AD 首项 `.cure_burn 1` 已挡不住本跳。附魔能按 ID 清除 AD 刚施加的 Buff。只剩 1 回合的完全硬减伤仍挡得住 AD 引出的 `.health_damage 17 .damage_type bleed`。
+- 该未击杀攻击对照为单阶段 `completion_chance = 1`，AD 和附魔内部 Effect 均写 `.queue false`。没有专项验证友方型、击杀型、`increment_effects`、多个 AD 之间的顺序或 AD 内部 `.queue true`，也没有给两种扣时排先后。
+- **友方型另测（ET28，Win64 Build 28385）：** 英雄用正常结束个人回合的友方自身技能自施单阶段 `after_turn_friendly` 型 AD，只有 `completion_effects` 中写 `.initiative_change -9 .queue true`。**AD 内倒扣回合不会阻止回合结束附魔结算。** 燃烧由 20 层衰减至 10 层，HP 4000 → 3980 → 4000。见[友方 AD 实测](17-Buff持续时间类型与实际清除.md#友方-ad-完成效果倒扣行动点)、[停顿与浮字报错](12-报错类型与日志.md#ad-完成浮字与结算停顿)。
 - 不同 ActorDot 暂按后施加者先触发理解；先后未定，不要让关键逻辑依赖这一顺序。
 - 最后一名敌人死亡后，战斗可能先结束，导致 `after_turn_attack_kill` 来不及触发。
 - 一次 AOE 只击杀部分目标时，按击杀型进攻 AD 结算，不会再为幸存目标触发未击杀型 AD（迂回表第 57 条 P1173/X1374）。

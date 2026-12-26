@@ -35,6 +35,8 @@ shared\buffs\aaa.buffs.json
 
 表中的生效仅指 Rule 激活，不保证 Buff 所修饰的 stat_type 在该调用时机有效，也不改变移除、追加 Effect 或生命周期的独立规则。具体 Rule 的范围不明时须保留未知，不能把“条件未满足”与“无法进行有效判定”混为一谈。
 
+实测对照：[自用技能的目标 Rule](../Mechanics/78-actor_base_class目标判定.md#自用技能的目标-rule-对照)。Win64 Build 28385 自用 `effect_chance` 中，`actor_base_class` 匹配本人职业成立，未具备的状态只取反成立，而 `monsterType: man`、`monsterSize` ≥ 1 在两名英雄上均正反双空。最后一种表现与模型相符，不是底层返回值的直接证明。
+
 ### 单个 Buff 只能写一个 Rule
 知识库编写者补充（2026-09-22）：每个 Buff 定义只能有一个 `rule_type`，没有把两个 Rule 直接并列写入同一个 Buff 的简单写法。`rule_type`、`is_false_rule` 与 `rule_data` 描述的是这一条 Rule；不能在一个 Buff 中追加第二套独立 Rule，期待引擎自动把它们按 AND、OR 或其他组合逻辑处理。
 如果设计需要多个条件，只能按具体调用链组合多个 Buff、ID 定向驱散、条件清理、Rule 触发后的追加 Effect、二段驱散或其他已确认机制，近似实现所需效果。多个 Buff 的组合不自动等于严格的 AND/OR：必须逐个核对施加对象、判定时点、来源、清理顺序、Rule 失效行为和可能的残留。不能仅因为两个 Buff 各自有一个 Rule，就宣称已经得到一个可靠的双 Rule Buff。
@@ -88,7 +90,7 @@ shared\buffs\aaa.buffs.json
 - 已知例外包括 Buff 型流血、腐蚀、愈合、恐惧、扰乱：这些类型只有在 `remove_if_not_active: true` 时，Rule 才实际控制其存在；具体边界应继续读取对应 `Buff/stat_type` 词条。
 - 兼容旧脱机版时，饰品 `entries[].buffs` 的静态 Buff 要写 `false`，包括静态 DOT。第 164 条写 `true` 有饰品刷不出的记录。饰品 Trigger 临时施加的 Buff 不套此限制（专题 47）。
 - 静态怪癖/饰品提供的 DOT 是另一个需单独检查的调用方式：原表第112条观察到，写 `remove_if_not_active: false` 时，即使 Rule 不成立，该静态 DOT 仍会触发，等效 `always`；转移后还可能不自动重现。该观察限原表所述静态 DOT 来源，当前版本未确认，不推广到所有 DOT Buff；完整边界见 `Mechanics/66-负数DOT与不可治愈边界.md`。
-- 即使该字段为 `false`，Buff 仍可能因持续时间到期、`remove_on_battle_complete`、Buff 源自动清除、ID 定向驱散或其他机制提前消失。
+- 即使该字段为 `false`，Buff 仍可能正常到期，或因符合条件的脱战移除、Buff 源自动清除、ID 定向驱散等提前消失。
 ### 条件必写或按设计填写
 - `duration` 与 `duration_type`：需要在 Buff 自身规定持续时间时配套填写；若由引用它的 Effect 统一覆盖，可不在 Buff 中重复定义。
 - `description_tooltip_id`：需要自定义提示文本时填写；应同时检查本地化 ID。普通饰品、套装等界面即使写 `has_description: false` 也仍可显示新版正文，具体入口见下文。
@@ -97,6 +99,10 @@ shared\buffs\aaa.buffs.json
 - `clear_buffs_on_rule_active`：需要 ID 定向驱散时填写 Buff ID 数组。
 ### 其他可选字段
 `remove_on_battle_complete`、`fx`、`suppress_apply_poptext`、`force_positive`，以及上述只有特定机制需要时才填写的字段。可选表示“按设计决定是否出现”，不表示可以忽略其配套条件、值域或已知风险。
+### `remove_on_battle_complete` 与按场次计时
+**[高度可信] 单机 Win64 Build 28385：** 英雄脱战清理看 Buff 实例的实际 `duration_type`。若为 `combat_end`，就跳过 `remove_on_battle_complete` 强制清除，写 `true` 也不提前删。不要用同名 Buff 源判断；引用它的 Effect 可用 `.buff_duration_type` 覆盖 JSON 的类型。
+
+普通胜利或成功撤退时，正常参加扣减的正剩余场次减 1，归零到期。排除其他移除与重施，实际剩 2 场的两组都只减到 1 场（推演）。同一 Buff 双写 `"duration_type": "combat_end"` 和 `"remove_on_battle_complete": true` 会有加载提示，不建议双写；这不是语法错误。其他类型不保证只要写 `true` 就清除。详见[专题 17](../Mechanics/17-Buff持续时间类型与实际清除.md#remove_on_battle_complete-的强制清除)。
 ### `fx` 与 BuffFX 动画
 - `fx` 是可选的字符串中缀。庭院的 `CC_countess_egg_hatch_buff_0` 写 `"fx": "swarm"`，对应受术者的 `monsters/countess/fx/countess.sprite.swarm` 素材组（`.skel`、`.atlas`、`.png`）。不同于在施术者处找 ActorDot。
 - 同一目标已有同一 BuffFX 时叠加不重播 `onset`；最后一层消失进入 `release`。退场未完就从零重施，旧退场播完才补入场，等待中新 Buff 消失则不补。两个特效相互干扰见[专题 76](../Mechanics/76-无动画友方技能与skill-instant限制.md#两个-bufffx-同时退场重播跳过和卡住的分界)。
@@ -241,15 +247,16 @@ Buff 的附魔字段以 `_additional_effect_ids` 结尾，值是 Effect ID 字�
 | `was_killed_all_heroes_additional_effect_ids` | 死亡类的 `heroes` 指英雄阵营。 |
 | `was_killed_all_monsters_additional_effect_ids` | 死亡类的 `monsters` 指怪物阵营。 |
 | `quest_start_additional_effect_ids` | 任务开始时触发。重启游戏后读回进行中的任务会再触发一次，见下文。 |
-| `combat_start_additional_effect_ids` | 战斗开始时触发，晚于模式战斗开始效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。 |
+| `combat_start_additional_effect_ids` | 正常开战时晚于模式开战效果。模式施加的附魔 A 本次能触发，A 新施加的附魔 B 本次不能连带触发。切模式另有前置要求。单机 Win64 Build 28385：普通地图英雄传送离战后，匹配中断记录恢复原战斗，若本战已处理开战附魔且标记随之恢复，双方都不重放，离场后新增的也不补。新遭遇另判，见专题 92。 |
 | `turn_start_additional_effect_ids` | 个人回合开始时触发，早于愈合、流血、腐蚀；与 `act_out` 的先后待测。反击不触发。新引出的回合开始附魔下回合才有机会触发。 |
-| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。移动、跳过仍触发，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
+| `turn_end_additional_effect_ids` | 个人回合结束时触发，早于 `round`／`after_turn` 扣减。Win64 Build 28385，英雄按 End Turn 时，原生燃烧先结算，附魔中的 `.cure_burn 1` 只能清除余量。另测英雄在未击杀攻击中自施的单阶段 `after_turn_attack` 型 AD：原生燃烧早于 AD 完成效果，AD 又早于本附魔，两者内部 Effect 均为 `.queue false`。ET26 不结束回合的自身技能内扣光行动点时未触发；ET27 两个回合结束附魔各自配置治疗和倒扣，未见相互阻断。两组游戏 Build 未独立核实。ET28（Win64 Build 28385）友方自身技能正常结束，单阶段 `after_turn_friendly` 型 AD 完成效果内 `.initiative_change -9 .queue true`，不阻止本附魔结算。见专题 09、17。移动、跳过仍触发本附魔，撤退失败不触发。饰品同类 Trigger 在这三种情况下均不触发。 |
 | `round_end_additional_effect_ids` | 整轮结束时触发，早于 `after_round` 扣减。 |
 | `battle_finished_successfully_additional_effect_ids` | 战斗成功结束时触发。需要撤退时也清理的效果须另查撤退路径。 |
 
+- 同次技能对同一技能目标，技能类附魔（攻击类、友方技能类）引出的 Effect 应与技能内 Effect [共享原始骰点](../Mechanics/51-Effect概率骰子共享与隔离.md#技能类附魔与技能内-effect-的概率共享)（经验判断，尚未严谨测试，尚未发现反例，游戏 Build 未核实）。不据此推及整张触发器表。
 - 反击中，攻击、攻击暴击、近战和远程附魔可引出真正的 AWR。若只允许反击，配合反击 Rule。反击附魔和反击暴击附魔自身写的 AWR 则落在 `queue false`。饰品对应的四类进攻 Trigger 也有反击时错误引出 AWR 的实测，但不引出它们的普通 queue，见[饰品专题](../Mechanics/48-饰品AdditionalEffects触发与顺序.md#反击与攻击类-trigger-的异常边界)。
 - 回合开始的先后由新版文档 B059–B060 和迂回表第 55 条分别给出，详见[持续时间与结算](../Mechanics/17-Buff持续时间类型与实际清除.md)。旧“无限式”不能在同一回合连锁触发；可以跨回合递推，或用 `effect_chance` 控制预先写好的同回合分支。
-- `round` 和 `after_turn` 的同一时序内先后及组合均有实测；时序分离未测。轮次结束、模式先后、自驱散与触发边界见[附魔时序](../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
+- 自疗附魔与抑制 Buff 的同一时序施加先后及 `round`／`after_turn` 类型组合均有实测，分时序施加未测。[原生燃烧对照](../Mechanics/17-Buff持续时间类型与实际清除.md#原生燃烧回合结束附魔与硬减伤的结算顺序)用 End Turn 验证了两种扣时都晚于附魔。[未击杀攻击对照](../Mechanics/17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)只测了单阶段 AD 的完成分支，不类推其他类型、推进分支或内部 `.queue true`。两批均未比较两种扣时的先后。另见[友方 AD 实测](../Mechanics/17-Buff持续时间类型与实际清除.md#友方-ad-完成效果倒扣行动点)（ET28）：完成效果内倒扣时，回合结束治疗仍能生效。轮次结束、模式先后、自驱散与触发边界见[附魔时序](../Mechanics/92-附魔自附魔时序与 AWR 边界.md)。
 
 ### 死亡附魔与战后掉落
 

@@ -8,6 +8,7 @@ an unrestricted full-text/vector search.
 from __future__ import annotations
 from kb_common import KB
 from kb_sections import reference_key
+import kb_discovery as discovery
 
 import argparse
 import hashlib
@@ -63,6 +64,19 @@ def compact(value: Any, limit: int) -> str:
     return text if len(text) <= limit else text[: max(0, limit - 1)].rstrip() + "…"
 
 
+def field_text(value: Any, limit: int) -> str:
+    """Keep complete statements; never turn a cut-off qualification into a rule."""
+    text = compact(value, sys.maxsize)
+    if len(text) <= limit:
+        return text
+    end = max(text.rfind(mark, 0, limit - 1) for mark in ('。', '！', '？'))
+    if end < 0:
+        end = text.rfind('；', 0, limit - 1)
+    if end < 0:
+        return '本项需展开原记录核对完整条件。…'[:limit]
+    return text[:end + 1] + '…'
+
+
 @lru_cache(maxsize=8192)
 def identifiers(value: str) -> frozenset[str]:
     return frozenset(re.findall(r"[a-z0-9_]+", value.lower()))
@@ -96,19 +110,122 @@ def ranked(rows: Iterable[dict[str, Any]], score) -> list[tuple[int, dict[str, A
     return sorted((item for item in result if item[0] > 0), key=lambda item: (-item[0], str(item[1].get("id", ""))))
 
 
+def context_contains(query: str, term: str) -> bool:
+    # Never veto e.g. "same caster" on the strength of "same cast". Keep the
+    # established spelling rules for positive signals and non-ASCII context.
+    if term.isascii() and " " in term:
+        phrase = r"\s+".join(map(re.escape, term.split()))
+        return bool(re.search(rf"(?<![a-z0-9_]){phrase}(?![a-z0-9_])", query, re.I))
+    return contains(query, term)
+
+
+@lru_cache(maxsize=128)
+def request_spans(query: str) -> tuple[str, ...]:
+    """Keep lists and dotted IDs intact; only scoped gates use these fragments."""
+    return tuple(s.strip() for s in re.split(
+        r'[。！？!?；;\r\n]+|\.(?=\s|$)|[，,]\s*(?=另(?:问|外|一问)|顺便|再(?:说明|问|讨论)|换个问题)', query
+    ) if s.strip())
+
+
+def scoring_spans(query: str, row: dict[str, Any]) -> Iterable[str]:
+    if row.get('match_scope') != 'request':
+        yield query
+        return
+    last = ''
+    for span in request_spans(query):
+        # A leading frequency can continue the immediately preceding object.
+        # Never bridge a bare ordinal to a follow-up about another mechanism.
+        yield last + '，' + span if last and re.match(r'^(?:它|该饰品)?每(?:场战斗|场|战)', span) else span
+        last = span
+
+
+def addressable_state(s: str) -> bool:
+    """A selectable copy or a creator-qualified operation, not a total or a timer."""
+    remove = r'(?:删|清|抽|抹|消耗|消掉|取走|移除|拿走|擦|驱散|解除|收回|撕掉|扣除)'
+    copies = re.search(r'(?:[二三四五六七八九十两多几\d]+[份层枚笔]|每[层份枚笔]|(?:其中|那|指定)一[份层])', s)
+    if copies and not re.search(r'全清|全部清|所有层|清空全部|不必区分|不需要单独|无需单独', s):
+        if (re.search(r'(?:只|单独|点名|指定|选择|分别|各自|按号|逐)[^，,]{0,6}' + remove, s)
+                or re.search(remove + r'[^，,]{0,5}(?:指定|选中|其中|对应|第[一二三四五六七八九十\d])', s)
+                or re.search(r'(?:填|补)[^，,]{0,7}空(?:位|槽|格)', s)):
+            return True
+    # "Clear my own debuff" alone does not establish that several sources
+    # write to a shared object. Look for marks, authorship, or preserved peers.
+    owner = re.search(r'(?:只|仅|单独)(?:能|可)?' + remove + r'[^，,]{0,7}(?:自己|本人|自身|各自|原主)', s)
+    if owner and not s.startswith('身上', owner.end()) and re.search(
+            r'标记|记号|印记|标志|留痕|留印|来源|(?:下|贴|留|写|施加|种|挂)的|别人那份', s):
+        return True
+    return bool(re.search(r'敌人|队友|持有者|出手者|来源', s) and re.search(
+        r'各一笔|串账|(?:他人|别人|另一人|其他人)的?(?:账|标记|印记|那份)[^，,]{0,8}(?:不动|不变|保留)', s))
+
+
+def previous_recipient(s: str) -> bool:
+    """An identity comparison or a streak reset, not merely a previous action."""
+    previous = r'(?:上(?:一(?:个)?|个)?(?:次|手|回合?|击|次行动|个人回合)|前一次|刚才)'
+    person = r'(?:目标|对象|敌人|队友|友军|怪物|谁|[人怪])(?!数|量|类型|种类)'
+    action = r'(?:打|攻击|击中|选中?|瞄准|治疗|照顾|照料|命中)'
+    if re.search(r'(?:换了?(?:目标|人|对象)|目标(?:变了|改变|切换))[^，,]{0,5}(?:清零|中断|重置|重新计|断掉)', s):
+        return bool(re.search(r'连续|连击|累计|再[^，,]{1,3}一次|重复命中|重复攻击|每次攻击', s))
+    if re.search(previous + r'[^，,]{0,8}' + action + r'(?:过|到|中)?(?:的是?' + person + r'|(?:目标|对象)(?!数|量|类型)|了?谁)', s):
+        return True
+    if re.search(r'(?:' + previous + r'|上一[\u4e00-\u9fff])[^，,]{1,10}的那(?:只|位|名|个(?:人|敌人|目标|队友|怪))', s):
+        return True
+    # Comparing recipient identities is not comparing loot, counts, or types.
+    return bool(re.search(r'目标|对象|的[人怪]|的(?:队友|敌人|友军|怪物)|' + action, s)
+                and re.search(person + r'(?:和|跟|与|同|还是|仍是|就是)(?:自己)?' + previous +
+                              r'[^，,]{0,16}(?:一样|相同|同一个|同一人|同一只|没变|那只|那位)', s))
+
+
+@lru_cache(maxsize=128)
+def relation_cues(query: str) -> frozenset[str]:
+    """Recognize relationships, not item names. Never expand exact search or evidence text."""
+    cues = set()
+    for span in request_spans(query):
+        s = canonical_phrase(span)
+        if addressable_state(s):
+            cues.add('addressable-state')
+        if previous_recipient(s):
+            cues.add('previous-recipient')
+            if (re.search(r'各自(?:独立)?记|各记|分别记|各算自己|分开记', s)
+                    or ('自己上' in s and re.search(r'(?:两[名个]|多名|不同)(?:同职业)?(?:英雄|施术者|持有者|使用者|攻击者)', query))):
+                cues.update(('separate-histories', 'addressable-state'))
+    return frozenset(cues)
+
+
+def relation_match(query: str, row: dict[str, Any]) -> bool:
+    return 'match_relation' in row and row['match_relation'] in relation_cues(query)
+
+
 def match_groups(query: str, row: dict[str, Any]) -> bool:
-    """AND across groups, OR within each group; absent groups preserve old behavior."""
-    return all(any(contains(query, str(term)) for term in group) for group in row.get("match_groups", []))
+    """AND of OR groups, with optional, local disambiguation of shared phrases."""
+    if not relation_match(query, row) and not all(
+            any(contains(query, str(term)) for term in group) for group in row.get("match_groups", [])):
+        return False
+    # An exception only cancels its own exclusion; it never creates a match.
+    for context in row.get("exclude_contexts", ()):
+        if (any(context_contains(query, term) for term in context["any"]) and
+                not any(context_contains(query, term) for term in context.get("unless", ()))):
+            return False
+    return True
 
 
 def route_score(query: str, route: dict[str, Any]) -> int:
+    return max((_route_score(span, route) for span in scoring_spans(query, route)), default=0)
+
+
+def _route_score(query: str, route: dict[str, Any]) -> int:
     if not match_groups(query, route):
         return 0
     score = sum(3 + min(4, len(signal) // 8) for signal in route.get("signals", []) if contains(query, signal))
+    if relation_match(query, route):
+        score = max(score, 3)
     return score + int(route.get("priority", 0)) if score else 0
 
 
 def anchor_score(query: str, anchor: dict[str, Any]) -> int:
+    return max((_anchor_score(span, anchor) for span in scoring_spans(query, anchor)), default=0)
+
+
+def _anchor_score(query: str, anchor: dict[str, Any]) -> int:
     if not match_groups(query, anchor):
         return 0
     matched = {canonical_phrase(term.lower()) for term in anchor.get("triggers", [])
@@ -117,7 +234,7 @@ def anchor_score(query: str, anchor: dict[str, Any]) -> int:
     for event in anchor.get('event_terms', ()):
         if contains(query, event) and any(contains(query, event + action) for action in anchor['action_terms']):
             matched.add(event)
-    if not matched:
+    if not matched and not (anchor.get('relation_trigger') and anchor['relation_trigger'] in relation_cues(query)):
         return 0
     if anchor.get('exclude_terms'):
         # A request to omit a secondary task (e.g. “不用写文本”) is not a request for it.
@@ -129,8 +246,8 @@ def anchor_score(query: str, anchor: dict[str, Any]) -> int:
                 return 0
     # A bare schema name is weaker than a complete mechanism or field phrase.
     # Count spelling variants (e.g. spaced and joined) only once.
-    score = sum(2 + min(4, len(term) // 8) for term in matched)
-    score += max(min(12, len(term) // 4) for term in matched)
+    score = sum(2 + min(4, len(term) // 8) for term in matched) or 2
+    score += max((min(12, len(term) // 4) for term in matched), default=0)
     if matched == {"update"} and "moddingupdate" in canonical_phrase(query):
         return 0
     return score + min(60, int(anchor.get("priority", 0)))
@@ -140,30 +257,48 @@ EXCLUDED_MECHANISMS = {
     "零血不死": r"(?:零|0)血不死",
     "size0": r"(?<![a-z0-9_])size[\s-]*0(?![a-z0-9_])|零体积|零体型",
     "ActorDot": r"(?<![a-z0-9_])(?:actordot|actor_dot|ad)(?![a-z0-9_])",
+    "群攻": r"群攻|群体攻击|群体技能|对群|(?<![a-z0-9_])aoe(?![a-z0-9_])",
+    "反击": r"反击|(?<![a-z0-9_])riposte(?![a-z0-9_])",
+    "死亡": r"死亡(?!抗|之门|打击)",
+    "守护": r"守护",
+    "额外出手": r"额外(?:出手|行动)",
+    "附魔": r"附魔",
+    "易伤": r"易伤",
 }
+
+# Consume *only* recognized nouns joined as a list. An open-ended negative
+# clause used to erase unrelated positive requirements further down the line.
+_NEGATIVE = re.compile(
+    r'(?<![非不])(?:不使用|不能使用|不能用|不允许使用|不允许|不得使用|不用|不要|禁止|禁用|不借助|'
+    r'不采用|无需使用|无需|排除|不含|不考虑|不涉及|(?<![有若当如])(?:没有|无))\s*(?:任何|使用|采用|引入)?\s*')
+_MECHANISM = re.compile('|'.join(f'(?P<{k}>{v})' for k, v in EXCLUDED_MECHANISMS.items()), re.I)
+_LIST_JOIN = re.compile(r'\s*(?:、|和|及|或(?:者)?|以及|与|/)\s*')
 
 
 def task_constraints(query: str) -> tuple[str, list[str]]:
     """Keep prohibitions visible, but never route a forbidden carrier as requested work."""
     excluded: set[str] = set()
-    def strip_clause(match: re.Match[str]) -> str:
-        clause = match.group(0)
-        negative = re.search(r"(?:不使用|不能使用|不能用|不允许使用|不允许|不得使用|不用|不要|禁止|禁用|不借助|不采用|无需使用|无需|排除)", clause)
-        if not negative:
-            return clause
-        prefix, tail = clause[:negative.start()], clause[negative.start():]
-        # A contrast starts a positive instruction, not another prohibited item.
-        contrast = re.search(r"(?:但(?:是)?|而)(?=允许|使用|可以|要|用)", tail)
-        suffix = ""
-        if contrast:
-            tail, suffix = tail[:contrast.start()], tail[contrast.start():]
-        for name, pattern in EXCLUDED_MECHANISMS.items():
-            if re.search(pattern, tail, flags=re.I):
-                excluded.add(name)
-                tail = re.sub(pattern, " ", tail, flags=re.I)
-        return prefix + tail + suffix
-    positive = re.sub(r"[^，,。；;\n]+", strip_clause, query.lower())
-    return positive, sorted(excluded)
+    text = query.lower()
+    parts, start = [], 0
+    for negative in _NEGATIVE.finditer(text):
+        if (negative.group().startswith(('禁', '不能', '不允许')) and
+                re.search(r'(?:如何|怎么|能|是否|为什么|能否)\s*$', text[max(0, negative.start()-8):negative.start()])):
+            continue
+        pos = negative.end()
+        names, end = [], pos
+        while item := _MECHANISM.match(text, pos):
+            names.append(item.lastgroup)
+            end = item.end()
+            join = _LIST_JOIN.match(text, end)
+            if not join:
+                break
+            pos = join.end()
+        if not names or re.match(r'\s*(?:吗|么|呢|[?？]|时|才|就|是否|的情况下才)', text[end:]):
+            continue  # questions or conditional mechanics, not simple exclusions
+        parts.extend((text[start:negative.start()], ' '))
+        excluded.update(names)
+        start = end
+    return ''.join(parts) + text[start:], sorted(excluded)
 
 
 _FIELD = re.compile(r"\.(?:<mode_id>_effects|[a-z_][a-z0-9_]*)", re.I)
@@ -458,7 +593,7 @@ def card_score(
     weight = max((value for src, value in source_weights.items() if src in doc_path), default=0)
     intended = weight or any(src in doc_path for src in preferred_sources or ())
     exact_title = title_rank(query, row)
-    if not exact_title and row.get('match_groups') and not match_groups(query, row):
+    if not exact_title and (row.get('match_groups') or row.get('exclude_contexts')) and not match_groups(query, row):
         return 0  # An alternative's heading alone need not imply a request for the workaround.
     score = 1000 * exact_title
     if exact_title == 4:
@@ -572,8 +707,29 @@ def effect_summary(row: dict[str, Any], query: str = "") -> str:
         if weight:
             selected.append((weight, line))
     focused = [s for _, s in sorted(selected, key=lambda x: -x[0])]
-    return compact([meanings[:1], row.get("parameter_type"), focused, limits[:1],
-                    behavior[:2], meanings[1:], limits[1:], behavior[2:], row.get("argument_semantics")], 520)
+    priority = []
+    if row['id'] == 'effect:target':
+        # A field token is not an enum. In '.target target', the second token is.
+        tokens = re.findall(r'[a-z0-9_]+', re.sub(r'\.target(?![a-z0-9_])', ' ', query.lower()))
+        values = list(dict.fromkeys(x for x in tokens if x in row['allowed_values']))
+        priority = discovery.target_focus(row, values)
+        if not values:
+            for ident, directory, value, note in discovery.intent_hints(query):
+                if ident == row['id'] and value:
+                    priority[:0] = [f'候选（{directory}）：' + discovery.target_meaning(row, value), note]
+        if not values and not focused:
+            priority.append('查看完整枚举：--discover target.all。')
+    else:
+        priority = [line for line in limits if discovery.high_risk(line)]
+        # A crash warning can live in engine behavior rather than constraints.
+        # Keep the requested value in front of unrelated scenarios, especially
+        # when the latter are old observations about a different game version.
+        if not priority:
+            danger = [line for line in behavior if discovery.high_risk(line)]
+            if danger:
+                priority = [*focused[:1], *danger[:1]]
+    return field_text([meanings[:1], priority, row.get("parameter_type"), focused, limits[:1],
+                       behavior[:2], meanings[1:], limits[1:], behavior[2:], row.get("argument_semantics")], 520)
 
 
 def entry_points(actor: str, budget: int = 6000, max_records: int | None = None) -> dict[str, Any]:
@@ -612,14 +768,14 @@ def entry_points(actor: str, budget: int = 6000, max_records: int | None = None)
             'next_step': '仅列 Info 固定 Effect 列表候选。用 --query "Header: .字段" 核对适用条件、目标与时序。'}
 
 
-def enchantment_fields(names: Iterable[str], query: str = '') -> list[dict[str, Any]]:
+def enchantment_fields(names: Iterable[str] = (), query: str = '', *, all_rows=False) -> list[dict[str, Any]]:
     """Read only named Buff triggers, not trinket _additional_effects or a release overview."""
     keys = {name for name in names if name.endswith('_additional_effect_ids')}
     doc = 'Buff/buff_schema.md'
     # Only a bare family request expands the group. Keep specific risk queries
     # (e.g. death enchantment + gain_loot) and explicit field lists focused.
     family = canonical_phrase(query) in ('死亡附魔', '被击杀附魔')
-    if not (keys or family) or not (ROOT / doc).is_file():
+    if not (keys or family or all_rows) or not (ROOT / doc).is_file():
         return []
     results = []
     for number, line in enumerate((ROOT / doc).read_text(encoding='utf-8').splitlines(), 1):
@@ -628,14 +784,19 @@ def enchantment_fields(names: Iterable[str], query: str = '') -> list[dict[str, 
         cells = line.strip('|').split('|', 1)
         key = cells[0].strip().strip('`')
         in_family = family and key.startswith('was_killed_') and key.endswith('_additional_effect_ids')
-        if (key in keys or in_family) and len(cells) == 2:
+        if (key in keys or in_family or (all_rows and key.endswith('_additional_effect_ids'))) and len(cells) == 2:
             results.append({'id': 'buff-trigger:' + key, 'kind': 'buff_trigger', 'keyword': key,
                             'text': cells[1].strip(), 'doc_path': doc, 'line': number})
     return results
 
 
 def info_summary(row: dict[str, Any]) -> str:
-    return compact([row.get("description"), row.get("parameter"), row.get("scope"), row.get("evidence")], 500)
+    return field_text([row.get("description"), row.get("parameter"), row.get("scope"), row.get("evidence")], 500)
+
+
+def discover(name='', focus='', budget=1600, limit=None, offset=0):
+    return discovery.discover(name, focus, budget, limit, offset, load=load_jsonl, entries=entry_points,
+                              enchantments=lambda: enchantment_fields(all_rows=True), features=retrieval_features)
 
 
 def buff_summary(row: dict[str, Any], query: str = "") -> str:
@@ -653,7 +814,7 @@ def buff_summary(row: dict[str, Any], query: str = "") -> str:
     subtype_info = []
     if matched:
         meanings = row.get("subtype_meanings", {})
-        subtype_info = [f"{key}：{compact(meanings[key], 180)}" if key in meanings else key for key in matched]
+        subtype_info = [f"{key}：{field_text(meanings[key], 180)}" if key in meanings else key for key in matched]
     elif subtypes:
         subtype_info = ["副类型：" + "、".join(subtypes[:4]) + (f"等 {len(subtypes)} 个" if len(subtypes)>4 else "")]
     classification = {k: ("有分歧" if k in row.get("classification_disputes", {}) else
@@ -661,8 +822,9 @@ def buff_summary(row: dict[str, Any], query: str = "") -> str:
                       for k, v in row.get("raw_amount_classification", {}).items()}
     if isinstance(semantics, str):
         semantics = [semantics]
-    return compact([labels, row.get("meaning"), semantics[:1], row.get("constraint"), row.get("constraints"),
-                    subtype_info, f"存档 ID {row['save_stat_type_id']}" if row.get('save_stat_type_id') is not None else None,
+    return field_text([labels, row.get("meaning"), semantics[:1], subtype_info if matched else [],
+                    row.get("constraint"), row.get("constraints"), subtype_info if not matched else [],
+                    f"存档 ID {row['save_stat_type_id']}" if row.get('save_stat_type_id') is not None else None,
                     classification, row.get("classification_note"), semantics[1:], row.get("notes"),
                     row.get("engine_behavior")], 700)
 
@@ -964,24 +1126,23 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
         str(anchor["id"])
         for _, anchor in ranked(anchors, lambda row: anchor_score(normalized, row))
     ]
-    selected_anchor_ids = list(direct_anchor_ids)
-    for route in selected_routes:
-        conditional = set(route.get("conditional_anchors", []))
-        selected_anchor_ids.extend(
-            anchor_id for anchor_id in route.get("required_anchors", [])
-            if anchor_id not in conditional or anchor_score(normalized, anchor_by_id.get(anchor_id, {})) > 0
-        )
-    # One controlled dependency hop, preserving the order that made the card relevant.
-    for anchor_id in list(selected_anchor_ids):
-        anchor = anchor_by_id.get(anchor_id)
-        if anchor:
-            selected_anchor_ids.extend(anchor.get("requires", []))
-    selected_anchors = []
-    for anchor_id in selected_anchor_ids:
-        anchor = anchor_by_id.get(anchor_id)
-        if anchor and anchor not in selected_anchors:
-            selected_anchors.append(anchor)
-    selected_anchors = selected_anchors[:6]
+
+    def anchors_for(chosen_routes):
+        ids = list(direct_anchor_ids)
+        for route in chosen_routes:
+            conditional = set(route.get('conditional_anchors', ()))
+            ids.extend(a for a in route.get('required_anchors', ())
+                       if a not in conditional or anchor_score(normalized, anchor_by_id.get(a, {})) > 0)
+        # One controlled dependency hop. Always keep direct matches ahead of route defaults.
+        # Counting history can also apply to a single target. If AOE was ruled
+        # out, don't spend a slot on its indirect dependency; leave the edge
+        # discoverable, and never suppress an explicit request (e.g. apply_once).
+        skip_dependencies = {'anchor:aoe-repeat'} if '群攻' in excluded_mechanisms else set()
+        for ident in list(ids):
+            ids.extend(a for a in anchor_by_id.get(ident, {}).get('requires', ()) if a not in skip_dependencies)
+        return [anchor_by_id[a] for a in dict.fromkeys(ids) if a in anchor_by_id][:6]
+
+    selected_anchors = anchors_for(selected_routes)
 
     # An explicit object or Header disambiguates .name, .target, .stun, etc.
     # Preserve the caller's field order. Exact Buff IDs also work without a
@@ -1021,8 +1182,10 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
         if direct:
             explicit_ids.add(row["id"])
             field_topics.extend(row.get("related_mechanics", []))
+        warnings = discovery.field_warnings(row, summary, summary_parts)
         exact.append({"kind": kind, "id": row["id"], "path": row.get("doc_path", "RAG/info_fields.jsonl"),
-                      "summary": summary, "order": (not direct, -priority, position if position >= 0 else len(query))})
+                      "summary": summary, "warnings": warnings,
+                      "order": (not direct, -priority, position if position >= 0 else len(query))})
 
     # A .<mode_id>_effects template is only relevant to skill Headers. Do not
     # interpret ordinary known Header fields or trigger names as mode IDs.
@@ -1068,7 +1231,16 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
             add_field("info_header", head, name, compact([row["purpose"], row["scope"], row["fields"]], 480),
                       direct=True, priority=3)
     header_fields = {r["keyword"].lower() for _, r in info_matches if r["header"].rstrip(":").lower() in headers}
-    effect_matches = ranked(load_jsonl("effect_keywords.jsonl"), lambda r: effect_score(field_query, fields, r))
+    save_ids = buff_save_ids(normalized)
+    effect_rows = load_jsonl('effect_keywords.jsonl')
+    effect_matches = ranked(effect_rows, lambda r: effect_score(field_query, fields, r))
+    # Explicit enum lookups should work even for values absent from legacy search_terms.
+    # Do not reinterpret a Header's target or a mere mention of “global” in a sentence.
+    if not (fields or headers or typed_buff or save_ids):
+        target = next((r for r in effect_rows if r['id'] == 'effect:target'), None)
+        if target and (normalized.strip() in target['allowed_values'] or
+                       (effect_context and bare_words.intersection(target['allowed_values']))):
+            effect_matches = [(101, target)] + [(s, r) for s, r in effect_matches if r is not target]
     explicit_effects = {r["keyword"].lower() for score, r in effect_matches if score == 100}
     for score, row in effect_matches[:max(3, len(fields))]:
         key = row["keyword"].lower()
@@ -1076,7 +1248,7 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
             continue
         if not fields and key[1:] in {"skill", "riposte", "tag", "stealth"} and typed_buff and not effect_context:
             continue
-        direct = key in fields or ((effect_context or normalized.strip() == key[1:]) and key[1:] in words)
+        direct = score == 101 or key in fields or ((effect_context or normalized.strip() == key[1:]) and key[1:] in words)
         add_field("effect", row, key, effect_summary(row, normalized), direct=direct, priority=3 if effect_context else 2)
     info_count = 0
     for score, row in info_matches:
@@ -1091,7 +1263,6 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
         info_count += 1
         if info_count >= max(3, len(info_fields), max_records if headers else 0):
             break
-    save_ids = buff_save_ids(normalized)
     numbered: dict[tuple[str, int], dict[str, Any]] = {}
     # Retain a JSON path's last component (e.g. actor.buff_group.123.rule) only for save lookup.
     buff_query = normalized if save_ids else field_query
@@ -1254,7 +1425,9 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
     # Mechanism prose outranks weak lexical matches. Dotted fields, typed
     # identifiers and standalone exact lookups still lead in a small budget.
     def append_field(row: dict[str, Any]) -> None:
-        records.append({"type": row["kind"], "id": row["id"], "text": row["summary"], "path": row["path"]})
+        records.append({"type": row["kind"], "id": row["id"], "text": row["summary"], "path": row["path"],
+                        "excerpted": '…' in row['summary'] or bool(row.get('warnings')),
+                        **({'warnings': row['warnings']} if row.get('warnings') else {})})
 
     def append_card(row: dict[str, Any]) -> None:
         span = row.get('source_span', {})
@@ -1306,7 +1479,8 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
                     kind, text = 'info_field', info_summary(row)
                 else:
                     kind, text = 'buff', buff_summary(row, normalized)
-                append_field({'id':ident, 'kind':kind, 'summary':text, 'path':row['doc_path']})
+                append_field({'id':ident, 'kind':kind, 'summary':text, 'path':row['doc_path'],
+                              'warnings': discovery.field_warnings(row, text, summary_parts)})
 
     lookup_count = len(records)
     if description_facts:
@@ -1361,19 +1535,130 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
     for trigger in sorted(enchantment_fields(words, normalized), key=lambda r: normalized.find(r['keyword'])):
         records.append({'type': trigger['kind'], 'id': trigger['id'], 'text': trigger['text'],
                         'path': f"{trigger['doc_path']}:{trigger['line']}"})
+    # Reserve only the dimensions actually present in a behavioral question. Never
+    # displace a deliberate lookup, a named trigger or an excluded implementation.
+    broad = {'anchor:buff-schema', 'anchor:object-boundary', 'anchor:buff-rule-audit',
+             'anchor:path-layout', 'anchor:encoding', 'anchor:timing-layers'}
+    def concrete(anchor, minimum=3):
+        return anchor.get('match_groups') or anchor.get('risk') or anchor_score(normalized, anchor) >= minimum
+
+    strong_anchor = any(a['id'] not in broad and concrete(a, 8) for a in focused)
+    candidates, secondary = [], []
+    lexical = False
+    if not (records or direct_lookup or detours or fact_ids or fields or headers or explicit_ids or
+            save_ids or {'ActorDot', 'size0', '零血不死'}.intersection(excluded_mechanisms) or
+            any(r['kind'] == 'description_entry' for r in exact)):
+        scopes = typed_buff or ({'rule_type'} if 'rule' in words else {'effect'} if effect_context else set())
+        alternatives = []
+        candidates = discovery.candidate_rows(normalized, scopes, load=load_jsonl, features=retrieval_features,
+                                              enchantments=lambda: enchantment_fields(all_rows=True),
+                                              alternatives=alternatives)
+        if alternatives and not (candidates or exact or strong_anchor or vanilla):
+            choices = '、'.join('--discover ' + f for f in alternatives[:3])
+            lookup_notes.append(f'多个字段的释义接近。可用 {choices} 加 --focus 机制词比较，不按表内顺序选定。')
+        # A specific mechanic or named vanilla item remains the answer. A
+        # definition can still expose its relevant field as a separate lead.
+        lexical = bool(candidates and candidates[0]['match_method'] in ('definition','multi'))
+        if lexical:
+            # An authored term is stronger than a mention in a definition.
+            # A short noun alone is not (e.g. an illness vs curing one).
+            named = any(score >= 95 and any(len(term) >= 4 and contains(normalized, term)
+                        for term in row.get('search_terms', ())) for score, row in effect_matches)
+            routed = any(a['id'] not in broad and concrete(a) for a in focused)
+            if named and candidates[0]['match_method'] != 'multi':
+                candidates = []
+            elif strong_anchor or (not scopes and (routed or vanilla)):
+                secondary, candidates = candidates[:3], []
+        elif strong_anchor:
+            candidates = []
+        # A topic routed by both its authored gate and its search phrase is a
+        # direct hit. A field suggested from the question is only a lead.
+        if candidates and cards and cards[0].get('match_groups') and any(
+                contains(normalized, s) for s in cards[0].get('search_terms', [])):
+            append_card(cards[0])
+        records.extend(candidates[:3])
+    if candidates:
+        # The actor in a behavioral request is not necessarily the file being
+        # edited. Don't attach unrelated Info defaults just because the actor
+        # is named. Preserve actual Info requests, direct hits and dependencies.
+        if not (info_context or exact or any(r['id'].startswith('info-field:') for r in candidates)):
+            def actor_only(route):
+                if route['id'] != 'route:info.definition':
+                    return False
+                signals = {s for s in route['signals'] if contains(normalized, s)}
+                return bool(signals) and signals <= {'英雄', '怪物'}
+
+            active = [r for r in selected_routes if not actor_only(r)]
+            if len(active) != len(selected_routes):
+                selected_routes = active or [next(r for r in routes if r['id'] == 'route:research-fallback')]
+                route_ids = {r['id'] for r in selected_routes}
+                selected_anchors = anchors_for(selected_routes)
+        # Bridge a paraphrased Effect action (推第二格 vs 击退) only to an
+        # anchor that names AND cites the action. Holding a condition is not
+        # a request for every special case mentioning the same Rule.
+        hinted_fields = {r['path']: r['id'].rsplit(':', 1)[-1] for r in candidates[:3]
+                         if r['id'].startswith('effect:') and not r.get('value')
+                         and not r['directory'].startswith('convert.')}
+        if hinted_fields and not lexical:
+            for anchor in anchors:
+                if (anchor not in selected_anchors and not anchor.get('match_groups') and
+                        anchor.get('retrieval_status') not in discovery.RETIRED and
+                        any(isinstance(path, str) and hinted_fields.get(path) in anchor.get('triggers', [])
+                            for path in anchor.get('source_refs', []))):
+                    append_anchor(anchor)
+                    break
+        # A weak alias such as '回合' should not reintroduce the personal timer
+        # when the requested clock was explicitly the whole round (or vice versa).
+        if any(r['directory'] == 'duration' for r in candidates):
+            exact = [r for r in exact if not r['id'].startswith('buff-duration:')]
+        # A short common word can also be a skill name. A request by name or ID
+        # still keeps the vanilla match; avoid filling a design query with homonyms.
+        if not re.search(r'原版|职业|英雄|怪物|饰品名|技能名|道具名|扎营|[「“"《]|[a-z]+_[a-z]+', normalized):
+            vanilla = [v for v in vanilla if len(v['text'].split('；')[0]) > 2]
+        # Prefer a precise answer to an unrelated section matching e.g. “加成”.
+        # Keep cards that share a source with a direct anchor, a search phrase or
+        # a located candidate. Required anchors are still evaluated independently.
+        docs = {e['to'][len('mechanic:'):] for e in related_records([r['id'] for r in candidates])
+                if e['to'].startswith('mechanic:')}
+        refs = {str(p).split('#', 1)[0] for a in focused if a['id'] not in broad for p in a.get('source_refs', [])}
+        # A relation points at a *topic*, not all of its sections. For example,
+        # 同时击 in 同时击退 should not pull in a section about 同时击杀.
+        keys = {r.get('value') or r['id'].rsplit(':', 1)[-1] for r in candidates}
+        keys.difference_update({'target', '.target', 'skill', 'round'})
+        if lexical and route_ids == {'route:research-fallback'}:
+            # With no authored route, a shared word like “概率” alone does
+            # not justify attaching a different domain's rule. Retain named
+            # sources, links, concrete matches and all declared dependencies.
+            required = {dep for a in selected_anchors + selected_routes
+                        for dep in a.get('requires', []) + a.get('required_anchors', [])}
+            paths = {row['path'] for row in candidates}
+            unrelated = {a['id'] for a in focused if not concrete(a) and a['id'] not in required
+                         and not any(p in paths or Path(p).stem in docs for p in a.get('source_refs', [])
+                                     if isinstance(p, str))
+                         and not any(contains(a.get('claim', ''), key) for key in keys)}
+            focused = [a for a in focused if a['id'] not in unrelated]
+            selected_anchors = [a for a in selected_anchors if a['id'] not in unrelated]
+        cards = [r for r in cards if any(contains(normalized, s) for s in r.get('search_terms', []))
+                 or ((r['doc_path'] in refs or Path(r['doc_path']).stem in docs) and
+                     any(contains(r['heading'] + ' ' + r['abstract'], name) for name in keys))]
     records.extend(vanilla)
     # Schema and route cues ("英雄", "目录", "Buff", etc.) still belong
     # in the pack but a matched specific mechanism should not be buried by them.
-    broad = {'anchor:buff-schema', 'anchor:object-boundary', 'anchor:buff-rule-audit',
-             'anchor:path-layout', 'anchor:encoding', 'anchor:timing-layers'}
     # Explicit schema requests should precede snippets that merely contain
     # the same fields. A bare 'Buff' or a lifecycle query stays broad.
     if re.search(r'buff(?:定义)?(?:骨架|结构|模板|格式|必填|必写|必需字段|标准写法|完整定义)|标准buff定义|buff_schema|缺少remove_if_not_active|remove_if_not_active省略',
                  canonical_phrase(normalized)):
         broad.discard('anchor:buff-schema')
     for anchor in focused:
-        if anchor['id'] not in broad and not anchor.get('entry_overview'):
+        if anchor['id'] not in broad and not anchor.get('entry_overview') and (not secondary or concrete(anchor)):
             append_anchor(anchor)
+    if secondary:
+        # Keep specific, directly matched evidence together, without letting
+        # generic single-word anchors crowd out the requested dimensions.
+        records.extend(secondary)
+        for anchor in focused:
+            if anchor['id'] not in broad and not anchor.get('entry_overview') and not concrete(anchor):
+                append_anchor(anchor)
     for row in exact:
         if row["id"] not in explicit_ids:
             append_field(row)
@@ -1385,8 +1670,13 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
             append_anchor(anchor)
     for anchor in selected_anchors:
         if anchor not in focused:
+            if (candidates and anchor['id'] == 'anchor:evidence' and route_ids == {'route:research-fallback'}
+                    and not any(anchor['id'] in a.get('requires', []) for a in focused)):
+                continue  # Already in the protocol; a generic fallback is not corroborating evidence.
             append_anchor(anchor)
     for route in selected_routes:
+        if candidates and route['id'] == 'route:research-fallback':
+            continue
         records.append({"type":"route", "id":route['id'], "text":compact(route.get('intent'),180), "path":"RAG/agent_routes.jsonl"})
 
     if direct_lookup:
@@ -1408,10 +1698,21 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
             # Do not silently replace the decisive first record with a shorter
             # generic fallback. Preserve its ID, path and a marked excerpt.
             room = budget - used - size + len(record["text"])
-            if kept or room < 80:
+            if (kept and not (record['type'] == 'anchor' and all(k.get('candidate_only') for k in kept))) or room < 80:
                 continue
-            record = dict(record, text=query_excerpt(record["text"], normalized, room), excerpted=True)
+            text = (field_text(record['text'], room) if record['type'] in ('buff','effect','info_field','candidate') or kept
+                    else query_excerpt(record['text'], normalized, room))
+            # The budget can shorten an already qualified summary a second time.
+            # Check its *previous* text as well as any warnings from the source.
+            if record['type'] in ('buff', 'effect', 'info_field', 'candidate'):
+                warnings = list(record.get('warnings', []))
+                warnings.extend(discovery.field_warnings({'meaning': record['text']}, text, summary_parts))
+                if warnings:
+                    record = dict(record, warnings=list(dict.fromkeys(warnings)))
+            record = dict(record, text=text, excerpted=True)
             size = len(record["text"]) + len(record["id"]) + len(record["path"]) + 30
+        if record['text'].endswith('…'):
+            record = dict(record, excerpted=True)
         kept.append(record)
         used += size
     return {
@@ -1425,7 +1726,7 @@ def make_pack(query: str, budget: int, max_records: int, include_history: bool =
         "used_characters": used,
         "budget_characters": budget,
         "related":related_records([r['id'] for r in kept], limit=6),
-        "next_step":"Read decisive records first; expand their exact sections or --record ID --related when needed. Distinguish confirmed premises, deductions, and engine hypotheses; links do not limit possible associations. Missing hits are not unknown facts.",
+        "next_step":"候选与节选只供定位。用 --record ID --related 核对原文与依赖；缺少命中不等于不能实现。",
     }
 
 
@@ -1454,6 +1755,8 @@ def lookup_record(ident: str, related: bool = False) -> dict[str, Any]:
         return result
     if re.fullmatch(r'document:.+:(?:paragraphs:\d+|table:\d+:row:\d+)', ident) or ident.startswith('xml:'):
         files = ('document_chunks',)
+    elif ident.split(':', 1)[0] in discovery.TABLES:
+        files = (discovery.TABLES[ident.split(':', 1)[0]],)
     elif ident.startswith('audio:'):
         files = ('vanilla_audio',)
     elif ident.startswith('detour:'):
@@ -1497,6 +1800,30 @@ def lookup_record(ident: str, related: bool = False) -> dict[str, Any]:
     raise ValueError('Record not found: '+ident)
 
 
+def print_page(pack, as_json):
+    if as_json:
+        print(json.dumps(pack, ensure_ascii=False, indent=2))
+        return
+    print(pack['title'] + (f" [{pack['view']}]" if pack.get('view') else ''))
+    if pack.get('path'):
+        span = pack.get('source_span', {})
+        line = span.get('start_line') or pack.get('line')
+        print('来源：' + compact(pack['path'], 300) + (f':{line}' if line else ''))
+    for key in ('evidence_level', 'status', 'retrieval_status'):
+        if pack.get(key):
+            print(f'{key}: {pack[key]}')
+    for message in pack.get('warnings', []):
+        print('注意：' + message)
+    if pack['note']:
+        print(pack['note'])
+    for row in pack['records']:
+        print(row['text'])
+    for edge in pack.get('related', []):
+        print(f"{edge['relation']} → {edge['to']}")
+    print(f"匹配 {pack['total_records']} 项，本页 {len(pack['records'])} 项，正文 "
+          f"{pack['used_characters']}/{pack['budget_characters']} 字。{pack['next_step']}")
+
+
 def main() -> None:
     # The desktop shell may decode subprocess output as UTF-8 even when
     # Python inherited a legacy Windows code page.
@@ -1506,26 +1833,57 @@ def main() -> None:
     selector = parser.add_mutually_exclusive_group(required=True)
     selector.add_argument("--query", help="Task summary, preferably with file type and explicit fields.")
     selector.add_argument('--record', help='Expand one stable ID, including exact section and metadata.')
+    selector.add_argument('--discover', nargs='?', const='', metavar='CATEGORY',
+                          help='列能力目录或一个分组，如 condition.guard、target.adjacent、convert。')
+    parser.add_argument('--focus', metavar='TERM', help='按含义过滤目录，或在单条记录中定位枚举、字段或原词。')
+    parser.add_argument('--view', choices=('brief', 'focus', 'evidence', 'full'),
+                        help='记录视图：要点、局部、证据、完整 JSON。--record 单独使用保留完整 JSON。')
     selector.add_argument('--audio', help='Find FMOD objects by event:/, snapshot:/, directory/, GUID, Bank or name.')
-    parser.add_argument('--offset', type=int, default=0, help='Zero-based first result for --audio.')
+    parser.add_argument('--offset', type=int, default=0, help='Zero-based first item for --audio, --discover or record excerpts.')
     selector.add_argument('--entry-points', choices=('hero', 'monster'),
                           help='List candidate Info Effect fields by actor before selecting a trigger.')
     parser.add_argument('--related', action='store_true', help='Show one-hop relations for --record.')
     parser.add_argument('--include-history', action='store_true', help='Allow historical or withdrawn cards in search.')
-    parser.add_argument("--budget", type=int, default=6000, help="Maximum output characters, default: 6000.")
+    parser.add_argument('--budget', type=int, help='条目正文预算，不含元数据。目录与节选默认 1600；查询默认 6000、最少 800。单用 --record 加预算转要点。')
     parser.add_argument("--max-records", type=int, help="Maximum records (default: 10 for queries, all for entry points).")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON.")
     args = parser.parse_args()
+    if args.offset < 0 or (args.budget is not None and args.budget < 1) or (args.max_records is not None and args.max_records < 1):
+        parser.error('--offset 不能为负；--budget、--max-records 必须为正。')
+    if args.focus is not None and (not args.focus.strip() or (args.record is None and args.discover is None)):
+        parser.error('--focus 仅用于 --discover 或 --record，且关键词不能为空。')
+    if args.view and args.record is None:
+        parser.error('--view 仅用于 --record。')
+    if args.record is not None and (bool(args.focus) != (args.view == 'focus') and args.view):
+        parser.error('--view focus 需要 --focus 词；其他视图不能与 --focus 合用。')
+    bounded = args.budget is not None or args.max_records is not None or args.offset
+    if args.view == 'full' and bounded:
+        parser.error('--view full 不裁剪；请移除预算和分页参数，或改用 --view brief / --focus。')
+    if args.related and args.record is None:
+        parser.error('--related 仅用于 --record。')
     from kb_update import notify
     notify(ROOT)
-    if args.record:
-        print(json.dumps(lookup_record(args.record,args.related),ensure_ascii=False,indent=2))
+    limit = args.max_records
+    if args.record is not None or args.discover is not None:
+        try:
+            if args.record is not None:
+                view = args.view or ('focus' if args.focus else 'brief' if bounded else 'full')
+                record = lookup_record(args.record, args.related)
+                if view == 'full':
+                    print(json.dumps(record, ensure_ascii=False, indent=2))
+                    return
+                pack = discovery.record_view(record, view, args.focus, args.budget or 1600, limit, args.offset, summary_parts)
+            else:
+                pack = discover(args.discover, args.focus, args.budget or 1600, limit, args.offset)
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
+        print_page(pack, args.json)
         return
-    limit = max(1, args.max_records) if args.max_records is not None else None
+    budget = args.budget or 6000
     if args.audio is not None:
         if not args.audio.strip() or args.offset < 0:
             parser.error('--audio 需要非空检索词，--offset 不得为负。')
-        pack = audio_page(args.audio, max(1, args.budget), limit or 10, args.offset)
+        pack = audio_page(args.audio, budget, limit or 10, args.offset)
         if args.json:
             print(json.dumps(pack, ensure_ascii=False, indent=2))
         else:
@@ -1537,10 +1895,10 @@ def main() -> None:
             print(f"匹配 {pack['total_records']} 项，本页 {len(pack['records'])} 项。{pack['next_step']}")
         return
     if args.offset:
-        parser.error('--offset 仅用于 --audio。')
+        parser.error('--offset 仅用于 --audio、--discover 或 --record 节选。')
     if args.entry_points:
         try:
-            pack = entry_points(args.entry_points, max(1, args.budget), limit)
+            pack = entry_points(args.entry_points, budget, limit)
         except (OSError, ValueError, KeyError) as exc:
             parser.error(f'Cannot read Info entry points: {exc}')
         if args.json:
@@ -1552,7 +1910,7 @@ def main() -> None:
                 print(f"只列出 {len(pack['records'])}/{pack['total_records']} 项；增大 --budget 或 --max-records。")
             print(pack['next_step'])
         return
-    pack = make_pack(args.query, max(800, args.budget), limit or 10, args.include_history)
+    pack = make_pack(args.query, max(800, budget), limit or 10, args.include_history)
     if args.json:
         print(json.dumps(pack, ensure_ascii=False, indent=2))
         return
@@ -1569,10 +1927,14 @@ def main() -> None:
     if pack["routes"]:
         print("Routes: " + ", ".join(pack["routes"]))
     for record in pack["records"]:
-        print(f"\n[{record['type']}] {record['id']}\n{record['text']}\nSource: {record['path']}")
+        marker = ' · 节选' if record.get('excerpted') else ''
+        print(f"\n[{record['type']}{marker}] {record['id']}\n{record['text']}\nSource: {record['path']}")
+        for warning in record.get('warnings', []):
+            print('注意：' + warning)
     print(f"\nBudget: {pack['used_characters']}/{pack['budget_characters']} characters")
     if pack['related']:
-        print('Related (optional, not loaded): '+ '; '.join(f"{r['relation']} -> {r['to']}" for r in pack['related']))
+        print('Related (optional, not loaded): '+ '; '.join(f"{r['relation']} -> {r['to']}" for r in pack['related'][:3])
+              + (' … (--record ID --related)' if len(pack['related']) > 3 else ''))
     print(pack["next_step"])
 
 

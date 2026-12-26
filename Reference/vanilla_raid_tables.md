@@ -324,6 +324,10 @@ Steam Win64 Build 28385，原版资源静态核对，不是所有 Mod 的固定�
 
 出本前给英雄喝圣水，若疾病抗性 Buff 在出本结算判定时仍生效，可降低该英雄获得疾病的概率。原版 `holy_water` Effect（`effects/base.effects.darkest` 第 1938 行）写 `.duration 3`，其中 `holy_water_disease_resist`（`shared/buffs/base.buffs.json` 第 8383 行）使疾病抗性增加 33 个百分点。
 
+**返镇闪退风险（Steam Win64 Build 28385）**：出本前喝圣水后，返回小镇时可能闪退。已确认这类闪退由动画残留引起，尚不清楚什么条件会触发残留。知识库编写者反馈风险较高，未提供具体发生率。
+
+**以下规避办法均未验证**：不在即将返镇时喝圣水；如果已经喝了，可尝试多等一会儿、做几次其他操作，或再过一回合后返镇。不能把一回合当作安全间隔。延后出本时，仍要看结算时疾病抗性 Buff 是否还生效。
+
 | `shared/rules.json` 字段 | 原版表值 |
 |---|---:|
 | `disease_after_quest_min_chance` | `0.05` |
@@ -350,6 +354,18 @@ Steam Win64 Build 28385，原版资源静态核对，不是所有 Mod 的固定�
 | 解锁节点 `d` | 100% |
 
 数值见 `campaign/town/buildings/sanitarium/sanitarium.building.json:57,67–70`。节点见 `upgrades/building/sanitarium.upgrades.json:67` 下的 `sanitarium.disease_quirk_cost` 升级树。原版中文升级提示见 `localization/miscellaneous.string_table.xml:44763`。血病四种状态的 `can_modify_in_activity` 均为 `false`。[配置与适用范围](../Mechanics/46-怪癖描述显示与奇物手贱提示.md#疗养院医疗室一次治愈全部疾病的配置)
+
+## 移除负面特质概率的原版模板
+
+[高度可信] Win64 Build 28385：`remove_negative_quirk_chance` 不改变移除红癖的概率。本体及官方单机 DLC 未引用这 9 条定义。
+
+| Buff ID | `amount` |
+|---|---|
+| `SANITARIUMTREATMENTCHANCE10`、`SANITARIUMTREATMENTCHANCE20`、`SANITARIUMTREATMENTCHANCE30` | 0.1、0.2、0.3 |
+| `TRINKET_SANITARIUMTREATMENTCHANCE_B1`、`TRINKET_SANITARIUMTREATMENTCHANCE_B2`、`TRINKET_SANITARIUMTREATMENTCHANCE_B3` | 0.05、0.1、0.15 |
+| `TRINKET_SANITARIUMTREATMENTCHANCE_D1`、`TRINKET_SANITARIUMTREATMENTCHANCE_D2`、`TRINKET_SANITARIUMTREATMENTCHANCE_D3` | −0.03、−0.05、−0.1 |
+
+`shared/buffs/base.buffs.json:4774–4812、12596–12673`。
 
 ## DoT 致死、暴击击杀与尸体
 
@@ -413,6 +429,29 @@ Steam Win64 Build 28385，原版资源静态核对，不是所有 Mod 的固定�
 `dlc/735730_color_of_madness/` 下，`monsters/thing/` 的 `thing_A`、`thing_B`、`thing_C` 都用 `thing_A` 这个 brain。各自的 `consume_self_once` 和 `consume_self` 都指向 `~1234`；依次按 A、B、C 分别调用 `Summon Kyle 1`、`Summon Kyle 3`、`Summon Kyle 5`，召唤 `corpse_crystal_A/B/C`。三条召唤 Effect 都写 `.summon_does_roll_initiatives 1`。
 
 `raid/ai/color_of_madness.monster_brains.json` 的这两条额外行动均写 `is_round_start`、`is_pre_turn` 为真。`consume_self_once` 为 `guaranteed`、`round_min: 2`，冷却 9999；`consume_self` 为 `hp_ratio_threshold`、`round_min: 3`。这里列的是定义，不是实战必按顺序各施放一次。见[单刷连续重返星空](../Mechanics/09-initiative行动点.md#怪物-ai-回合外行动与无限重返星空)。
+
+## 星空怪的出本奖励怪癖
+
+原版《疯狂的色彩》星空怪 `thing_A`、`thing_B`、`thing_C` 的 `loot: .raid_finish_quirk_class_id` 列表相同。以下是 **Info 的书写顺序**，不是领取顺序。12 项都写了 `random_chance: 0.0` 和名册限一标签 `singleton`。同一怪癖库中的 `twilight_dreamer` 也限一，但不在这张奖励表里。
+
+| Info 行 | 怪癖 ID | 原版简中名 |
+|---:|---|---|
+| 15 | `scythemaster` | 用刀大师 |
+| 16 | `husk_slayer` | 瘪壳杀手 |
+| 17 | `alien_eye` | 棱镜之眼 |
+| 18 | `alien_precision` | 棱镜准度 |
+| 19 | `alien_speed` | 棱镜速度 |
+| 20 | `alien_force` | 棱镜力量 |
+| 21 | `alien_calm` | 棱镜镇定 |
+| 22 | `alien_purity` | 棱镜纯度 |
+| 23 | `alien_healing` | 棱镜凝固 |
+| 24 | `alien_solidity` | 棱镜坚固 |
+| 25 | `alien_stability` | 棱镜稳定 |
+| 26 | `alien_isolation` | 棱镜隔离 |
+
+按[专题 46](../Mechanics/46-怪癖描述显示与奇物手贱提示.md)的全零权重规则推得：若 12 项都可发，选末项「棱镜隔离」；若仅它已被名册中的英雄持有，末个可发项就是「棱镜稳定」。这是按配置推导的例子，不是逐项实测的固定发放表。
+
+文件核对（Win64 Build 28385）：`dlc/735730_color_of_madness/` 下的 `monsters/thing/thing_{A,B,C}/thing_{A,B,C}.info.darkest:15–26`、`shared/quirk/com.quirk_library.json` 和 `localization/CoM.string_table.xml:6121–6132`。见[候选及版本对照](../Mechanics/46-怪癖描述显示与奇物手贱提示.md)。
 
 ## 任务奇物目标类型与地图落点
 

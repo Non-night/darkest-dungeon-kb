@@ -20,7 +20,9 @@ Buff `duration_type`
 # 引擎行为（重要）
 - 正常扣减事件：个人回合结束后，持续时间减 1。
 - 迄今未发现它与 `round` 不等同的情况，目前按等效处理。
-- 知识库编写者2026-11-08实测确认：回合结束附魔turn_end_additional_effect_ids先触发，再进行round/after_turn持续时间扣减；1回合附魔Buff及1回合抑制Buff在该次触发时仍有效。同一时序严格顺序与类型组合已测，时序分离未测。
+- 知识库编写者 2026-11-08 实测：回合结束附魔 `turn_end_additional_effect_ids` 先触发，再扣减 `round` 或 `after_turn`。只剩 1 回合的自疗附魔或抑制 Buff 此时仍有效。两者的同一时序施加先后与类型组合已测，分时序施加未测。
+- Win64 Build 28385，英雄按 End Turn：原生燃烧结算、衰减 → 个人回合结束附魔 → 本类 Buff 扣时。只剩 1 回合的硬减伤仍能挡住这一跳，回合末治愈则已来不及。未比较两种扣时彼此的先后，见[专题 17](../../Mechanics/17-Buff持续时间类型与实际清除.md)。
+- Win64 Build 28385：英雄在未击杀攻击中自施单阶段 `after_turn_attack` 型 AD，完成效果早于个人回合结束附魔，两者内部 Effect 均为 `.queue false`。有一次在附魔清除 AD 识别 Buff、施加回合末识别 Buff 后，本类附魔载体和硬减伤仍各剩 1 回合，随后才到期。见[专题 17](../../Mechanics/17-Buff持续时间类型与实际清除.md#未击杀攻击中的燃烧actordot回合结束附魔与扣时)。
 - 若 Buff 在当前行动者的技能期间施加给其自身，`duration 1` 会在该技能结束后的本次个人回合结束时减至 0，与 `round 1` 相同。
 - 所受增减益持续时间修正或错误跳过回合结束可能改变实际结果；只有明确使用这些极端机制时再单独检查。
 - 持续类型只规定正常扣减事件；`remove_if_not_active`、`remove_on_battle_complete` 和 Buff 源的自动清除仍可能使 Buff 提前消失。

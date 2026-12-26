@@ -1,6 +1,7 @@
 """Detect documented Inui extensions from the current game session."""
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,8 @@ import subprocess
 
 EXTENSIONS = ("buff_icon", "custom_type_effects", "dd_immune", "hero_level_cap", "level_up_buff", "hero_aura")
 AURA_FIELDS = {".living_other_enemy_buffs", ".living_hero_buff_instance_ids"}
+LEVEL_UP_BUFF_FIELDS = {".id", ".level", ".source", ".sourcedata", ".stack"}
+INFO_FIELD = re.compile(r"\.[a-zA-Z_][a-zA-Z0-9_]*\Z")
 INSTALL_FAILURE = re.compile(
     r"\[(?:FAIL|ERROR|FATAL)\]|incompatible game version|\bnot (?:installed|patching|enabled)\b|"
     r"\b(?:installation|install|patch|hook) failed\b|\bfailed to (?:install|patch|enable)\b|"
@@ -188,18 +191,21 @@ def hero_buffs(header: str, tail: str, sources: set[str]) -> tuple[list[str], st
         return [], f"{header} 缺少参数。"
     if not aura and not tokens[0].startswith("."):
         tokens.insert(0, ".id")
+    fields = AURA_FIELDS if aura else LEVEL_UP_BUFF_FIELDS
     ids = []
     counts = {}
     start = 0
     while start < len(tokens):
         key = tokens[start]
         end = start + 1
-        while end < len(tokens) and not tokens[end].startswith("."):
+        while end < len(tokens) and not INFO_FIELD.fullmatch(tokens[end]):
             end += 1
         values = [t[1:-1] if t.startswith('"') else t for t in tokens[start+1:end]]
         start = end
-        if aura and key not in AURA_FIELDS:
-            return [], f"英雄光环不支持 {key}。"
+        if key not in fields:
+            if INFO_FIELD.fullmatch(key):
+                continue
+            return [], f"{header} 不支持参数 {key}。"
         if aura or key == ".id":
             counts[key] = counts.get(key, 0) + len(values)
             if not values or not all(v.strip() for v in values) or (aura and counts[key] > 8):
@@ -224,24 +230,36 @@ def hero_buffs(header: str, tail: str, sources: set[str]) -> tuple[list[str], st
                      v.casefold() in source_names or ("bsrc_" + v.casefold()) in source_names)
         elif key == ".sourcedata":
             valid = numeric
-        elif key == ".stack":
+        else:  # .stack
             valid = v in {"true", "false"}
-        else:
-            return [], f"level_up_buff: 未知参数 {key}。"
         if not valid:
             return [], f"level_up_buff: {key} 的值 {v!r} 不合法。"
+    if not ids:
+        return [], f"{header} 缺少 Buff ID。"
     return ids, None
+
+
+def _known_info_tokens(tokens: Iterable[str], fields: set[str]) -> Iterator[str]:
+    skipping = False
+    for token in tokens:
+        if INFO_FIELD.fullmatch(token):
+            skipping = token not in fields
+        if not skipping:
+            yield token
 
 
 def check_info(header: str, tail: str, hero: bool) -> str | None:
     if header == "level_cap:" and hero:
-        match = re.fullmatch(r"\s*(?:\.(?:max|cap)\s+)?([+-]?[0-9]+)\s*", tail)
-        if match:
+        tokens = re.findall(r'"[^"\r\n]*"|[^\s]+', tail)
+        known = " ".join(_known_info_tokens(tokens, {".max", ".cap"}))
+        if re.fullmatch(r"(?:\.(?:max|cap)\s+)?[+-]?[0-9]+", known):
             return None
         return "level_cap: 需要一个整数，可用 .max 或 .cap。"
-    tokens = iter(re.findall(r"[^\s,]+", tail.lower()))
-    if not tail.strip(" \t,"):
+    tokens = re.findall(r'"[^"\r\n]*"|[^\s,]+', tail.lower())
+    known = list(_known_info_tokens(tokens, {"." + name for name in IMMUNITIES}))
+    if not known:
         return "immune: 需要至少一个免疫参数。"
+    tokens = iter(known)
     for token in tokens:
         if token in IMMUNITIES:
             continue

@@ -15,7 +15,8 @@ actorStatus
 # 固定值 / 参数候选
 - `string`：`tagged`、`poisoned`、`bleeding`、`stunned`、`virtued`、`afflicted`、`burning`、`dazed`
 # 语义
-- 检查技能目标或 Effect 最终目标的状态，群体按目标分别判定。新版可用 `dazed` 判断目标迷乱；不能区分旧迷乱与本次刚施加的迷乱。检查自身用 `is_actor_status`，两者的版本依据不同。
+- 检查技能目标或 Effect 最终目标的状态，群体按目标分别判定。新版可用 `dazed` 判断目标迷乱；不能区分旧迷乱与本次刚施加的迷乱。固定查持有者自身用 `is_actor_status`；目标恰为本人时 `actorStatus` 也可成立。两者的版本依据不同。
+- Build 28385 自用技能 `effect_chance` 实测：本人挂标记、流血、腐蚀、燃烧时，`tagged`、`bleeding`、`poisoned`、`burning` 都成立，队友均只取反成立。双方未具备的 `stunned`、`dazed`、`virtued`、`afflicted` 只有取反成立，未测阳性。 [正反对照](../../Mechanics/78-actor_base_class目标判定.md#自用技能的目标-rule-对照)。
 - Buff 在施术者身上。修饰技能加伤、穿甲时查当前技能目标的状态；修饰腐蚀概率时查该 Effect 最终受术者的状态。
 - 实测鼠标触碰任一怪物的碰撞箱时也会判断一次。是否为了更新攻击面板只是推测。
 - 这条进攻型 Rule 也能修饰非技能 Effect 的适用属性，不适合防御向 Buff。技能层看技能目标，Effect 层看最终目标。见专题 79、迂回表第 62 条 P1204/X1411，知识库编写者 2026-11-03 确认。
@@ -68,6 +69,6 @@ effect: .name "KB_poison" .target "target" .chance 100% .dotPoison 3 .duration 3
 
 ```
 # 来源与可信度
-- 整合版 Buff Rules!B10:F17。整合版 Buff Rules!E10、D16；专题 19，Win64 Build 28385 单机。迂回表第 130 条 P1994 不能代表新版。 知识库编写者对目标类 Rule 悬停判定的实测与推测说明。
+- 整合版 Buff Rules!B10:F17。整合版 Buff Rules!E10、D16；专题 19，Win64 Build 28385 单机。迂回表第 130 条 P1994 不能代表新版。 知识库编写者对目标类 Rule 悬停判定的实测与推测说明。 知识库编写者 2026-12-22 实测，见专题 78 自用技能对照。
 
 - [存档 `rule` 编号](../../Mechanics/93-Buff%20rule存档内ID与rule_type对照.md)：`13`（打标存档第 365、367 行，游戏 Build 未核实）。
